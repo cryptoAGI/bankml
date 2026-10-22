@@ -48,6 +48,7 @@ import savante as S  # noqa: E402  (stdlib-only at import; its Merkle tree and C
 import console_memory as CM  # noqa: E402  (stdlib-only: .memory per response window, the collection, recall)
 import sysdiag  # noqa: E402  (stdlib-only: CPU, memory, disk and GPU from /proc and /sys)
 import selfcontext as SC  # noqa: E402  (stdlib-only: a persona's .context — summary and passages)
+import selfsearch as SS  # noqa: E402  (stdlib-only: RAGE search over bankML's own code, logs, .memory, .history, gitmind)
 
 SERVE = "http://" + models.LISTEN
 STATIC = HERE / "console"
@@ -107,6 +108,23 @@ def base_system() -> str:
 def context_passages(q: str, k: int) -> tuple[str, list]:
     """The `k` passages of the context that best match `q`, with their sources, for the late system message."""
     return SC.passages(context(), q, k, "CONTEXT — passages from your own codebase that match this question:")
+
+
+# ── self-search: RAGE (ragesearch/1) over bankML's own sources; .context is left to context_passages ───────────────
+SELF_CORPORA = tuple(c for c in SS.CORPORA if c != "context")
+
+
+def self_passages(q: str, k: int) -> tuple[str, list]:
+    """bankML's own code, docs, personas (mindx.persona among them), diagnostic logs, .memory, .history and gitmind
+    ledgers that match `q` (BM25, and bge-m3 when it is already loaded: the console never loads it for this)."""
+    if k <= 0 or not SS.rs.query_terms(q):
+        return "", []
+    env = SS.search(q, k, SELF_CORPORA, dense=True, allow_load=False)
+    if not env["results"]:
+        return "", []
+    body = "\n".join(f"- [{r['corpus']}: {r['title']}] {' '.join(r['snippet'].split())[:360]}" for r in env["results"])
+    return "SELF-SEARCH — bankML's own sources that match this question (RAGE: words and meaning):\n" + body, \
+        [r["id"] for r in env["results"]]
 
 
 def _get(path: str, timeout: float = 5.0):
@@ -582,6 +600,12 @@ class H(BaseHTTPRequestHandler):
                     ctx_text, cited = context_passages(q, opts["context_k"])
                     if ctx_text:
                         recall_text = ctx_text
+            if opts["self_k"]:
+                with D.span("selfsearch", k=opts["self_k"]):
+                    stext, sids = self_passages(q, opts["self_k"])
+                    if stext:
+                        recall_text = "\n\n".join(x for x in (recall_text, stext) if x)
+                        cited = cited + [i for i in sids if i not in cited]
             if opts["recall_k"]:
                 with D.span("recall", k=opts["recall_k"], source=opts["recall_source"]):
                     rtext, recalled = CM.recall(records(opts["recall_source"]), q, opts["recall_k"],

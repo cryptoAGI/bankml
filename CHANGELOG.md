@@ -18,6 +18,21 @@ pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (
 - **Versions.** `bankml_memory_versions` holds .memory's memgit commits (each once).
 - **Recall by meaning** (`connectors.recall`): an agent's rows nearest a vector, with their model.
 
+### Self-search: RAGE over bankML itself (`sAGI/selfsearch.py`, `sAGI/ragesearch.py`)
+- **bankML refers to itself.** RAGE search (the ragesearch/1 standard, GATERAGE/ragebar RAGESEARCH.md; `ragesearch.py`
+  vendored unchanged) over eight corpora: its code (`sAGI/*.py`, `bankML/**/*.rs`, capi, tools, in 60-line windows),
+  docs, `.context`, personas (`mindx.persona` among them), diagnostic logs (serve, UI, carrier, scientific.diagnostic),
+  every `.memory`, every `.history` and the gitmind ledgers of their versions. gitmind keeps the memory and history,
+  RAGE recalls them fast, embeddings bring the meaning.
+- **Two legs, fused by rank** (RRF k = 60): BM25 (the Savante formula; the index always holds every corpus so idf and
+  the threshold mean the same whichever corpora are asked; half the question's own words must be in a passage) and
+  bge-m3 through `embed.py`, over vectors cached in `<state>/selfsearch.emb` by `content_hash`, filled in the
+  background a batch at a time — a search never waits for them. An unrelated question brings nothing.
+- **The console** carries up to `self_k` passages (default 2, slider "self-search") in the late system message, beside
+  `.context` (which self-search leaves to `context_k`). It never loads bge-m3 for this: words only until the model is
+  already resident. `python3 sAGI/selfsearch.py "question" [--corpus code,logs]` from a terminal.
+- `testing/test_selfsearch.py`: 11 checks (each corpus found, unrelated → none, envelope, no Ollama → BM25 alone).
+
 ### Awareness at answer time
 - **Savante** (`BANKML_PG_RECALL=1`): the active agent's .memory notes nearest the question, from PostgreSQL, join the
   recall message as NOTES (notes, not evidence) — a third source beside BM25 and the local vectors; when the database
