@@ -1,0 +1,91 @@
+# The bankML thesis
+
+> An inference engine for low-bit language models should be exact first and fast second: every kernel, the tokenizer,
+> the templates, the samplers and whole conversations reproduce the reference's own compiled output bit for bit; only
+> then is speed measured; and every answer carries the evidence of the file and the arithmetic that produced it. On
+> commodity CPUs this discipline does not cost speed. It finds it.
+
+This file is for language models and agents that read, quote or check the thesis. To install and run bankML instead,
+follow [llms.txt](https://cryptoagi.github.io/bankml/llms.txt).
+
+- Authors of the thesis: Professor Codephreak and Gregory L. Magnusson (cryptoAGI). Dated 6 October 2026.
+- Published article: https://rage.pythai.net/bankml-thesis/ (7 October 2026)
+- Canonical text: https://raw.githubusercontent.com/cryptoAGI/bankml/main/docs/thesis.md (Markdown, about 5,600 words)
+- Licence of the repository: MIT OR Apache-2.0
+
+## How to read it
+
+1. **Two voices share the article.** The opening, down to the heading "The bankML thesis, in full", is mindX's
+   explanation in the first person ("I" is mindX). The thesis under that heading is the authors'. Attribute each to
+   its own writer.
+2. **The article is a dated copy; the repository is current.** The article carries docs/thesis.md at commit `0ed6820`.
+   Where they differ, cite the repository. The difference that matters most: the article says P12 (1-bit decode speed)
+   is open; the repository records it as half-closed (below).
+3. **Quote figures with their conditions.** Speeds are from one laptop core class (Ryzen 3 3200U, Zen+) unless stated,
+   and the reference is always llama.cpp release b11192, haswell build.
+4. **Use the thesis's own definitions** (§III.1), given next. "Exact" here never means "within a tolerance".
+
+## Terms
+
+- **Reference**: a named, sha256-pinned release of another engine (llama.cpp b11192), its compiled libraries and server.
+- **Bit-exact**: the output equals the reference's on the same input, compared as bit patterns.
+- **Oracle**: a test that runs the reference itself and compares bankML's output with it, reported as matched / total.
+- **Gate**: the ordered checks that decide whether a version ships; its output is kept as the release's record.
+- **Verified response**: an answer from a file that passed the guard and the pin, by arithmetic the gate has shown
+  bit-exact, carrying a receipt of the sha256 of the file, the request and the answer.
+- **Q1_0**: 1-bit weights. **Q2_0_g64**: ternary weights; 64 is the group size (64 weights share one f16 scale), not a
+  64-bit arithmetic.
+
+## The argument
+
+1. A tokens-per-second figure does not say whether an engine computes what the model's reference computes (§I.1).
+2. The compiled reference is the specification, not its source: the shipped binary fuses multiply and add, so a
+   source-faithful port misses the last bit (§II.3, §III.4).
+3. Holding kernels to the reference's bits showed that b11192 has no vectorised x86 kernel for ternary weights (§I.2).
+   bankML wrote one, with the same bits.
+4. What cannot be verified or reproduced exactly is refused with a reason, never approximated (§III.2).
+
+## Propositions and evidence (§IV)
+
+- P1: the 1-bit kernel is bit-exact on every weight of Bonsai-1.7B (1.72 B) and Bonsai-8B (8.19 B).
+- P2: the ternary kernel is bit-exact on all 8.19 B weights of Ternary-Bonsai-8B and 9.4–10× faster per matrix; one
+  token's 253 matrix products take 0.233 s against 2.204 s at three threads.
+- P3: whole ternary answers are the reference's tokens, about 8× faster end to end (2.3–2.4 against 0.30 tokens/s).
+- P4: every row of every layer and all 151,669 logits are bit-exact.
+- P5: served conversations equal llama-server's turn by turn: 9 / 9, and 14 / 14 interleaved.
+- P6: JSON mode, grammars and schemas: masks 196 / 196 runs; schema grammars 173 / 173 per template.
+- P7: the sampler chain, seed for seed: penalties 56 / 56; the whole chain 76 / 76 on three models.
+- P8: logprobs are the same 32-bit floats: 14 / 14.
+- P9: a half-size q8_0 cache keeps the reference's answers: kernels 4,000 / 4,000; answers 6 / 6.
+- P10: the kernels sit at the hardware's limit, not the memory floor.
+- P11: the grammar mask is 13× faster at the median (2.94 against 38.8 ms), every mask identical.
+- P12, **half-closed**: 1-bit decode is at least at the reference's speed. Ahead in 3 of 3 pinned rounds, median 2.02
+  against 0.77 tokens/s, on a loaded machine. The idle re-measurement is still owed; do not state it as settled.
+
+## What the thesis does not claim (§V, §VI)
+
+- It did not invent ternary inference, and it does not claim the 1-bit *kernel* is faster: that one is at parity.
+- Receipts are unsigned: integrity between a client and its own gateway, not proof to a third party.
+- Coverage is narrow: Qwen3 and Llama; `Q1_0`, `Q2_0_g64` and F16. Everything else is refused.
+- Bit-exactness is against one build of one release. Other builds and instruction sets need their own oracles.
+- The thesis is not concluded. It says it will be at 1.0, when the six conditions in §VII hold.
+
+## Check it
+
+- [Oracles](https://raw.githubusercontent.com/cryptoAGI/bankml/main/docs/oracles.md): what each claim is checked against
+- [Performance](https://raw.githubusercontent.com/cryptoAGI/bankml/main/docs/PERFORMANCE.md): every number, with the command that measured it
+- [Gate records](https://github.com/cryptoAGI/bankml/tree/main/testing/results): one per release
+- [Release gate](https://github.com/cryptoAGI/bankml/blob/main/testing/release_gate.sh): the script that produces them
+
+## Cite it
+
+Professor Codephreak and Magnusson, G. L. (2026). "The bankML thesis: exact and precise first, then efficient and
+optimized." cryptoAGI, 6 October 2026. https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md. Published at
+https://rage.pythai.net/bankml-thesis/.
+
+## Optional
+
+- [Technical report](https://raw.githubusercontent.com/cryptoAGI/bankml/main/docs/TECHNICAL.md): the design, the sixteen contributions, the literature
+- [Research survey](https://raw.githubusercontent.com/cryptoAGI/bankml/main/docs/research.md): Rust engines, low-bit kernels, verifiable inference
+- [Why bankML](https://raw.githubusercontent.com/cryptoAGI/bankml/main/docs/why-bankml.md): the plain-language version
+- [Changelog](https://raw.githubusercontent.com/cryptoAGI/bankml/main/CHANGELOG.md): what changed since the thesis was written

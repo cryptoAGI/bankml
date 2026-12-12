@@ -276,6 +276,7 @@ Start here, then go where your question is. The same documents read as a website
 | talk to bankML as itself, set its CPU, RAM and GPU limits, and watch what it measures (tokens/s, TTFT, power), with iNFT infotags (in the next release, 0.3.7) | **`python3 sAGI/console.py`** ([usage.md §6c](docs/usage.md#6c-the-bankml-console-bankml-as-itself-037), [modules/console.md](docs/modules/console.md)) |
 | check what changed in each release | **[CHANGELOG.md](CHANGELOG.md)** and the [Releases](#releases) table below |
 | install and use bankML as a language model or agent (a tested, step-by-step method from a fresh clone) | **[llms.txt](llms.txt)** (also at [cryptoagi.github.io/bankml/llms.txt](https://cryptoagi.github.io/bankml/llms.txt)) |
+| read the thesis as a language model or agent: its claim, terms, propositions, limits and citation | **[docs/thesis/llms.txt](docs/thesis/llms.txt)** (also at [cryptoagi.github.io/bankml/thesis/llms.txt](https://cryptoagi.github.io/bankml/thesis/llms.txt)), for the article at [rage.pythai.net/bankml-thesis](https://rage.pythai.net/bankml-thesis/) |
 | know what you may do with the code | **[LICENSING.md](LICENSING.md)**: `MIT OR Apache-2.0`; key handling `GPL-3.0-only` |
 | run or read the tests and each release's gate record | **[testing/README.md](testing/README.md)**, [testing/results/](testing/results/) |
 | work on bankML with Claude Code (the file map, the oracles, the release routine, the pitfalls) | **[.claude/skills/bankml/SKILL.md](.claude/skills/bankml/SKILL.md)**, the project skill |

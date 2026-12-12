@@ -90,4 +90,5 @@ Rust 1.99 (pinned by `rust-toolchain.toml`; rustup installs it), Python 3.10+ fo
 - [Changelog](https://github.com/cryptoAGI/bankml/blob/main/CHANGELOG.md) and [releases](https://github.com/cryptoAGI/bankml/releases), each with its gate record
 - [Build history](https://github.com/cryptoAGI/bankml/blob/main/docs/BUILD_HISTORY.md): how each phase was reached, with its evidence
 - [Thesis](https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md): the design intent, in the authors' words
+- [Thesis, for machines](https://cryptoagi.github.io/bankml/thesis/llms.txt): its claim, terms, propositions and limits, and how to cite it; the published article is https://rage.pythai.net/bankml-thesis/
 - [Documentation reader](https://cryptoagi.github.io/bankml/)

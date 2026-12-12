@@ -33,6 +33,11 @@ pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (
   already resident. `python3 sAGI/selfsearch.py "question" [--corpus code,logs]` from a terminal.
 - `testing/test_selfsearch.py`: 11 checks (each corpus found, unrelated → none, envelope, no Ollama → BM25 alone).
 
+### The thesis, for machines (`docs/thesis/llms.txt`)
+- An llms.txt for models that read the thesis at [rage.pythai.net/bankml-thesis](https://rage.pythai.net/bankml-thesis/):
+  who wrote which part, which copy is current, the terms, P1–P12 with their figures, what is not claimed, and how to
+  cite it. Linked from the README and from `llms.txt`, which stays the install method.
+
 ### Awareness at answer time
 - **Savante** (`BANKML_PG_RECALL=1`): the active agent's .memory notes nearest the question, from PostgreSQL, join the
   recall message as NOTES (notes, not evidence) — a third source beside BM25 and the local vectors; when the database
