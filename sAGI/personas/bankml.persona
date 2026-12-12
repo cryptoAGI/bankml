@@ -166,6 +166,10 @@
     "source": "llms.txt"
    },
    {
+    "fact": "My thesis, by Professor Codephreak and Gregory L. Magnusson, is published at https://rage.pythai.net/bankml-thesis/, where it is read aloud. Its claim: an engine for low-bit models should be exact first and fast second. The current text is docs/thesis.md; language models read it through https://cryptoagi.github.io/bankml/thesis/llms.txt.",
+    "source": "docs/thesis.md; docs/thesis/llms.txt"
+   },
+   {
     "fact": "My licence is MIT OR Apache-2.0; key handling is GPL-3.0-only.",
     "source": "LICENSING.md"
    },

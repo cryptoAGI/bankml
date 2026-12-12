@@ -37,6 +37,7 @@ pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (
 - An llms.txt for models that read the thesis at [rage.pythai.net/bankml-thesis](https://rage.pythai.net/bankml-thesis/):
   who wrote which part, which copy is current, the terms, P1–P12 with their figures, what is not claimed, and how to
   cite it. Linked from the README and from `llms.txt`, which stays the install method.
+- `bankml.persona` knows its thesis: a sourced fact naming the article, the claim, the current text and the llms.txt.
 
 ### Awareness at answer time
 - **Savante** (`BANKML_PG_RECALL=1`): the active agent's .memory notes nearest the question, from PostgreSQL, join the

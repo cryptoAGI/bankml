@@ -1,11 +1,11 @@
 {
  "context": "bankml.context/1",
  "persona": "bankml.persona",
- "version": "0.4.4",
- "commit": "c0a4f00",
+ "version": "0.4.5",
+ "commit": "8ca4fb7",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
- "summary": "bankML 0.4.4: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
+ "summary": "bankML 0.4.5: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
  "chunks": [
   {
    "id": "modules",
@@ -13,7 +13,7 @@
    "source": "docs/modules/README.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/README.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/README.md",
-   "sha256": "3e71b18b11ec154406f15aae6eccc4e19addca028d20a453684797637f525db3",
+   "sha256": "f0f6a786026e4fe928436265359b53215423515cc029f82477dfb5e82f1554b0",
    "text": "bankml.rs — the crate root: verify (guard, then pin), Verified, the ggml types, the log sink · gguf.rs — the GGUF header parser, the guard (play \\ refuse \\ needmore), Mmap · sha256.rs — FIPS 180-4 sha256 with SHA-NI, the FORK.json pin · q1_0.rs — ggml's 1-bit format and its product, bit-exact, AVX2 · q2_0.rs — ggml's ternary format, and the kernel llama.cpp lacks on x86 (~9–10×) · f16.rs — ggml's two F16 products, chosen by shape as ggml chooses them · par.rs — the zero-dependency thread pool;"
   },
   {
@@ -213,6 +213,15 @@
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/schema.md",
    "sha256": "bbc09b075dd62b60d02bc9fdec72e5c8c384fab1331687d4cf32126d08446263",
    "text": "schema.rs turns a JSON schema into the GBNF text llama-server b11192 would build for it, byte for byte. It is a port of llama.cpp b11192 (github.com/ggml-org/llama.cpp @ 171e8846b; MIT, © the ggml authors, whose notice the file's header carries as the licence asks, see LICENSING.md) of: - common/json-schema.cpp: the schema tree, which keywords decide a node's kind, $ref resolution, the errors;"
+  },
+  {
+   "id": "selfsearch",
+   "title": "selfsearch — bankML searching itself",
+   "source": "docs/modules/selfsearch.md",
+   "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/selfsearch.md",
+   "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/selfsearch.md",
+   "sha256": "f9f1a8894e3eb0cb478a82ccf645905b17b940a658b6a2d1b450e2e0849f03d4",
+   "text": "sAGI/selfsearch.py (stdlib only) · standard: ragesearch/1 · engine: sAGI/ragesearch.py, vendored unchanged from GATERAGE/ragebar. RAGE search over what bankML is made of and what it has done, so a question about bankML is answered from bankML. Why gitmind is in it. gitmind keeps an LLM's .memory and .history as versions: every add, removal and rollback is a commit and a ledger line. RAGE makes recalling them fast. Embeddings bring the meaning."
   },
   {
    "id": "serve",
