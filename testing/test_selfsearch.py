@@ -33,7 +33,8 @@ env, c = top("quokka rollback restored", ("gitmind",)); check("a gitmind ledger 
 env, c = top("zanzibar probe receipt", ("logs",)); check("a diagnostic log line is found", c[:1] == ["logs"])
 env, c = top("mindx persona belief who am I", ("persona",)); check("mindx.persona is a corpus", c and any("mindx.persona" in r["title"] for r in env["results"]))
 env, c = top("sampler penalties", ("code", "docs")); check("bankML's own code and docs", c and set(c) <= {"code", "docs"})
-env, c = top("a recipe for banana bread"); check("an unrelated question brings none", c == [])
+# not the example in docs/modules/selfsearch.md: quoted there, it finds that page
+env, c = top("knitting mittens from alpaca yarn"); check("an unrelated question brings none", c == [])
 env, _ = top("quokka colony ridge")
 check("the ragesearch/1 envelope", env["standard"] == "ragesearch/1" and env["fusion"] == {"method": "rrf", "k": 60} and "bm25" in env["legs"])
 check("no Ollama: the dense leg says why, the search still answers", env["legs"].get("dense", {}).get("ok") is False and env["results"])

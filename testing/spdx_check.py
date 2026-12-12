@@ -2,10 +2,14 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Every tracked source file names its licence in an SPDX header, and the header matches its layer (LICENSING.md):
 crypto/ → GPL-3.0-only, agpl/ → AGPL-3.0-only (alone or with MIT), upstream/ → MIT (llama.cpp's licence),
-everything else → MIT OR Apache-2.0. C sources and headers count since 0.3.2 (the C API and its oracles).
+everything else → MIT OR Apache-2.0, except a file vendored unchanged, which keeps its
+upstream's licence and must match the upstream bytes (VENDORED). C sources and headers count since 0.3.2 (the C API and its oracles).
 run: python3 testing/spdx_check.py   (exit 0 = every file agrees)"""
-import re, subprocess, sys
+import hashlib, re, subprocess, sys
 from pathlib import Path
+
+# path → (licence, sha256 of the upstream file). Our copy is upstream's first line, one line saying where it is from, then the rest.
+VENDORED = {"sAGI/ragesearch.py": ("Apache-2.0", "de4f95f7de4ce4c9d16dc1cf289f0e9f47dc4471837188266fde4c9ef1ed08c8")}  # GATERAGE/ragebar python/ragesearch.py @ 34587ed
 
 SRC = re.compile(r"\.(rs|py|mjs|jsx|sh|c|h)$")
 files = [f for f in subprocess.run(["git", "ls-files"], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1]).stdout.split() if SRC.search(f)]
@@ -16,6 +20,12 @@ for f in files:
     m = re.search(r"SPDX-License-Identifier:\s*(.+?)\s*(?:\*/)?\s*$", head, re.M)
     want = ("GPL-3.0-only",) if f.startswith("crypto/") else ("AGPL-3.0-only", "MIT AND AGPL-3.0-only") if f.startswith("agpl/") \
         else ("MIT",) if f.startswith("upstream/") else ("MIT OR Apache-2.0",)
+    if f in VENDORED:
+        want = (VENDORED[f][0],)
+        lines = (root / f).read_bytes().splitlines(keepends=True)
+        if hashlib.sha256(b"".join(lines[:1] + lines[2:])).hexdigest() != VENDORED[f][1]:
+            bad.append(f"{f}: says vendored unchanged, but differs from its upstream")
+            continue
     if not m:
         bad.append(f"{f}: no SPDX header")
     elif m.group(1) not in want:

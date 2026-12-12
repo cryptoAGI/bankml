@@ -21,6 +21,7 @@ jobs:
       - run: python3 testing/guard_agree.py target/release/bankml
       - run: python3 -B testing/test_ui.py
       - run: python3 -B testing/test_console.py
+      - run: python3 -B testing/test_selfsearch.py
       - run: python3 -B testing/test_connectors.py
       - run: python3 -B testing/test_chain.py
   # 0.5.0: ARM, natively. The AVX2 kernels are x86-only, so here every kernel takes its portable path: the unit tests
