@@ -53,6 +53,7 @@ import sysdiag  # noqa: E402 — the machine now: CPU, memory, disk, GPU (stdlib
 import selfcontext as SC  # noqa: E402 — a persona's .context: its summary and passages
 import memgit  # noqa: E402 — versions of .memory in a private git repository, watched by gitmind (optional)
 SAVANTE_CONTEXT = Path(__file__).resolve().parent / "personas" / "savante.context"  # her designer and family (tools/context.py --savante)
+import substrate  # noqa: E402 — the DeltaVerse substrate under the page (sAGI/substrate/, each file pinned)
 
 def _canon_default() -> Path:
     """Savante's canon: ~/cryptoAGI/savante (beside jaimla and luvai), or an older ~/savante if that is the only one."""
@@ -2474,6 +2475,7 @@ def build(canon: Canon, mode: str):
         calc_in.submit(calc_html, [calc_in, calc_tape], [calc_out, calc_tape])
         calc_eq.click(calc_html, [calc_in, calc_tape], [calc_out, calc_tape])
         calc_ask.click(lambda x: f"What is {x.strip()}? Explain the steps." if (x or "").strip() else "", calc_in, msg)
+        demo.load(None, None, None, _js=substrate.load_js())  # the DeltaVerse ground + ⟁ layers chooser, fed by the chat
         with gr.Tab("Verifier"):
             out = gr.Textbox(label="bind/savante_verify.py (offline; exit 0 = APPROVE)", lines=14)
 

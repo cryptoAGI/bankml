@@ -33,6 +33,22 @@ pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (
   already resident. `python3 sAGI/selfsearch.py "question" [--corpus code,logs]` from a terminal.
 - `testing/test_selfsearch.py`: 11 checks (each corpus found, unrelated → none, envelope, no Ollama → BM25 alone).
 
+### bankML.substrate: the console in the skin of deltaverse.pythai.net ([docs/substrate.md](docs/substrate.md))
+- **bankML's own layer** (`sAGI/substrate/bankml.substrate`, `bankml_substrate.js`): the model's sha256 pin as a lattice
+  of 256 bits, the question as a wave, one tick per piece of the answer, and the answer's sha256 as a seal that closes
+  only when the receipt agrees. `◳` and `⟁` choose where and which; off takes the skin off too.
+- **It yields to the engine:** the ground stands still while the engine works. An animated ground had cost about a third
+  of decode speed; now no cost is resolved above the noise of a loaded machine (the numbers are in the document).
+- **Savante's pages** carry the DeltaVerse ground and layers, driven by her chat, voice and receipts.
+- Seven DeltaVerse files vendored under MIT, each held to its git blob and sha256; one that differs is never run.
+- `node sAGI/substrate/server.js` previews it with a simulated engine. `testing/test_substrate.mjs`: 13 checks.
+
+### Checks repaired
+- `testing/spdx_check.py` stopped CI from 87e5f8f on: `sAGI/ragesearch.py` keeps its upstream's `Apache-2.0`. A vendored
+  file now keeps its licence only while its bytes match the upstream's.
+- `testing/test_selfsearch.py` asked the docs' own example as its unrelated question, and found the docs. It, and
+  `test_substrate.mjs`, now run in CI and the gate.
+
 ### The thesis, for machines (`docs/thesis/llms.txt`)
 - An llms.txt for models that read the thesis at [rage.pythai.net/bankml-thesis](https://rage.pythai.net/bankml-thesis/):
   who wrote which part, which copy is current, the terms, P1–P12 with their figures, what is not claimed, and how to

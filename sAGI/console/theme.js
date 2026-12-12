@@ -6,7 +6,10 @@
   const KEY = "bankml.theme";
   const root = document.documentElement;
   const stored = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
-  const system = () => (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  // bankML.substrate wears the deltaverse skin, which is dark, unless the reader chose light or turned it off (◳ substrate)
+  const skinned = () => { try { return (JSON.parse(localStorage.getItem("bankml_substrate_console") || "{}").mode || "backdrop") !== "off"; } catch (e) { return true; } };
+  if (skinned()) root.dataset.skin = "deltaverse";
+  const system = () => skinned() ? "dark" : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   function apply(theme) {
     root.dataset.theme = theme;
     root.classList.toggle("dark", theme === "dark");

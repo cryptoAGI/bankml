@@ -49,6 +49,7 @@ import console_memory as CM  # noqa: E402  (stdlib-only: .memory per response wi
 import sysdiag  # noqa: E402  (stdlib-only: CPU, memory, disk and GPU from /proc and /sys)
 import selfcontext as SC  # noqa: E402  (stdlib-only: a persona's .context — summary and passages)
 import selfsearch as SS  # noqa: E402  (stdlib-only: RAGE search over bankML's own code, logs, .memory, .history, gitmind)
+import substrate  # noqa: E402  (stdlib-only: bankML.substrate, built from files that match their pins)
 
 SERVE = "http://" + models.LISTEN
 STATIC = HERE / "console"
@@ -464,6 +465,10 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, (STATIC / name).read_bytes(), ctype)
             except OSError:
                 return self._send(404, b"not built", "text/plain")
+        if path in ("/substrate.js", "/substrate.css"):  # bankML.substrate: built from files that match their pins
+            js = path.endswith(".js")
+            text = substrate.console_js() if js else substrate.console_css()
+            return self._send(200, text.encode(), f"text/{'javascript' if js else 'css'}; charset=utf-8") if text else self._send(404, b"no substrate", "text/plain")
         if path == "/api/state":
             return self._json(state())
         if path == "/api/log":

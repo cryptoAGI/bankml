@@ -457,6 +457,28 @@ st_k, body_k = get("/knobs.js")
 check("view serves the DreamKnob bundle at /knobs.js", st_k == 200 and b"SavanteKnobs" in body_k)
 check("view's export route: only a named, complete export", get("/export/t-set.opus")[0] == 404 and get("/export/..%2Fmanifest.opus")[0] == 404
       and view.export_file("Savante") is None)
+# the DeltaVerse substrate: every vendored file matches its pin, a tampered copy is refused, 'none' stays a layer
+import substrate  # noqa: E402
+rows = substrate.check()
+check("substrate: every vendored DeltaVerse file matches its git blob pin", rows and all(ok for _, ok, _ in rows))
+m = substrate.manifest()
+check("substrate: the ⟁ layers chooser keeps 'none' (ground only) first and as the default",
+      m["layers"][0]["id"] == "none" and m.get("default_layer") == "none")
+st_s, body_s = get("/substrate.js")
+check("view serves the substrate at /substrate.js", st_s == 200 and b"bkSubstrate" in body_s and b"bkSubstrateManifest" in body_s)
+check("substrate: the Gradio load function boots it", "bkSubstrate.boot(" in substrate.load_js())
+_sd = Path(tempfile.mkdtemp(prefix="bankml-sub-"))
+import shutil  # noqa: E402
+shutil.copytree(substrate.DIR, _sd / "substrate")
+_bad = _sd / "substrate" / "vendor" / "prime-horizon.js"
+_bad.write_bytes(_bad.read_bytes() + b"\n// edited")
+_orig = substrate.DIR
+substrate.DIR, substrate.MANIFEST, substrate.ADAPTER = _sd / "substrate", _sd / "substrate" / "SUBSTRATE.json", _sd / "substrate" / "savante_substrate.js"
+_b = substrate.bundle()
+check("substrate: an edited vendored file is refused and its layer not offered",
+      dict((f, ok) for f, ok, _ in substrate.check()).get("vendor/prime-horizon.js") is False
+      and "prime-horizon.js refused" in _b and '"prime-horizon"' not in _b.split("window.bkSubstrateManifest = ")[-1])
+substrate.DIR, substrate.MANIFEST, substrate.ADAPTER = _orig, _orig / "SUBSTRATE.json", _orig / "savante_substrate.js"
 srv.shutdown()
 
 print(f"{'all ok' if not fails else f'{fails} FAILED'}")

@@ -43,6 +43,15 @@ try:
     for p in ("/", "/app.js", "/style.css", "/vendor/d3.v7.min.js", "/vendor/d3.LICENSE", "/engine.js", "/engine.css", "/thesis.css"):
         code, body, h = req(p)
         check(f"GET {p} is served", code == 200 and len(body) > 0)
+    # bankML.substrate: the console's own layer over the pinned DeltaVerse files, in the skin of deltaverse.pythai.net
+    js, css = req("/substrate.js"), req("/substrate.css")
+    check("bankML.substrate is served: bankML's layer first, 'none' still offered", js[0] == 200 and b"BankMLSubstrate.boot(" in js[1]
+          and [l["id"] for l in [C.substrate.bankml()["layer"], *C.substrate.manifest()["layers"]]][:2] == ["bankml", "none"])
+    check("its styles come as a file (the CSP allows no injected <style>): the menu's, the adapter's and the skin",
+          css[0] == 200 and all(x in css[1] for x in (b".dv-em{position:fixed", b".bks-cv{position:absolute", b'[data-skin="deltaverse"]'))
+          and b'content:"\\2022 "' in css[1] and "style-src 'self'" in css[2]["Content-Security-Policy"] and b"'dv-emergent-menu-css'" in js[1])
+    page = req("/")[1]
+    check("the page loads the substrate before the code that asks", 0 < page.index(b"/substrate.js") < page.index(b"/uif.js") < page.index(b"/app.js"))
     code, _, h = req("/")
     check("the page carries a strict CSP (no network but itself)", "default-src 'none'" in h.get("Content-Security-Policy", ""))
     check("an unknown path is 404, never a file from the disk", req("/../README.md")[0] == 404 and req("/console.py")[0] == 404)

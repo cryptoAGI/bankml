@@ -1,0 +1,31 @@
+{
+ "substrate": "bankml",
+ "name": "bankML",
+ "format": "bankML .substrate v1: what an interface draws under itself, what each part of it means, and the skin it wears",
+ "for": "sAGI/console.py (the bankML console)",
+ "license": "MIT OR Apache-2.0",
+ "key": "bankml_substrate_console",
+ "layer": {
+  "id": "bankml",
+  "label": "bankML",
+  "file": "bankml_substrate.js",
+  "global": "BankMLSubstrate"
+ },
+ "default_layer": "bankml",
+ "default_mode": "backdrop",
+ "banner": "header.bar",
+ "ground": "SUBSTRATE.json",
+ "skin": {
+  "name": "deltaverse",
+  "file": "bankml_skin.css",
+  "source": "https://deltaverse.pythai.net/ (the landing page's :root, read 2026-12-12)"
+ },
+ "draws": {
+  "lattice": "the 256 bits of the answering model's sha256 pin: + one, − zero; dots when no model is verified",
+  "wave": "a question, until its first token",
+  "ticks": "one per piece of the answer, where it arrived in time",
+  "seal": "the answer's sha256, computed in the page: closed when the receipt agrees, red and open when it does not",
+  "breath": "the engine's measured CPU share; still when not measured"
+ },
+ "yields": "while the engine works the ground stands still and the layer draws 4 frames a second until the first token, then once per piece; 5 at rest; none when hidden; the ground also rests after 21 s with nobody here"
+}

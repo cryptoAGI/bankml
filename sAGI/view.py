@@ -11,6 +11,7 @@ This server is the Python standard library with a fixed set of GET routes, nothi
                      bankml serve's verification, Savante's office and ledger check
   /api/result?name=  one release record — only a name that `testing/results/` actually lists
   /savante.png       the canon's named image (read-only)
+  /substrate.js      the DeltaVerse ground + ⟁ layers chooser (sAGI/substrate.py; only files matching their pins)
 
 No chat, no .history, no command execution, no file paths from the client. Refreshes every 2 s.
 
@@ -33,6 +34,7 @@ CANON = S.Canon(S.CANON)
 KNOBS = Path(__file__).resolve().parent / "voice" / "knobs" / "savante_knobs.js"
 import re  # noqa: E402
 import speak  # noqa: E402
+import substrate  # noqa: E402  (the DeltaVerse ground + ⟁ layers chooser; each vendored file checked against its pin)
 
 
 _LISTEN = {"key": None, "t": 0.0, "data": None}
@@ -196,6 +198,8 @@ exchange and its inclusion proof can check it against this root, without seeing 
 </main>
 <div class="foot">bankML · verified low-bit inference · cryptoAGI · this page serves no chat and no history</div>
 <script src="/knobs.js"></script>
+<script src="/substrate.js"></script>
+<script>if(window.bkSubstrate)bkSubstrate.boot({manifest:window.bkSubstrateManifest,host:"header",chat:false})</script>
 <script>
 const $=id=>document.getElementById(id);
 function dl(el,rows){el.replaceChildren();for(const [k,v,cls] of rows){const dt=document.createElement('dt');dt.textContent=k;
@@ -211,6 +215,7 @@ async function tick(){$('clock').textContent=new Date().toLocaleTimeString();
  lg.textContent=L.tail;if(atEnd)lg.scrollTop=lg.scrollHeight;
  const m=s.machine;dl($('mach'),m.error?[['error',m.error,'bad']]:[['cpu',m.cpu],['threads',m.threads],['load',m.load.join('  ')],
   ['RAM available',m.ram_available_gb+' of '+m.ram_total_gb+' GB'],['swap used',m.swap_used_mb+' MB'+(m.swap_full?' — full: measurements may be disturbed':''),m.swap_full?'warn':'']]);
+ if(window.bkSubstrate)bkSubstrate.signal('state',{running:!!L.running,serve:!!s.serve.ok});
  const v=s.serve;dl($('serve'),v.ok?[['status','verified — play','run'],['model',v.model],['sha256',v.sha256],['bankml',v.bankml],['engine',v.engine]]:[['status',v.error,'bad']]);
  const names=s.results.join(',');if(names!==known){known=names;const p=$('pick');p.replaceChildren();
   for(const n of s.results){const o=document.createElement('option');o.value=o.textContent=n;p.append(o)}if(!picked&&s.results.length){picked=s.results[0];rec()}}
@@ -336,6 +341,9 @@ class H(BaseHTTPRequestHandler):
                 return self.send(200, "text/javascript; charset=utf-8", KNOBS.read_bytes(), cache="max-age=3600")
             except OSError:
                 return self.send(404, "text/plain", b"no knobs")
+        if u.path == "/substrate.js":  # sAGI/substrate.py: only files that match their pins
+            js = substrate.bundle()
+            return self.send(200, "text/javascript; charset=utf-8", js.encode(), cache="max-age=3600") if js else self.send(404, "text/plain", b"no substrate")
         if u.path.startswith("/audio/") and u.path.endswith(".ogg"):
             f = audio_file(u.path[len("/audio/"):-len(".ogg")])
             return self.send(200, "audio/ogg", f.read_bytes(), cache="max-age=86400") if f else self.send(404, "text/plain", b"no such clip")

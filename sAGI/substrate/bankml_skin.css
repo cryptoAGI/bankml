@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: MIT OR Apache-2.0 */
+/* The skin of deltaverse.pythai.net for the bankML console: its black-to-indigo ground, cyan, violet and amber, its
+   Fibonacci spacing and corner marks. Worn while bankML.substrate shows (data-skin on <html>); dark only: light mode
+   keeps the console's own paper. Loaded after theme.css. */
+:root { --cy: 34, 211, 238; --vi: 157, 78, 221; --am: 255, 176, 84; --f7: 13px; --f8: 21px; }
+:root[data-skin="deltaverse"][data-theme="dark"] {
+  --bg: #04050c; --surface: rgba(8, 10, 22, .74); --ink: #ffffff; --muted: rgba(255, 255, 255, .76); --faint: rgba(255, 255, 255, .56);
+  --line: rgba(var(--cy), .18); --q: rgba(20, 18, 44, .82); --accent: rgb(var(--cy)); --accent-ink: #00131a; --edge: rgba(var(--cy), .20);
+  --bar: linear-gradient(to right, rgba(var(--cy), .12), rgba(var(--vi), .14));
+  --field-bg: #03040a; --field-ink: #ffffff; --field-edge: rgba(var(--cy), .48); --field-hint: rgba(255, 255, 255, .62); --wash: none;
+  --lift: 0 0 0 1px var(--edge), 0 16px 36px -12px rgba(0, 0, 0, .8), 0 0 34px -14px rgba(var(--vi), .5);
+  --lift-hover: 0 0 0 1px rgba(var(--cy), .38), 0 22px 46px -12px rgba(0, 0, 0, .9), 0 0 34px -8px rgba(var(--vi), .55);
+}
+:root[data-skin="deltaverse"][data-theme="dark"] .mark { letter-spacing: .14em; text-shadow: 0 0 20px rgba(var(--vi), .5), 0 0 13px rgba(var(--cy), .35); }
+:root[data-skin="deltaverse"][data-theme="dark"] .bar { border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, rgba(var(--vi), 0), rgba(var(--cy), .52) 11%, rgba(var(--vi), .60) 29%, rgba(var(--cy), .46) 43%, rgba(var(--vi), .62) 59%, rgba(var(--cy), .50) 73%, rgba(var(--vi), .44) 89%, rgba(var(--cy), 0)) 1; }
+/* the canvases sit behind the page: the root paints the ground colour, the body lets it through */
+html:has(body.bks-backdrop) { background: var(--bg); }
+html[data-theme="dark"]:has(body.bks-backdrop) { background: radial-gradient(circle at center, #080a16 0%, #000000 70%) fixed; }
+body.bks-backdrop { background: transparent; }
+body.bks-backdrop .bks-ground { opacity: .34; }
+html[data-theme="light"] body.bks-backdrop .bks-ground { opacity: .12; }
+/* bks-host clips and stretches a banner; the console's bar is sticky and slim */
+.bar.bks-host { position: sticky; min-height: 0; }
+/* the landing's corner marks, held still: a 10π-second drift would cost the engine frames */
+:root[data-skin="deltaverse"] body.bks-backdrop::after { content: ""; position: fixed; inset: calc(66px + var(--f7)) var(--f7) var(--f7); z-index: -1; pointer-events: none; opacity: .72;
+  background:
+    linear-gradient(90deg, rgba(var(--cy), .55) 0 var(--f8), transparent var(--f8)) top left / 100% 1px no-repeat,
+    linear-gradient(180deg, rgba(var(--cy), .55) 0 var(--f8), transparent var(--f8)) top left / 1px 100% no-repeat,
+    linear-gradient(270deg, rgba(var(--vi), .55) 0 var(--f8), transparent var(--f8)) top right / 100% 1px no-repeat,
+    linear-gradient(180deg, rgba(var(--vi), .55) 0 var(--f8), transparent var(--f8)) top right / 1px 100% no-repeat,
+    linear-gradient(90deg, rgba(var(--vi), .55) 0 var(--f8), transparent var(--f8)) bottom left / 100% 1px no-repeat,
+    linear-gradient(0deg, rgba(var(--vi), .55) 0 var(--f8), transparent var(--f8)) bottom left / 1px 100% no-repeat,
+    linear-gradient(270deg, rgba(var(--cy), .55) 0 var(--f8), transparent var(--f8)) bottom right / 100% 1px no-repeat,
+    linear-gradient(0deg, rgba(var(--cy), .55) 0 var(--f8), transparent var(--f8)) bottom right / 1px 100% no-repeat; }
+html[data-theme="light"] .dv-em .dv-em-h { color: rgba(8, 100, 120, calc(.6 + .4 * var(--open))); }
+html[data-theme="light"] .dv-em li { color: rgba(17, 19, 23, .62); }
+html[data-theme="light"] .dv-em li:hover, html[data-theme="light"] .dv-em li[aria-current="true"] { color: #084c5c; }
+@media (max-width: 1100px) { .dv-em[data-menu="bks-mode"] { display: none; } }
