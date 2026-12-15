@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.6 — in progress — one processor, one model: what a token costs in electricity
+
+- **Energy in its parts.** A record of `GET /bankml/metrics` gains `prompt_j`, `eval_j`, `core_j`, `joules_per_prompt_token` and
+  `joules_per_eval_token`; `joules_per_token` is unchanged and still charges the prompt to the answer. `GET /bankml/usage` gains
+  `core_watts` and `battery_watts` (the whole computer, on battery only). What cannot be read is `null`.
+- **`testing/power_study.py`**: the CPU alone against the CPU with the GPU, idle draw subtracted, refused when the answers
+  differ. No energy has been measured with it yet.
+- **The q8_0 quantizer on AVX2**: 13× the scalar one (4,096 values, 41.3 → 3.1 µs on the laptop), byte-identical to it over
+  200,000 rounds. A value an i32 cannot hold now gives −128, as ggml's `cvtps2dq` does. The llama.cpp oracles have not run on it.
+
 ## 0.4.5 — 2026-10-16 — gitmind ingestion with embeddings: incremental, .memory embedded, recall from PostgreSQL
 
 Toward 1.0.0: what bankML knows — its .history, its .memory and their versions — reaches PostgreSQL (pgvector /

@@ -103,14 +103,50 @@ pub fn dequantize_row(blocks: &[u8], out: &mut [f32]) {
 pub fn quantize_row_q8_0(x: &[f32], out: &mut [u8]) {
     assert_eq!(x.len() % QK8_0, 0);
     assert_eq!(out.len(), x.len() / QK8_0 * Q8_0_BYTES);
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        // SAFETY: the features are present; the lengths were checked above
+        return unsafe { quantize_row_q8_0_avx2(x, out) };
+    }
+    quantize_row_q8_0_scalar(x, out)
+}
+
+/// ggml's own instructions: the maximum of |x| (a NaN is passed over), `cvtps2dq`, two saturating packs.
+///
+/// # Safety
+/// AVX2 and F16C are present; `x` holds whole blocks of 32 and `out` 34 bytes for each.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,f16c")]
+unsafe fn quantize_row_q8_0_avx2(x: &[f32], out: &mut [u8]) {
+    use std::arch::x86_64::*;
+    let abs = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));
+    let order = _mm256_setr_epi32(0, 4, 1, 5, 2, 6, 3, 7);
+    for (xb, yb) in x.as_chunks::<QK8_0>().0.iter().zip(out.as_chunks_mut::<Q8_0_BYTES>().0.iter_mut()) {
+        let v: [__m256; 4] = std::array::from_fn(|k| _mm256_loadu_ps(xb.as_ptr().add(8 * k)));
+        // maxps returns its second operand when one is NaN, so the running maximum survives a NaN
+        let m = v.iter().fold(_mm256_setzero_ps(), |m, v| _mm256_max_ps(_mm256_and_ps(*v, abs), m));
+        let m = _mm_max_ps(_mm256_castps256_ps128(m), _mm256_extractf128_ps(m, 1));
+        let m = _mm_max_ps(m, _mm_movehl_ps(m, m));
+        let amax = _mm_cvtss_f32(_mm_max_ss(m, _mm_movehdup_ps(m)));
+        let d = _mm_cvtps_ph(_mm_set_ss(amax / 127.0), _MM_FROUND_TO_NEAREST_INT);
+        yb[..2].copy_from_slice(&(_mm_extract_epi16::<0>(d) as u16).to_le_bytes());
+        let id = _mm256_set1_ps(if amax != 0.0 { 127.0 / amax } else { 0.0 });
+        let i = v.map(|v| _mm256_cvtps_epi32(_mm256_mul_ps(v, id)));
+        let q = _mm256_packs_epi16(_mm256_packs_epi32(i[0], i[1]), _mm256_packs_epi32(i[2], i[3]));
+        _mm256_storeu_si256(yb.as_mut_ptr().add(2) as *mut __m256i, _mm256_permutevar8x32_epi32(q, order));
+    }
+}
+
+/// The scalar model of the same.
+fn quantize_row_q8_0_scalar(x: &[f32], out: &mut [u8]) {
     for (xb, yb) in x.as_chunks::<QK8_0>().0.iter().zip(out.as_chunks_mut::<Q8_0_BYTES>().0.iter_mut()) {
         let amax = xb.iter().fold(0.0f32, |m, v| if v.abs() > m { v.abs() } else { m });
         yb[..2].copy_from_slice(&f32_to_f16(amax / 127.0).to_le_bytes());
         let id = if amax != 0.0 { 127.0 / amax } else { 0.0 };
         for (q, &v) in yb[2..].iter_mut().zip(xb) {
             let r = (v * id).round_ties_even();
-            // cvtps_epi32 then packs_epi32/packs_epi16: NaN → i32::MIN → −128; saturate to i8
-            *q = if r.is_nan() { -128i8 as u8 } else { r.clamp(-128.0, 127.0) as i8 as u8 };
+            // cvtps_epi32 then packs_epi32/packs_epi16: NaN and what an i32 cannot hold → i32::MIN → −128; saturate to i8
+            *q = if r.abs() < 2147483648.0 { r.clamp(-128.0, 127.0) as i8 as u8 } else { -128i8 as u8 };
         }
     }
 }
@@ -913,6 +949,49 @@ pub(crate) mod tests {
             }
         }
         y
+    }
+
+    /// The AVX2 quantizer against its scalar model: every kind of float, every magnitude, and activation-like rows.
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn quantize_avx2_matches_scalar() {
+        if !has_avx2() {
+            return;
+        }
+        let mut r = Rng(88);
+        for round in 0..200_000u32 {
+            let scale = 2f32.powi((r.next() % 250) as i32 - 130);
+            let x: Vec<f32> = (0..64).map(|_| match round % 4 {
+                0 => f32::from_bits(r.next() as u32),
+                1 => r.f() * scale,
+                2 => ((r.next() % 255) as f32 - 127.0) * 0.5, // ties
+                _ => r.act(),
+            }).collect();
+            let (mut a, mut b) = (vec![0u8; 68], vec![0u8; 68]);
+            quantize_row_q8_0_scalar(&x, &mut a);
+            unsafe { quantize_row_q8_0_avx2(&x, &mut b) };
+            assert_eq!(a, b, "round {round}: {x:?}");
+        }
+    }
+
+    /// `cargo test --release -- --ignored bench_quantize --nocapture --test-threads=1`
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    #[ignore = "benchmark; run with --release --nocapture"]
+    fn bench_quantize() {
+        let mut r = Rng(89);
+        let x: Vec<f32> = (0..4096).map(|_| r.act()).collect();
+        let mut y = vec![0u8; 4096 / 32 * 34];
+        let mut best = [f64::MAX; 2];
+        for _ in 0..200 {
+            let t = std::time::Instant::now();
+            quantize_row_q8_0_scalar(std::hint::black_box(&x), &mut y);
+            best[0] = best[0].min(t.elapsed().as_nanos() as f64);
+            let t = std::time::Instant::now();
+            unsafe { quantize_row_q8_0_avx2(std::hint::black_box(&x), &mut y) };
+            best[1] = best[1].min(t.elapsed().as_nanos() as f64);
+        }
+        eprintln!("quantize 4096 values: scalar {:.0} ns, AVX2 {:.0} ns ({:.1}x)", best[0], best[1], best[0] / best[1]);
     }
 
     #[test]

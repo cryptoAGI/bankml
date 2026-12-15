@@ -264,7 +264,7 @@ impl Native {
         }
         let mut slot = self.slot.lock().map_err(|_| "the slot is poisoned")?;
         let t0 = Instant::now();
-        let e0 = crate::sys::energy_uj();
+        let e0 = crate::sys::Energy::now();
         let mut ttft_ns = None;
         // host prompt cache: when the slot serves this prompt poorly, park its state and take back a better one
         let Slot { tokens, caches, saved } = &mut *slot;
@@ -296,6 +296,7 @@ impl Native {
             return Err(GONE.into());
         };
         let prompt_ns = t0.elapsed().as_nanos() as u64;
+        let e1 = crate::sys::Energy::now();
         let t1 = Instant::now();
         let (mut pending, mut text, mut n, mut finish) = (Vec::<u8>::new(), String::new(), 0usize, "length");
         let (mut out, mut grammar_ns, mut resampled) = (Vec::new(), 0u64, 0usize);
@@ -378,12 +379,15 @@ impl Native {
             emit(Step { piece: &piece, complete: false, entry: None, n, eog: false });
         }
         let eval_ns = t1.elapsed().as_nanos() as u64;
-        let energy_j = e0.zip(crate::sys::energy_uj()).map(|(a, b)| crate::sys::joules(a, b));
+        let e2 = crate::sys::Energy::now();
+        let (energy_j, core_j) = e0.until(&e2);
+        let (prompt_j, eval_j) = (e0.until(&e1).0, e1.until(&e2).0);
         let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0);
         crate::metrics::push(crate::metrics::Record {
             at, model: self.model.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(), prompt_tokens: prompt.len(),
             cached_tokens: n_past, completion_tokens: n, prompt_ms: prompt_ns as f64 / 1e6, ttft_ms: ttft_ns.map(|t| t as f64 / 1e6),
             eval_ms: eval_ns as f64 / 1e6, finish: finish.to_string(), grammar_ms: grammar_ns as f64 / 1e6, resampled, energy_j,
+            prompt_j, eval_j, core_j,
         });
         Ok(Done { prompt_tokens: prompt.len(), cached_tokens: n_past, completion_tokens: n, finish_reason: finish, text, prompt_ns,
                   eval_ns, tokens: out, grammar_ns, resampled, ttft_ns, energy_j, probs })
