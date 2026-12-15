@@ -399,3 +399,20 @@ Two earlier attempts were refused or misleading, and the record keeps them:
 
 So the importer's `auto` engine now chooses bankML's own forward pass for the 1-bit files as well as the ternary
 ones (`sAGI/models.py`, `AUTO_NATIVE_Q1`).
+
+## Bonsai-8B on mindX's production node (0.4.4, 2026-12-15)
+
+One thread on one core of an EPYC 7543P (Zen 3), `--ctx 4096`, the node in normal use. Server timings, single runs,
+not a paired benchmark:
+
+| request | read tok/s | write tok/s | wall |
+|---|---:|---:|---:|
+| 13 prompt tokens, 1 written | 2.9 | – | 45 s, the switch from another model included |
+| 65 prompt tokens, 28 written (JSON mode) | 3.0 | 2.5 | 33 s |
+| 781 prompt tokens, 287 written (an hourly reflection) | 2.1 | 2.0 | 506 s |
+
+Reading is barely faster than writing, which makes prefill the first item of
+[speed for the one brain](TODO.md#04x--speed-for-the-one-brain-operator-2026-12-15).
+
+The same hourly job under llama.cpp b11192 had taken 809 to 2,175 s that morning. That is **not** an engine comparison:
+llama.cpp shared the node's busy core, and bankML has the quieter one.

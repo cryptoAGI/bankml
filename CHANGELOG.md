@@ -18,6 +18,11 @@ pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (
 - **Versions.** `bankml_memory_versions` holds .memory's memgit commits (each once).
 - **Recall by meaning** (`connectors.recall`): an agent's rows nearest a vector, with their model.
 
+### mindX's one brain (2026-12-15)
+- **Bonsai-8B on bankML 0.4.4 is the only model mindX's production node thinks with.** Its first measurements are in
+  [PERFORMANCE.md](docs/PERFORMANCE.md#bonsai-8b-on-mindxs-production-node-044-2026-12-15); the speed work that follows
+  is in [TODO.md](docs/TODO.md#04x--speed-for-the-one-brain-operator-2026-12-15).
+
 ### Self-search: RAGE over bankML itself (`sAGI/selfsearch.py`, `sAGI/ragesearch.py`)
 - **bankML refers to itself.** RAGE search (the ragesearch/1 standard, GATERAGE/ragebar RAGESEARCH.md; `ragesearch.py`
   vendored unchanged) over eight corpora: its code (`sAGI/*.py`, `bankML/**/*.rs`, capi, tools, in 60-line windows),
