@@ -66,6 +66,30 @@ bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; it computes 30% o
 sample oracle: Bonsai-8B-Q1_0: 40 of 40 seeded continuations identical to llama-server b11192's (1175 tokens; top-k, top-p, min-p, temperature, the mt19937 draw)
 .
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 768.16s
-# stopped here by hand on 2026-12-15: 12 of 17 oracles ran and passed. Not completed, so not claimed for this kernel:
-# oracle_native_serve (stopped while running), oracle_json_mode, cache_prompt_false_is_an_empty_slot,
-# oracle_greedy_llama_server_long, oracle_greedy_llama_server_deep. The release gate runs them all.
+# the first run was stopped by hand after these 12; the other 5 ran later the same day, on commit 0f59456
+# resumed 2026-12-15T23:30:23Z at 0f59456 · rustc 1.99.0 (b940084d7 2026-09-28)
+## cache_prompt_false_is_an_empty_slot
+cache_prompt: false after a warm-up = an empty slot (32 tokens, cache_n 0); true reuses 36 of 37
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 4.52s
+## oracle_native_serve
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; it computes 32% of each 1-bit matrix's rows
+native serve oracle: Bonsai-8B-Q1_0: 9 of 9 conversation turns identical to llama-server b11192's /v1/chat/completions (text, token counts, prompt-cache reuse) — 169 s
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 169.60s
+## oracle_json_mode
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; it computes 31% of each 1-bit matrix's rows
+json oracle (Bonsai-8B-Q1_0): 23 of 23 constrained answers token-identical to llama-server b11192 (860 tokens, 152 redrawn under the mask; grammar 1.00 ms per token) — 567 s
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 567.98s
+## oracle_greedy_llama_server_long
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; it computes 29% of each 1-bit matrix's rows
+greedy oracle: long-Bonsai-8B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (117 tokens, ends of turn included) — 223 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 223.23s
+## oracle_greedy_llama_server_deep
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; it computes 30% of each 1-bit matrix's rows
+greedy oracle: deep-Bonsai-8B-Q1_0: 3 of 3 chat prompts generate llama-server b11192's tokens exactly (600 tokens, ends of turn included) — 350 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 169 filtered out; finished in 350.06s
+# done 2026-12-15T23:52:19Z: 17 of 17 oracles passed. Not the release gate, which has not run on 0.4.5.
