@@ -483,7 +483,8 @@ bankML's own interface, deliberately unlike Savante's — a quiet page, light or
   standard library in `sAGI/diagnostics.py`.
 
 Power appears only after `./install.sh power` (opt-in, the one step that uses sudo; see
-[install.md §2](install.md#the-steps)); until then it reads "not measured".
+[install.md §2](install.md#the-steps)); until then it reads "not measured". To measure a single answer, see
+[section 9](#measure-one-answer-tokens-time-and-electricity-046).
 
 ## 7. Let others watch (view mode, on the LAN)
 
@@ -723,6 +724,33 @@ signed**: anyone can write a receipt, so it shows integrity between you and your
 party who does not trust your machine. bankml serve also re-checks, before each answer, that the model file is the
 one it verified (device, inode, size and modification time) and that the engine still serves that file; if either
 changed, it refuses to answer rather than issue a receipt for weights it did not verify.
+
+### Measure one answer: tokens, time and electricity (0.4.6+)
+
+1. `./install.sh power` once (it uses sudo), then log out and in, so bankML may read the CPU package's energy counter.
+2. Leave the machine otherwise idle: the counter covers everything the package does, not bankML alone.
+3. Start the model. `BANKML_GPU=off` measures the processor alone; without it, a usable GPU takes a share of the work.
+   A built-in GPU is inside the package and is counted. A separate GPU is not.
+
+   ```bash
+   BANKML_GPU=off bankml serve MODEL.gguf --fork FORK.json --native --listen 127.0.0.1:18093
+   ```
+4. Ask, and read the receipt:
+
+   ```bash
+   curl -s 127.0.0.1:18093/v1/chat/completions -H 'Content-Type: application/json' \
+     -d '{"messages":[{"role":"user","content":"Say yes."}],"max_tokens":64}' |
+     python3 -c 'import json,sys; r=json.load(sys.stdin)["bankml_receipt"]; print({k: r[k] for k in ("prompt_tokens","completion_tokens","ttft_ms","wall_ms","energy_j")})'
+   ```
+
+- **Compare like with like.** A repeated prompt is partly remembered, so its second answer is faster and cheaper. `cached_tokens`
+  in `GET /bankml/metrics` shows how much; restart the server for a first-time reading.
+- **The figure includes the idle draw** of the package during the answer, and the reading of the prompt. `energy_j` divided by
+  `completion_tokens` is therefore the cost per token written, all in, and a short answer to a long prompt looks expensive.
+- **`null` is not zero.** It means nothing measured it: the counter is locked or absent (most virtual machines have none), or
+  llama.cpp computed the answer.
+- **Fans, screen, disk and a separate GPU** need a meter at the wall: measure the whole machine during the answer and again idle,
+  and take the difference.
 
 ## 10. Savante's canon and the iNFT ledger
 

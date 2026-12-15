@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **The receipt carries the energy of its answer** (`energy_j`, joules of the CPU package; `null` when not measured), so the tokens,
-  time and electricity of one answer can be read in one place.
+  time and electricity of one answer can be read in one place. How to measure one answer, and what the figure leaves out:
+  [usage.md §9](docs/usage.md#measure-one-answer-tokens-time-and-electricity-046).
 
 ## 0.4.5 — 2026-10-16 — gitmind ingestion with embeddings: incremental, .memory embedded, recall from PostgreSQL
 
