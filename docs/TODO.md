@@ -252,6 +252,35 @@ choosing native for both the 1-bit and the ternary files; and the milestone's re
   once `n_gen > 0`), so with logprobs it returns the next-token distribution; bankML now does the same. Ollama's
   `num_predict: 0` is no limit, as its runner reads it.
 
+### 0.4.x — speed for the one brain (operator, 2026-12-15)
+
+Since 2026-12-15 Bonsai-8B on bankML is the only brain of the mindX production node: one core of an EPYC 7543P
+(Zen 3: AVX2 and FMA, no AVX-512), `BANKML_THREADS=1`, `--ctx 4096`. Measured there the same day, bankML 0.4.4 native,
+short prompts (13 and 65 tokens): **prefill 2.9–3.0 tok/s, generation 2.5 tok/s**. Reading is barely faster than
+writing, so a 900-token prompt costs about five minutes before the first word: prefill is the first target. Every item
+keeps the house rule: token-identical first, then the paired before and after on that node.
+
+- [ ] **Profile the 8B on one Zen 3 core**: the share of a prefill token and of a decode token spent in the FFN
+  matrices, Q/K/V, attention over the KV, norms and sampling, at 64, 900 and 3,000 tokens of context. The rest of this
+  list is ordered by guess until this exists.
+- [ ] **Prefill on one core**: why does batching gain only ~1.2× over decode here, when the `Q1_0` prefill tile was
+  measured apart from the model? Check the micro-batch size, the tile's cache blocking for Zen 3's 32 KB L1 and 512 KB
+  L2, and memory bandwidth.
+- [ ] **Keep what was already read**: production runs without `--slot-dir`. Turn it on and measure the system prompt's
+  restore (132 s → 15.4 s on the laptop in 0.1.9); then pin the few system prompts mindX repeats, so a change of
+  caller no longer costs a full prefill.
+- [ ] **A short question should not wait for a long one**: one slot answers in order, so a question that arrives during
+  an hourly reflection waits minutes. Measure the wait, then yield between micro-batches to a waiting short request
+  and resume the long run from its own KV, token-identical.
+- [ ] **The `q8_0` KV cache's speed on the 8B** (exact since 0.4.0, 53 % of the bytes): paired against f16 at 900 and
+  3,000 tokens.
+- [ ] **n-gram speculation on this node**, for JSON and for answers that quote the prompt. It is exact, but pays only if
+  verifying k tokens costs clearly less than k steps, so it depends on the prefill item.
+- [ ] **Two threads when the second core is idle**, decided per request: the gain, and what it costs live speech and the
+  backend that share the machine.
+- [ ] **The release build for the node's own CPU** (`-C target-cpu=znver3` beside the portable build): the kernels
+  already pick AVX2 at run time, so measure whether the code around them gains; drop it if it does not.
+
 ### 0.5.0 — hardware
 
 - [x] **GPU object lifetimes** (found by the 2026-10-06 code audit; **0.4.1**: every object released on drop, the instance leak found by the test closed, `Buffer` no longer `Sync`, `gpu_objects_are_released_on_drop`): `Gpu` destroys nothing on drop — device, buffers
