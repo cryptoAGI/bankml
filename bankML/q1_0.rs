@@ -750,12 +750,13 @@ pub fn mat_vec_par(pool: &crate::par::Pool, w: &[u8], rows: usize, a: &Q8Act, ou
 
 /// out[c·rows + r] = row r of `w` · prepared column c: the prefill matmul over `Q8Act` columns.
 ///
-/// 1×4 selection tiles where the CPU has AVX2 and no column holds q = −128; `vec_dot_act` otherwise.
+/// Panels of four columns ([`crate::q1_0_panel`]) where the CPU has AVX2, `vec_dot_act` for the rest.
 /// Every element has the bits of ggml's per-pair vec_dot.
 pub fn mat_mul_act(w: &[u8], rows: usize, cols: &[Q8Act], out: &mut [f32]) {
     if mat_mul_act_check(w, rows, cols, out) {
+        let panels = Panels::new(cols);
         // SAFETY: checked above; one caller owns all of `out`
-        unsafe { mat_mul_act_rows(w, rows, 0..rows, cols, out.as_mut_ptr()) }
+        unsafe { mat_mul_act_rows(w, rows, 0..rows, cols, &panels, out.as_mut_ptr()) }
     }
 }
 
@@ -765,14 +766,19 @@ pub fn mat_mul_act_par(pool: &crate::par::Pool, w: &[u8], rows: usize, cols: &[Q
         return;
     }
     let (next, base) = (std::sync::atomic::AtomicUsize::new(0), out.as_mut_ptr() as usize);
-    let step = crate::par::CHUNK_ROWS;
-    pool.run(&|_| loop {
-        let r0 = next.fetch_add(step, std::sync::atomic::Ordering::Relaxed);
-        if r0 >= rows {
-            break;
+    // two chunks: the rows `Panel::rows` keeps open in one pass
+    let step = 2 * crate::par::CHUNK_ROWS;
+    let panels = Panels::new(cols);
+    pool.run(&|_| {
+        panels.prepare();
+        loop {
+            let r0 = next.fetch_add(step, std::sync::atomic::Ordering::Relaxed);
+            if r0 >= rows {
+                break;
+            }
+            // SAFETY: checked; each row range is claimed by exactly one worker
+            unsafe { mat_mul_act_rows(w, rows, r0..(r0 + step).min(rows), cols, &panels, base as *mut f32) };
         }
-        // SAFETY: checked; each row range is claimed by exactly one worker
-        unsafe { mat_mul_act_rows(w, rows, r0..(r0 + step).min(rows), cols, base as *mut f32) };
     });
 }
 
@@ -782,27 +788,62 @@ fn mat_mul_act_check(w: &[u8], rows: usize, cols: &[Q8Act], out: &[f32]) -> bool
     true
 }
 
+/// The columns of one product in panels of four, each built once by whichever worker comes to it first.
+struct Panels<'a> {
+    #[cfg(target_arch = "x86_64")]
+    cols: &'a [Q8Act],
+    #[cfg(target_arch = "x86_64")]
+    built: Vec<std::sync::OnceLock<crate::q1_0_panel::Panel<4>>>,
+    #[cfg(target_arch = "x86_64")]
+    next: std::sync::atomic::AtomicUsize,
+    #[cfg(not(target_arch = "x86_64"))]
+    cols: std::marker::PhantomData<&'a [Q8Act]>,
+}
+
+#[cfg(target_arch = "x86_64")]
+impl<'a> Panels<'a> {
+    fn new(cols: &'a [Q8Act]) -> Self {
+        let n = if has_avx2() { cols.len() / 4 } else { 0 };
+        Panels { cols, built: (0..n).map(|_| Default::default()).collect(), next: Default::default() }
+    }
+    fn get(&self, g: usize) -> &crate::q1_0_panel::Panel<4> {
+        self.built[g].get_or_init(|| crate::q1_0_panel::Panel::new(std::array::from_fn(|c| &self.cols[4 * g + c])))
+    }
+    /// Build panels nobody has claimed, so the workers share that work too.
+    fn prepare(&self) {
+        loop {
+            let g = self.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if g >= self.built.len() {
+                break;
+            }
+            self.get(g);
+        }
+    }
+}
+
+#[cfg(not(target_arch = "x86_64"))]
+impl<'a> Panels<'a> {
+    fn new(_: &'a [Q8Act]) -> Self {
+        Panels { cols: std::marker::PhantomData }
+    }
+    fn prepare(&self) {}
+}
+
 /// # Safety
-/// `mat_mul_act_check` passed, and no other thread writes rows `rs` of `out`.
-unsafe fn mat_mul_act_rows(w: &[u8], rows: usize, rs: std::ops::Range<usize>, cols: &[Q8Act], out: *mut f32) {
+/// `mat_mul_act_check` passed, `panels` holds these `cols`, and no other thread writes rows `rs` of `out`.
+#[cfg_attr(not(target_arch = "x86_64"), allow(unused_variables))]
+unsafe fn mat_mul_act_rows(w: &[u8], rows: usize, rs: std::ops::Range<usize>, cols: &[Q8Act], panels: &Panels, out: *mut f32) {
     let rb = cols[0].n / QK1_0 * Q1_0_BYTES;
     #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))] // only the x86 path below advances it
     let mut c0 = 0;
     #[cfg(target_arch = "x86_64")]
-    if has_avx2() {
-        while c0 + 4 <= cols.len() {
-            let t = [&cols[c0], &cols[c0 + 1], &cols[c0 + 2], &cols[c0 + 3]];
-            if t.iter().any(|a| a.has_min) {
-                break; // the wrap case: per-pair from here on
+    for g in 0..panels.built.len() {
+        panels.get(g).rows(w, rs.clone(), |r, v| {
+            for (c, v) in v.into_iter().enumerate() {
+                *out.add((c0 + c) * rows + r) = v;
             }
-            for r in rs.clone() {
-                let v = vec_dot_act_1x4_sel_avx2(&w[r * rb..], t);
-                for (c, v) in v.into_iter().enumerate() {
-                    *out.add((c0 + c) * rows + r) = v;
-                }
-            }
-            c0 += 4;
-        }
+        });
+        c0 += 4;
     }
     for (c, a) in cols.iter().enumerate().skip(c0) {
         for r in rs.clone() {

@@ -18,6 +18,15 @@ pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (
 - **Versions.** `bankml_memory_versions` holds .memory's memgit commits (each once).
 - **Recall by meaning** (`connectors.recall`): an agent's rows nearest a vector, with their model.
 
+### Reading a 1-bit prompt: one float step per 128 weights (`bankML/q1_0_panel.rs`)
+- **The same bits, with integer sums.** ggml takes four float steps per weight block. Where the four activation scales
+  share a power of two and the sum stays within 2²⁴, none of them rounds, so integers give the same value. The other
+  blocks (0.16 % of the 8B's at n = 4096, 8 % at 12288, counted on real activations) take ggml's own steps.
+- **Measured on the laptop (kernel only, one thread):** 16–20 % less time at n = 4096, 12–16 % at 12288. The whole prompt, and
+  mindX's Zen 3 node, are not measured yet. Decode keeps its kernel: one column was at parity.
+- **Checked:** 12 of 17 chosen llama.cpp b11192 oracles ran and passed, whole-model rows and server tokens of both models among
+  them; 5 were not completed ([record](testing/partial/0.4.5-q1_0-panel.txt)). The release gate has not run on it.
+
 ### mindX's one brain (2026-12-15)
 - **Bonsai-8B on bankML 0.4.4 is the only model mindX's production node thinks with.** Its first measurements are in
   [PERFORMANCE.md](docs/PERFORMANCE.md#bonsai-8b-on-mindxs-production-node-044-2026-12-15); the speed work that follows

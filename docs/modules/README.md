@@ -34,6 +34,7 @@ how each phase was reached, with its evidence — is in [../BUILD_HISTORY.md](..
 | [sha256.md](sha256.md) | `sha256.rs` | FIPS 180-4 sha256 with SHA-NI, the `FORK.json` pin |
 | **The arithmetic** | | |
 | [q1_0.md](q1_0.md) | `q1_0.rs` | ggml's 1-bit format and its product, bit-exact, AVX2 |
+| [q1_0_panel.md](q1_0_panel.md) | `q1_0_panel.rs` | the 1-bit prefill kernel: integer sums where they are exact, ggml's bits |
 | [q2_0.md](q2_0.md) | `q2_0.rs` | ggml's ternary format, and the kernel llama.cpp lacks on x86 (~9–10×) |
 | [f16.md](f16.md) | `f16.rs` | ggml's two F16 products, chosen by shape as ggml chooses them |
 | [par.md](par.md) | `par.rs` | the zero-dependency thread pool; bits independent of thread count |

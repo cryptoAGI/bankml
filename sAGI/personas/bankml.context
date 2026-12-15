@@ -2,7 +2,7 @@
  "context": "bankml.context/1",
  "persona": "bankml.persona",
  "version": "0.4.5",
- "commit": "1c0d841",
+ "commit": "d2602db",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
  "summary": "bankML 0.4.5: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
@@ -13,8 +13,8 @@
    "source": "docs/modules/README.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/README.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/README.md",
-   "sha256": "f0f6a786026e4fe928436265359b53215423515cc029f82477dfb5e82f1554b0",
-   "text": "bankml.rs — the crate root: verify (guard, then pin), Verified, the ggml types, the log sink · gguf.rs — the GGUF header parser, the guard (play \\ refuse \\ needmore), Mmap · sha256.rs — FIPS 180-4 sha256 with SHA-NI, the FORK.json pin · q1_0.rs — ggml's 1-bit format and its product, bit-exact, AVX2 · q2_0.rs — ggml's ternary format, and the kernel llama.cpp lacks on x86 (~9–10×) · f16.rs — ggml's two F16 products, chosen by shape as ggml chooses them · par.rs — the zero-dependency thread pool;"
+   "sha256": "7798171dfd120c717d8bd834c93514a4f509bccf819f6d0761aecd36cb7f35c8",
+   "text": "bankml.rs — the crate root: verify (guard, then pin), Verified, the ggml types, the log sink · gguf.rs — the GGUF header parser, the guard (play \\ refuse \\ needmore), Mmap · sha256.rs — FIPS 180-4 sha256 with SHA-NI, the FORK.json pin · q1_0.rs — ggml's 1-bit format and its product, bit-exact, AVX2 · q1_0_panel.rs — the 1-bit prefill kernel: integer sums where they are exact, ggml's bits · q2_0.rs — ggml's ternary format, and the kernel llama.cpp lacks on x86 (~9–10×) · f16.rs — ggml's two F16 products, chosen by shape as ggml chooses them · par.rs — the zero-dependency thread pool;"
   },
   {
    "id": "bankml",
@@ -184,8 +184,17 @@
    "source": "docs/modules/q1_0.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/q1_0.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/q1_0.md",
-   "sha256": "b871d67d6c709bf2d2341ca4a45fb1fb731005c21ed2931ab5fbb76adff83656",
+   "sha256": "9607a25e3240ec6a190301ff30264710e059f21af2d4d45640139df580dc0a78",
    "text": "q10.rs multiplies 1-bit Q10 weights (ggml type 41) exactly as mainline ggml does at b11192, read from that tag's source and checked against its shipped binary. A block is 18 bytes: an f16 scale d first, then 16 bytes of signs, least significant bit first; bit 1 is +d, bit 0 is −d (128 weights, 1.125 bits per weight). ggml does not multiply Q10 by f32 activations. It first quantizes the activation to q80 (32 values and an f16 scale per block), so one Q10 block meets four q80 blocks. \"Bit-exact against ggml\" here means against the AVX2 build an AVX2 CPU without AVX-512 loads, the shipped libggml-cpu-haswell.so."
+  },
+  {
+   "id": "q1_0_panel",
+   "title": "bankML/q10panel.rs — the 1-bit prefill kernel: one float step per 128 weights, and ggml's bits",
+   "source": "docs/modules/q1_0_panel.md",
+   "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/q1_0_panel.md",
+   "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/q1_0_panel.md",
+   "sha256": "13065efd871233db394ea5618900f9cd7f96a6f7c1967009f65ba75d06bd1cd3",
+   "text": "For each block of 128 weights, ggml b11192 takes four float steps, one per q80 block of the activation. This kernel takes one, and its result has the same bits. It runs the prompt (q10::matmulact, matmulactpar) on AVX2 CPUs. Decode keeps q10::matvec, because one column gains nothing here."
   },
   {
    "id": "q2_0",

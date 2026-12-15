@@ -42,6 +42,8 @@ pub mod par;
 pub mod prompt_cache;
 pub mod serve;
 pub mod q1_0;
+#[cfg(target_arch = "x86_64")]
+pub mod q1_0_panel;
 pub mod q2_0;
 pub mod sampler;
 pub mod schema;
