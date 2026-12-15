@@ -892,6 +892,7 @@ impl NativeChat {
         t.text = content.content(stop.text(), stream);
         t.prompt = d.prompt_tokens as u64;
         t.completion = d.completion_tokens as u64;
+        t.energy_j = d.energy_j;
         Ok(d)
     }
 }
@@ -1087,15 +1088,17 @@ pub struct Tally {
     pub text: String,
     pub prompt: u64,
     pub completion: u64,
+    /// CPU package energy over the completion, from `Done`; `None` when nothing measured it.
+    pub energy_j: Option<f64>,
 }
 
 impl Tally {
     pub fn new(body: &[u8]) -> Tally {
         let mut hq = crate::sha256::Sha256::default();
         hq.update(body);
-        Tally { request_sha256: crate::sha256::hex(&hq.finish()), t0: Instant::now(), ttft: None, text: String::new(), prompt: 0, completion: 0 }
+        Tally { request_sha256: crate::sha256::hex(&hq.finish()), t0: Instant::now(), ttft: None, text: String::new(), prompt: 0, completion: 0, energy_j: None }
     }
-    /// The `bankml_receipt` JSON: version, engine, model sha256, guard, counts, `ttft_ms`, `wall_ms`, the sha256 of the
+    /// The `bankml_receipt` JSON: version, engine, model sha256, guard, counts, `ttft_ms`, `wall_ms`, `energy_j`, the sha256 of the
     /// text and of the request body, `signed: false`.
     pub fn receipt(&self, engine: &str, v: &Verified) -> String {
         self.receipt_lp(engine, v, None)
@@ -1108,9 +1111,10 @@ impl Tally {
         h.update(self.text.as_bytes());
         let lp = logprobs.map(|j| format!("\"logprobs_sha256\": \"{}\", ", logprobs_sha256(j))).unwrap_or_default();
         format!(
-            "{{\"bankml\": \"{}\", \"engine\": {}, \"model_sha256\": \"{}\", \"guard\": \"{}\", \"prompt_tokens\": {}, \"completion_tokens\": {}, \"ttft_ms\": {}, \"wall_ms\": {}, \"response_sha256\": \"{}\", \"request_sha256\": \"{}\", {lp}\"signed\": false}}",
+            "{{\"bankml\": \"{}\", \"engine\": {}, \"model_sha256\": \"{}\", \"guard\": \"{}\", \"prompt_tokens\": {}, \"completion_tokens\": {}, \"ttft_ms\": {}, \"wall_ms\": {}, \"energy_j\": {}, \"response_sha256\": \"{}\", \"request_sha256\": \"{}\", {lp}\"signed\": false}}",
             crate::VERSION, crate::gguf::jstr(engine), v.model_sha256, v.guard, self.prompt, self.completion,
-            self.ttft.map(|d| d.as_millis().to_string()).unwrap_or("null".into()), self.t0.elapsed().as_millis(), crate::sha256::hex(&h.finish()),
+            self.ttft.map(|d| d.as_millis().to_string()).unwrap_or("null".into()), self.t0.elapsed().as_millis(),
+            self.energy_j.map(|e| format!("{e:.3}")).unwrap_or("null".into()), crate::sha256::hex(&h.finish()),
             self.request_sha256
         )
     }
@@ -1409,6 +1413,16 @@ mod tests {
         assert_eq!(e.iter().map(|e| (e.id, e.piece.clone())).collect::<Vec<_>>(),
                    vec![(0, b"a".to_vec()), (2, "é".as_bytes().to_vec()), (3, vec![]), (4, vec![])]);
         assert_eq!(logprob_entries(raw, &sent, 2).len(), 2); // a stop word of two tokens drops two entries
+    }
+
+    #[test]
+    fn a_receipt_carries_measured_energy_or_null() {
+        let v = Verified { model_sha256: "ab".repeat(32), guard: "play", engine: "native", arch: None, name: None, types: vec![] };
+        let mut t = Tally::new(b"{}");
+        assert!(t.receipt("native", &v).contains("\"energy_j\": null, "));
+        t.energy_j = Some(12.3456);
+        let r = t.receipt("native", &v);
+        assert!(r.contains("\"energy_j\": 12.346, \"response_sha256\"") && Json::parse(&r).is_some(), "{r}");
     }
 
     #[test]

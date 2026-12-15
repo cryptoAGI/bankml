@@ -66,7 +66,7 @@ Non-streamed: a top-level `bankml_receipt` object. Streamed: one extra `data: {"
 gateway received from the engine serving the verified file, for this request. Fields, from `Tally::receipt`:
 
 `bankml`, `engine`, `model_sha256`, `guard`, `prompt_tokens`, `completion_tokens`, `ttft_ms`, `wall_ms`,
-`response_sha256` (of the answer text exactly as produced), `request_sha256` (of the request body), `signed: false`.
+`energy_j` (since 0.4.6; `null` when not measured), `response_sha256` (of the answer text exactly as produced), `request_sha256` (of the request body), `signed: false`.
 
 Since 0.4.2, an answer that carried logprobs adds `logprobs_sha256` before `signed` (`Tally::receipt_lp`,
 `logprobs_sha256`): the sha256 of the logprobs array exactly as written, because `response_sha256` covers the text and

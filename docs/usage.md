@@ -708,6 +708,7 @@ Every answer from `bankml serve` carries:
 | `model_sha256`, `guard` | the file that was verified and pinned, and the guard's verdict |
 | `prompt_tokens`, `completion_tokens` | the engine's own counts |
 | `ttft_ms`, `wall_ms` | time to first token and total, at the gateway (`ttft_ms` is `null` on a non-streamed answer in 0.3.6; the next release sets it there too) |
+| `energy_j` | (0.4.6+) joules the CPU package drew while the native engine computed this answer, a built-in GPU included; not fans, screen, disk or a separate GPU, and not bankML alone, so keep the machine otherwise idle. `null` when the counter is not readable (`./install.sh power`) or llama.cpp computed the answer. Divided by `completion_tokens` it is joules per token written |
 | `response_sha256` | sha256 of the answer text exactly as the model produced it (`choices[0]`, UTF-8; an unpaired `\u` surrogate counts as U+FFFD) |
 | `request_sha256` | (0.1.7+) sha256 of the request body bankml forwarded: which prompt this answer is to |
 | `signed` | always `false`: a receipt is not a signature (below) |

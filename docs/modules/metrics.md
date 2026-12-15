@@ -54,6 +54,7 @@ Unit tests: `rates_and_energy_are_measured_or_null` (the rates, J/token, and `nu
 
 - Energy needs `./install.sh power` (the counter is root-only by default) and covers the whole CPU package, not bankML
   alone; a discrete GPU's power is not included (no driver-neutral sensor).
+- The same `energy_j` is on the answer's receipt since 0.4.6, so tokens, time and energy of one answer stay together.
 - The ring is in memory: a restart empties it (the console keeps its own log of exchanges).
 
 ## See also

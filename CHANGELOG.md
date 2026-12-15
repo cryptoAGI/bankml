@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **The receipt carries the energy of its answer** (`energy_j`, joules of the CPU package; `null` when not measured), so the tokens,
+  time and electricity of one answer can be read in one place.
+
 ## 0.4.5 — 2026-10-16 — gitmind ingestion with embeddings: incremental, .memory embedded, recall from PostgreSQL
 
 Toward 1.0.0: what bankML knows — its .history, its .memory and their versions — reaches PostgreSQL (pgvector /

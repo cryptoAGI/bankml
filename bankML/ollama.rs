@@ -606,6 +606,7 @@ fn answer(c: &mut TcpStream, l: &Loaded, req: &Json, msgs: Option<&Json>, o: Opt
         t.text = content.content(stop.text(), true);
         t.prompt = d.prompt_tokens as u64;
         t.completion = d.completion_tokens as u64;
+        t.energy_j = d.energy_j;
         let line = final_line(model, chat, "", d.finish_reason, t.t0.elapsed().as_nanos() as u64, load_ns, Some(&d), Some(&t.receipt(&l.engine, &l.verified)));
         c.write_all(line.as_bytes())?;
         return c.flush();
@@ -624,6 +625,7 @@ fn answer(c: &mut TcpStream, l: &Loaded, req: &Json, msgs: Option<&Json>, o: Opt
     t.text = content.content(stop.text(), false);
     t.prompt = d.prompt_tokens as u64;
     t.completion = d.completion_tokens as u64;
+    t.energy_j = d.energy_j;
     let line = final_line(model, chat, &t.text, d.finish_reason, t.t0.elapsed().as_nanos() as u64, load_ns, Some(&d), Some(&t.receipt(&l.engine, &l.verified)));
     respond(c, 200, "application/json", line.trim_end().as_bytes())
 }
