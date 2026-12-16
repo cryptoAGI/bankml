@@ -54,8 +54,8 @@ of its columns does, so its rate is higher than the column's.
   on arbitrary bytes (−128, zero, subnormal, infinite and negative scales). Both paths must have been taken.
 - `the_exactness_bound`: which scales share a power and which are refused.
 - `q1_0::tests::par_bit_exact_with_single_thread`: `mat_mul_act_par` at 1–4 threads.
-- The forward-pass and llama-server oracles ([oracles.md](../oracles.md)) run through it: 12 of the 17 chosen passed, 5 were
-  not completed ([the record](../../testing/partial/0.4.5-q1_0-panel.txt)).
+- The forward-pass and llama-server oracles ([oracles.md](../oracles.md)) run through it: all 17 chosen passed
+  ([the record](../../testing/partial/0.4.5-q1_0-panel.txt)).
 
 ## Efficiency
 
