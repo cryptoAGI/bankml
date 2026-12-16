@@ -70,7 +70,7 @@ which a warm-up request left out of these figures. `bench_q1_0_lut` and `bench_q
 
 - x86_64 with AVX2, FMA and F16C only.
 - The 1-bit matrices take their size in memory once more, and the file's pages stay cached until the system needs the room.
-- Not measured on Zen 3, the CPU of mindX's production node.
+- On Zen 3, measured only as a whole release against 0.4.4 ([the record](../../testing/partial/0.4.7-mindx-server.txt)), not kernel against kernel.
 
 ## See also
 

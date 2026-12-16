@@ -428,5 +428,14 @@ in the same binary (`BANKML_PACK=off` and `on`), every answer identical ([record
 | Bonsai-8B, 4 threads | 2.56 → 6.38 | 4.62 → 7.89 | 3.62 → 1.58 |
 | Bonsai-1.7B, 1 thread | 5.46 → 12.00 | 9.12 → 15.35 | 1.09 → 0.51 |
 
-Not measured: the first answer after a load, which also repacks the weights, and any other machine. The gate's
+**On mindX's production server** (EPYC 7543P, one thread, 58 prompt tokens and 64 written, medians of 3, the same answer;
+[record](../testing/partial/0.4.7-mindx-server.txt)), everything from 0.4.4 to 0.4.7 together:
+
+| | 0.4.4 | 0.4.7 | |
+|---|---:|---:|---:|
+| reading, tokens/s | 3.38 | 8.31 | 2.46× |
+| writing, tokens/s | 2.45 | 6.89 | 2.81× |
+| the whole answer, s | 44.6 | 16.3 | |
+
+The first answer after a load also repacks the weights; the server's one-token start-up request took 4 s with it. The gate's
 `decode_budget_q1_0` (0.87–1.01× ggml's in [0.4.7's record](../testing/results/0.4.7.txt)) still times the earlier kernel.

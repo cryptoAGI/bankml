@@ -1,0 +1,20 @@
+# bankml 0.4.7 on mindX's production server, against 0.4.4 in the same place — 2026-12-16 (UTC)
+# AMD EPYC 7543P (Zen 3) virtual machine, 1 thread on the processor reserved for bankML, --ctx 4096, GPU none,
+# Bonsai-8B-Q1_0 (sha256 284a335a…), service memory limit 3,970 MB. The server was in normal use; bankML was idle.
+# One fixed question, 58 prompt tokens and 64 written, temperature 0, cache_prompt false, 3 runs each, 0.4.4 first.
+# The service was restarted between the two; its start-up request had already loaded (and for 0.4.7 repacked) the weights.
+# Binary: the release gate's (engine code b46ffb4), sha256 2382afb69a3732b7853c178503d6780f7198dca7f370271425b51629bcfc9868
+
+version  run  wall s  reading tok/s  writing tok/s  sha256 of the answer
+0.4.4    1    45.91   2.92           2.46           02b324c20d1e1343
+0.4.4    2    43.25   3.38           2.45           02b324c20d1e1343
+0.4.4    3    44.60   3.39           2.33           02b324c20d1e1343
+0.4.7    1    16.71   8.06           6.72           02b324c20d1e1343
+0.4.7    2    15.90   8.61           6.99           02b324c20d1e1343
+0.4.7    3    16.27   8.31           6.89           02b324c20d1e1343
+
+median   reading 3.38 -> 8.31 tok/s (2.46x)   writing 2.45 -> 6.89 tok/s (2.81x)   wall 44.6 -> 16.3 s
+start-up request after the restart (1 token, repacking included, whole seconds): 4 s on 0.4.7; 7 s at 0.4.4's last start, a day earlier
+resident memory after: 2.2 GB (1.13 GB of its own, 1.09 GB the mapped file), no swap
+
+Includes everything between 0.4.4 and 0.4.7, not the lookup kernel alone. Energy is not readable on this machine.

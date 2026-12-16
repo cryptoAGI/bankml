@@ -13,7 +13,8 @@
   release gate passed, every stage, on the code of 0.4.5, 0.4.6 and 0.4.7 together ([record](testing/results/0.4.7.txt)).
 - **What the gate does not show:** it leaves the kernel to the default choice and does not record which one ran, so the oracle
   run above is the proof for the lookup kernel. Its `decode_budget_q1_0` still times the earlier kernel (0.87–1.01× ggml's).
-- **Not measured yet:** mindX's server (Zen 3), and the first answer after a load, which also pays for the repacking.
+- **On mindX's server** (Zen 3, one thread, in place of 0.4.4, the same answer): Bonsai-8B reads 3.4 → 8.3 tokens/s and writes
+  2.5 → 6.9 ([record](testing/partial/0.4.7-mindx-server.txt)). It has run 0.4.7 since 2026-12-16 (UTC).
 
 ## 0.4.6 — never tagged, released with 0.4.7 — one processor, one model: what a token costs in electricity
 
