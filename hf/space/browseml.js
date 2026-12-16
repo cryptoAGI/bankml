@@ -17,9 +17,11 @@ let worker = null, ready = null, busy = null;
 /** The engine's WebAssembly memory after its last open or answer, in bytes (0 when not loaded). */
 export let memoryBytes = 0;
 
-/** Threads for the engine: every core this browser reports (up to 8), when the page is cross-origin isolated
- *  (the Space sends COOP and COEP); otherwise one. */
-export const threads = () => (globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined" ? Math.max(1, Math.min(8, navigator.hardwareConcurrency || 1)) : 1);
+/** The most threads the engine takes, however many cores the browser reports. */
+export const MAX_THREADS = 8;
+/** Threads for the engine: every core this browser reports (up to MAX_THREADS), when the page is cross-origin
+ *  isolated (the Space sends COOP and COEP); otherwise one. Also the most a visitor can choose. */
+export const threads = () => (globalThis.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined" ? Math.max(1, Math.min(MAX_THREADS, navigator.hardwareConcurrency || 1)) : 1);
 
 /** The model in this browser's cache, or null. */
 async function cached() {
