@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### The README on one page, and a map of the docs (2026-12-16)
+- **The README went from 8,700 words to about 700.** What it held is in `docs/`, word for word where it was still true:
+  [quickstart](docs/quickstart.md), [savante](docs/savante.md), [status](docs/status.md), [releases](docs/releases.md),
+  [developing](docs/developing.md), and the speed cards in [PERFORMANCE](docs/PERFORMANCE.md).
+- **[docs/index.md](docs/index.md)** is the map: every page, with a description.
+- **The docs link to the code.** Each module page names its source file under the title, and a file named in a section is a link the
+  first time. All 1,196 local links in the README and `docs/` were checked; two that were broken before are fixed.
+
 ### The Hugging Face Space at 0.4.7 (2026-12-15)
 - **What each token costs, on the page.** Connected to your own bankML, the diagnostics show joules per token read and written, the
   last answer's energy in its two parts, the processor's watts, speed, memory and the graphics card. What cannot be read says

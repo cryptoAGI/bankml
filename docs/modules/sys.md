@@ -1,5 +1,7 @@
 # `bankML/sys.rs` — memory, cores and per-process usage from `/proc`
 
+**Code:** [`bankML/sys.rs`](../../bankML/sys.rs)
+
 ## Summary
 
 `sys.rs` is the part of psutil (or Rust's `sysinfo`) that bankml needs, with no crates. On Linux everything comes from
@@ -99,7 +101,7 @@ second however many clients poll, so a poll never holds a connection for the sam
   (opt-in, the only step that uses sudo), because the kernel keeps the counter root-only since PLATYPUS
   (CVE-2020-8694). GPU readings come only from drivers that expose amdgpu's sysfs files.
 - CPU % is a sample over the given interval, so each call blocks for that interval.
-- It reports what the processes use; it does not set limits. Fixed-resource benchmarks use `testing/pinned.sh`
+- It reports what the processes use; it does not set limits. Fixed-resource benchmarks use [`testing/pinned.sh`](../../testing/pinned.sh)
   (cores pinned, memory capped in a cgroup).
 
 ## See also

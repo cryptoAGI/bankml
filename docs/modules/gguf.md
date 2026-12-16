@@ -1,5 +1,7 @@
 # `bankML/gguf.rs` — the GGUF header parser, the guard, and the read-only model map
 
+**Code:** [`bankML/gguf.rs`](../../bankML/gguf.rs)
+
 ## Summary
 
 `gguf.rs` reads the header of a GGUF v3 file and decides whether bankml may play it. The decision is the
@@ -48,7 +50,7 @@ pub fn guard_file(path: &Path, engine: Engine) -> std::io::Result<Report>
 
 `kv_f16_bytes_per_token` is `block_count × head_count_kv × (key_length + value_length) × 2`, with
 `embedding_length / head_count` as the fallback head size. It is `None` when the header uses per-layer arrays.
-The Savante UI's RAM budget reads it (`sAGI/models.py` `plan`). It is the f16 cache's size; a q8_0 cache
+The Savante UI's RAM budget reads it ([`sAGI/models.py`](../../sAGI/models.py) `plan`). It is the f16 cache's size; a q8_0 cache
 (`BANKML_CACHE_TYPE=q8_0`, 0.4.0) takes 34 bytes per 32 values instead of 64, which the budget does not yet use.
 
 Constants: `MAINLINE_COUNT` (43, `GGML_TYPE_COUNT` at b11192), `FORK_ONLY` (`[142, 143]`), `MAX_ARRAY_DEPTH` (64).
@@ -93,14 +95,14 @@ bankml guard .models/Bonsai-8B-Q1_0.gguf --json      # exit 0 play, 2 refuse, 3 
 
 ## How it is verified
 
-- Unit tests in `gguf.rs`: the nine cases of `testing/test_gguf_guard.py` (`t1_q1_0_plays_on_mainline` …
+- Unit tests in `gguf.rs`: the nine cases of [`testing/test_gguf_guard.py`](../../testing/test_gguf_guard.py) (`t1_q1_0_plays_on_mainline` …
   `t9_truncated_prefix_needs_more`), `t10_standard_k_quant_model_plays_on_mainline`, and fail-closed cases: `bad_magic_and_unknown_types_refuse`,
   `deeply_nested_arrays_refuse_not_crash` (2,000,000 levels), `kv_size_overflow_refuses`, `tensor_span_is_checked`.
 - `real_bonsai_1_7b_q1_0` (`#[ignore]`, needs the model): play, qwen3, 310 tensors, F32 113 / Q1_0 197,
   114,688 KV bytes per token, the values the Python guard printed on 2026-09-25.
-- `testing/guard_agree.py` runs the Rust and Python guards on every synthetic case and every real model present and
+- [`testing/guard_agree.py`](../../testing/guard_agree.py) runs the Rust and Python guards on every synthetic case and every real model present and
   requires identical JSON. Last recorded result in [oracles.md](../oracles.md) §3: 28/28 agree.
-- `testing/cli.rs`: `guard_verdicts_and_exit_codes`, `hostile_headers_refuse_not_crash`.
+- [`testing/cli.rs`](../../testing/cli.rs): `guard_verdicts_and_exit_codes`, `hostile_headers_refuse_not_crash`.
 - The release gate runs `testing/test_gguf_guard.py` and `guard_agree.py`.
 
 ## Advantages and efficiency

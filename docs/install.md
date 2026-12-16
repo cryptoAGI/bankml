@@ -7,7 +7,7 @@ first install, read [usage.md §1–§3](usage.md#1-install); the README's *Inst
 page assumes you have read one of them. It covers every step, flag, port, path and environment variable, what each
 one is for, and what it costs.
 
-Everything here comes from the source: `install.sh`, `bankML/main.rs`, `bankML/serve.rs`, `bankML/native.rs`, the
+Everything here comes from the source: [`install.sh`](../install.sh), [`bankML/main.rs`](../bankML/main.rs), [`bankML/serve.rs`](../bankML/serve.rs), [`bankML/native.rs`](../bankML/native.rs), the
 kernels, `sAGI/*.py` and `testing/`. If a setting is not on this page, bankML does not read it.
 
 - [1. Requirements in detail](#1-requirements-in-detail)
@@ -65,7 +65,7 @@ Other catalogue models (Q8_0, Q4_K_M) are served only through llama-server, behi
 
 What else takes memory:
 - **The KV cache** is f16 and grows with the context. Qwen3-8B uses 147,456 bytes per token
-  (`sAGI/models.py`), so a 2048-token context holds about 0.30 GB and 4096 tokens about 0.6 GB. The other models
+  ([`sAGI/models.py`](../sAGI/models.py)), so a 2048-token context holds about 0.30 GB and 4096 tokens about 0.6 GB. The other models
   need less; the guard reports each one's `kv_f16_bytes_per_token`. In the native engine,
   `BANKML_CACHE_TYPE=q8_0` (0.4.0) keeps it in 53 % of those bytes, as llama.cpp's q8_0 cache does (§6).
 - **llama-server** adds about 250 MB of compute buffers and runtime beside the weights and KV (`OVERHEAD` in
@@ -137,7 +137,7 @@ alone brings the whole stack back. Use `./install.sh model start` to wait for th
 | `--view` | `start` also starts view mode on `0.0.0.0:7874`. It works with named steps too: `./install.sh start --view` |
 | `--voice` | the default run includes `voice`. With named steps, name it instead: `./install.sh voice` |
 | `--space` / `--no-space` | 0.4.0: let bankML's Hugging Face pages ([PYTHAI/bankml](https://huggingface.co/spaces/PYTHAI/bankml) and [PYTHAI/ultimate-bankml-ui](https://huggingface.co/spaces/PYTHAI/ultimate-bankml-ui)) talk to your `bankml serve` from your browser — its *Your own bankML* mode: your CPU, your verified model, a receipt the page checks. Serve starts with `--allow-origin https://pythai-bankml.static.hf.space,https://pythai-ultimate-bankml-ui.static.hf.space` (those two pages, nothing else); the choice is remembered in `install.env` (`INSTALL_ALLOW_ORIGIN`; `BANKML_ALLOW_ORIGIN` overrides it). `./install.sh start --space` applies it at once (the running services stop first); `--no-space` forgets it. `./install.sh status` says which page is allowed |
-| `-h`, `--help` | prints the header of `install.sh` and exits |
+| `-h`, `--help` | prints the header of [`install.sh`](../install.sh) and exits |
 
 Any other argument stops the installer with exit code 2.
 
@@ -163,7 +163,7 @@ the `PATH`, whatever the UI will use.)
 with the archive's sha256. They are not settings: bankML is verified against that one release.
 
 The installer passes its choices on. The importer and both UIs run with `BANKML_LLAMA_SERVER` (the chosen engine)
-and `BANKML_BIN` (`target/release/bankml`); the UIs also get `SAVANTE_CANON`. When you start `sAGI/savante.py` by
+and `BANKML_BIN` (`target/release/bankml`); the UIs also get `SAVANTE_CANON`. When you start [`sAGI/savante.py`](../sAGI/savante.py) by
 hand, set the same variables yourself (§11).
 
 ### What it leaves on disk
@@ -222,8 +222,8 @@ cargo clippy --release --workspace --all-targets -- -D warnings
 ```
 
 - **The workspace.** It has two members. The root package `bankml` builds the binary and the library
-  (`bankML/bankml.rs`). `capi/` (`bankml-capi`) builds the C library `libbankml`, as `cdylib` and `staticlib`, over
-  the root crate by path. A plain `cargo build` builds only the root package. Headers: `capi/include/bankml.h`.
+  ([`bankML/bankml.rs`](../bankML/bankml.rs)). `capi/` (`bankml-capi`) builds the C library `libbankml`, as `cdylib` and `staticlib`, over
+  the root crate by path. A plain `cargo build` builds only the root package. Headers: [`capi/include/bankml.h`](../capi/include/bankml.h).
   Linking, ownership and threading rules are in [CAPI.md](CAPI.md).
 - **The release profile** uses `lto = true`, `codegen-units = 1` and `panic = "abort"`, for one small binary. Do not
   add `-C target-cpu=native`: the kernels already choose AVX2 at run time (§1), and a binary built for one CPU may
@@ -341,7 +341,7 @@ was being hashed, then either:
   address, so Savante reaches it unchanged.
 
 **`serve` binds `--listen` only after verification.** In llama.cpp mode it also waits until the upstream is healthy.
-A client should wait for `GET /bankml` to answer, not for the port to open. `install.sh`, `sAGI/models.py` and the
+A client should wait for `GET /bankml` to answer, not for the port to open. [`install.sh`](../install.sh), [`sAGI/models.py`](../sAGI/models.py) and the
 oracles all do this.
 
 ### Every serve flag
@@ -407,7 +407,7 @@ What each request may contain, and what is refused, is in [usage.md §6](usage.m
 | 18093 | `bankml serve` | loopback |
 | 7873 | Savante, interact mode (Gradio) | loopback only; anything else is refused |
 | 7874 | view mode (standard library HTTP) | `0.0.0.0` by default |
-| 7875 | the bankML console, `sAGI/console.py` (0.3.7) | loopback only; anything else is refused. `./install.sh start` starts it beside Savante and `stop` stops it (since 2026-10-06) |
+| 7875 | the bankML console, [`sAGI/console.py`](../sAGI/console.py) (0.3.7) | loopback only; anything else is refused. `./install.sh start` starts it beside Savante and `stop` stops it (since 2026-10-06) |
 | 11434 | Ollama, for embeddings (`BANKML_OLLAMA`) | loopback |
 | 8545 | anvil, the local iNFT devnet, when started from the Agents tab | loopback |
 
@@ -477,20 +477,20 @@ sets a variable for the processes it starts, that is noted.
 
 | variable | read by | default | effect |
 |---|---|---|---|
-| `BANKML_THREADS` | `bankML/par.rs` (`Pool::from_env`) | all available cores | the thread pool of the native engine: `serve --native`, `generate`, the C API. Every thread count gives the same bits. `sAGI/models.py` sets it for a native carrier. In the decode-budget benchmarks (`q1_0.rs`, `q2_0.rs`) it is instead a comma list of counts to measure, default `1,2,3,4` (Q1_0) and `1,3` (Q2_0) |
-| `BANKML_LLAMA_THREADS` | `bankML/forward.rs` | `3` | the `-t` of the llama.cpp run being reproduced. In decode at 512 or more KV cells, llama.cpp's split attention kernel chunks by its thread count, so the bits depend on it. Keep it equal to the reference's `-t` for token identity. It does not change bankML's own thread count |
-| `BANKML_NO_SHANI` | `bankML/sha256.rs` | unset | set to any value to hash with the portable SHA-256 instead of the CPU's SHA extensions |
-| `BANKML_FORKS` | `bankML/main.rs` | `~/.local/share/bankml/forks` | the registry directory for `serve --registry` without a `DIR`, and for `bankml create` without `--registry` |
+| `BANKML_THREADS` | [`bankML/par.rs`](../bankML/par.rs) (`Pool::from_env`) | all available cores | the thread pool of the native engine: `serve --native`, `generate`, the C API. Every thread count gives the same bits. [`sAGI/models.py`](../sAGI/models.py) sets it for a native carrier. In the decode-budget benchmarks (`q1_0.rs`, `q2_0.rs`) it is instead a comma list of counts to measure, default `1,2,3,4` (Q1_0) and `1,3` (Q2_0) |
+| `BANKML_LLAMA_THREADS` | [`bankML/forward.rs`](../bankML/forward.rs) | `3` | the `-t` of the llama.cpp run being reproduced. In decode at 512 or more KV cells, llama.cpp's split attention kernel chunks by its thread count, so the bits depend on it. Keep it equal to the reference's `-t` for token identity. It does not change bankML's own thread count |
+| `BANKML_NO_SHANI` | [`bankML/sha256.rs`](../bankML/sha256.rs) | unset | set to any value to hash with the portable SHA-256 instead of the CPU's SHA extensions |
+| `BANKML_FORKS` | [`bankML/main.rs`](../bankML/main.rs) | `~/.local/share/bankml/forks` | the registry directory for `serve --registry` without a `DIR`, and for `bankml create` without `--registry` |
 | `HOME` | `bankML/main.rs` | — | the base of the default forks directory |
-| `BANKML_CACHE_TYPE` | `bankML/native.rs` (0.4.0) | `f16` | `q8_0` keeps the native engine's KV cache as llama.cpp's `--cache-type-k q8_0 --cache-type-v q8_0` does, Hadamard rotation included: 53 % of the f16 cache's memory, the same tokens as llama-server so configured |
+| `BANKML_CACHE_TYPE` | [`bankML/native.rs`](../bankML/native.rs) (0.4.0) | `f16` | `q8_0` keeps the native engine's KV cache as llama.cpp's `--cache-type-k q8_0 --cache-type-v q8_0` does, Hadamard rotation included: 53 % of the f16 cache's memory, the same tokens as llama-server so configured |
 | `BANKML_CACHE_RAM` | `bankML/native.rs` (0.3.8) | 8192 MiB, at most a quarter of the memory available at load | the host prompt cache's limit in MiB, as llama-server's `--cache-ram` (0 off, -1 no limit) |
 
 ### GPU (Rust)
 
 | variable | read by | default | effect |
 |---|---|---|---|
-| `BANKML_GPU` | `bankML/gpu/mod.rs` | unset: every usable card, discrete first, largest memory first | `off`, `none` or `cpu` turn the GPU component off. A comma list (`0,2`) picks cards by backend index (as `bankml gpu` lists them). The worker uses the first selected card |
-| `BANKML_GPU_SHARE` | `bankML/gpu/worker.rs` | calibrated at open: card rate ÷ combined rate (26–35 % on a Vega 3) | the fraction of each 1-bit matrix's rows the card computes, clamped to 0–0.95. A share under 0.02, set or calibrated, leaves the card unused |
+| `BANKML_GPU` | [`bankML/gpu/mod.rs`](../bankML/gpu/mod.rs) | unset: every usable card, discrete first, largest memory first | `off`, `none` or `cpu` turn the GPU component off. A comma list (`0,2`) picks cards by backend index (as `bankml gpu` lists them). The worker uses the first selected card |
+| `BANKML_GPU_SHARE` | [`bankML/gpu/worker.rs`](../bankML/gpu/worker.rs) | calibrated at open: card rate ÷ combined rate (26–35 % on a Vega 3) | the fraction of each 1-bit matrix's rows the card computes, clamped to 0–0.95. A share under 0.02, set or calibrated, leaves the card unused |
 | `BANKML_GPU_LIMIT` | `bankML/gpu/worker.rs` (0.3.7) | `0.8` | the share of the card's memory (its heap; on an integrated card, the RAM it could use) and of its time bankML may take; clamped 0.05–1. The console's GPU slider and `models.resources()["gpu_limit"]` set it (0 there means `BANKML_GPU=off`) |
 
 ### Installer (`install.sh`)
@@ -511,7 +511,7 @@ sets a variable for the processes it starts, that is noted.
 
 | variable | default | effect |
 |---|---|---|
-| `BANKML_REPO` | the checkout (`sAGI/..`) | the base of `.models` and `target/release/bankml`, and the carrier's working directory |
+| `BANKML_REPO` | the checkout ([`sAGI/..`](../sAGI/..)) | the base of `.models` and `target/release/bankml`, and the carrier's working directory |
 | `BANKML_MODELS` | `$BANKML_REPO/.models` | where models are imported and looked for |
 | `BANKML_FORKS` | `~/.local/share/bankml/forks` | where pins are written and read |
 | `BANKML_LLAMA_SERVER` | `~/sAGI/bonsai/llama-b11192/llama-server` | the llama-server a llama.cpp carrier spawns. The installer sets it to its own choice for the processes it starts |
@@ -542,8 +542,8 @@ sets a variable for the processes it starts, that is noted.
 | variable | default | effect |
 |---|---|---|
 | `BANKML_PIPER` | `~/.local/share/bankml/piper` | Piper and the `en_GB-cori-high` voice. The neural voice needs `piper/piper`, the `.onnx` and `ffmpeg` |
-| `BANKML_VOICE_DIR` | `sAGI/voice/cache` | rendered clips |
-| `BANKML_EXPORT_DIR` | `sAGI/voice/export` | the two complete exports (`Savante.opus`, `Savante-reading.opus`) |
+| `BANKML_VOICE_DIR` | [`sAGI/voice/cache`](../sAGI/voice/cache) | rendered clips |
+| `BANKML_EXPORT_DIR` | [`sAGI/voice/export`](../sAGI/voice/export) | the two complete exports (`Savante.opus`, `Savante-reading.opus`) |
 | `BANKML_VOICE_ASYNC` | `1` | `0` stops the UI from rendering missing clips in the background |
 | `BANKML_PRONUNCIATION` | `~/mindX/data/config/pronunciation.json` | the pronunciation table; a built-in table is the fallback |
 | `BANKML_ESPEAK` | `~/DeltaVerse/vendor/espeak-ng/0.3.5-en` | the eSpeak NG stand-in voice's engine |
@@ -578,7 +578,7 @@ sets a variable for the processes it starts, that is noted.
 | `BANKML` | `convert_oracle.py` | `target/release/bankml` | the binary `--bankml` runs |
 | `BANKML_TEST_CARRIER` | `test_models.py` | unset | `1` adds a real carrier switch and rollback on spare ports (needs Bonsai-1.7B and llama-server); the gate sets it |
 | `BANKML_INFT_ARTIFACT` | `test_chain.py` | `~/DeltaVerse/deploy/iNFT4/out/iNFT_7857.sol/iNFT_7857.json` | the compiled `iNFT_7857` the devnet test deploys |
-| `BANKML_PIN_CPUS` | `testing/pinned.sh` | the last two CPUs this shell may use | the cores a benchmark is pinned to (`taskset`) |
+| `BANKML_PIN_CPUS` | [`testing/pinned.sh`](../testing/pinned.sh) | the last two CPUs this shell may use | the cores a benchmark is pinned to (`taskset`) |
 | `BANKML_PIN_MEM` | `testing/pinned.sh` | `2500M` | the hard memory cap, with no swap (a user cgroup through `systemd-run`) |
 
 The Python test suites set `BANKML_UI_STATE`, `BANKML_AGENTS`, `BANKML_MODELS`, `BANKML_FORKS`, `RAGE_PATH`,
@@ -791,7 +791,7 @@ The binary has no dependencies to roll back with it. The pins and models do not 
 | `bankml serve` | loopback | it has no authentication. It requires a loopback `Host` (`127.0.0.1`, `localhost`, `[::1]`, else 403) and a JSON `Content-Type` on POST (else 415), so a web page can drive it neither by DNS rebinding nor by a simple cross-origin form POST. It caps connections, header sizes and body sizes, and times out slow clients |
 | interact mode (7873) | loopback only | the installed Gradio 3.37 has published path-traversal CVEs (CVE-2023-51449, fixed in 4.11), and interact mode runs the Verifier, devnet mints and PostgreSQL publishing. `savante.py` refuses any `--host` other than `127.0.0.1` or `localhost` and exits with the reason. It also adds a trusted-host check, so a request whose `Host` is not loopback is refused |
 | the bankML console (7875, 0.3.7) | loopback only | it can restart the engine with new CPU, RAM and GPU limits. `console.py` refuses any `--host` other than loopback |
-| view mode (7874) | `0.0.0.0` by default | the page for the LAN, built on the Python standard library, not Gradio. It has a fixed set of GET routes (`/`, `/api/state`, `/api/result?name=` for a name `testing/results/` lists, `/savante.png`, `/favicon.ico`, `/knobs.js`, `/audio/*.ogg`, `/export/*.opus`), and every POST answers 405. Every response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a Content-Security-Policy: `default-src 'none'`, with images, scripts, media and connections from `'self'` only and inline styles and scripts allowed; file downloads get `default-src 'none'` alone. It shows commitments, never the content of `.history` or `.memory` |
+| view mode (7874) | `0.0.0.0` by default | the page for the LAN, built on the Python standard library, not Gradio. It has a fixed set of GET routes (`/`, `/api/state`, `/api/result?name=` for a name [`testing/results/`](../testing/results/) lists, `/savante.png`, `/favicon.ico`, `/knobs.js`, `/audio/*.ogg`, `/export/*.opus`), and every POST answers 405. Every response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and a Content-Security-Policy: `default-src 'none'`, with images, scripts, media and connections from `'self'` only and inline styles and scripts allowed; file downloads get `default-src 'none'` alone. It shows commitments, never the content of `.history` or `.memory` |
 | Ollama (embeddings) | keep it local | history text is sent to it |
 | anvil devnet | loopback | started on `127.0.0.1:8545` |
 
@@ -845,7 +845,7 @@ testing/live.sh "json mode" cargo test --release -- --ignored --exact <full::nam
 python3 -B testing/serve_oracle.py --bankml Bonsai-1.7B-Q1_0                # a live stage on its own
 ```
 
-`testing/live.sh` appends a step's output to `testing/live.log`, which view mode shows as it runs. The live stages
+[`testing/live.sh`](../testing/live.sh) appends a step's output to `testing/live.log`, which view mode shows as it runs. The live stages
 start their own `serve --native` on spare loopback ports (`serve_oracle.py` uses 18195 and 18196), so they do not
 collide with a running carrier on 18092 and 18093.
 
@@ -872,7 +872,7 @@ A speed counts only if every oracle passed on the same code. The full list of te
 | symptom | cause | fix |
 |---|---|---|
 | `./install.sh: Permission denied` | the copy lost its executable bit (zip download, USB stick) | `bash install.sh`, or `chmod +x install.sh` |
-| `unknown argument: …` (exit 2) | a typo, or an option `install.sh` does not have | `./install.sh --help` |
+| `unknown argument: …` (exit 2) | a typo, or an option [`install.sh`](../install.sh) does not have | `./install.sh --help` |
 | `Rust X is older than 1.99` | an older toolchain without rustup | install rustup (it reads `rust-toolchain.toml`), or `rustup toolchain install 1.99.0` |
 | `python3 -m venv failed` | `python3-venv` not installed | `sudo apt install python3-venv`, or `BANKML_PYTHON=/path/to/python` with Gradio 3 and numpy |
 | `… sha256 … is not the published …: refused` | a corrupted or substituted llama.cpp download | run `./install.sh engine` again; the bad file was deleted |

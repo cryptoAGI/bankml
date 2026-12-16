@@ -1,5 +1,7 @@
 # `bankML/bankml.rs` — the crate root: the verification gate, shared types, logging
 
+**Code:** [`bankML/bankml.rs`](../../bankML/bankml.rs)
+
 ## Summary
 
 `bankml.rs` is the library root (`[lib] path = "bankML/bankml.rs"` in `Cargo.toml`). It declares the modules and
@@ -11,7 +13,7 @@ It also defines the types the rest of the crate shares: the ggml type ids bankml
 the library's log sink.
 
 Callers of `verify`: `bankml verify` and `bankml serve` (CLI), the native engine when it loads a registry model
-(`native.rs`), `bankml create` for its `FROM` model, and the C API's open (`capi/src/lib.rs`). `pin` is also
+(`native.rs`), `bankml create` for its `FROM` model, and the C API's open ([`capi/src/lib.rs`](../../capi/src/lib.rs)). `pin` is also
 reachable on its own as `bankml pin`.
 
 ## Technical usage
@@ -94,7 +96,7 @@ With `--json`, a refusal prints `{"verdict": "refuse", "reason": …, "bankml": 
 - `verify_runs_guard_then_pin`: a minimal header plays and pins; a wrong pin gives `!= pinned`; a bad magic gives
   `guard refused`.
 - `bpw_from_block_layout`: 1.125 and 2.25 bits per weight.
-- `testing/cli.rs`: `pin_and_verify`, `serve_gates_and_signs_answers`,
+- [`testing/cli.rs`](../../testing/cli.rs): `pin_and_verify`, `serve_gates_and_signs_answers`,
   `serve_refuses_an_unverified_model_or_a_different_upstream_file`.
 - The guard and hash halves have their own oracles: [gguf.md](gguf.md), [sha256.md](sha256.md).
 
@@ -125,7 +127,7 @@ With `--json`, a refusal prints `{"verdict": "refuse", "reason": …, "bankml": 
 ## Design notes
 
 - **The rule: the same bits first, then the speed.** A result counts only when an external oracle confirms it; a
-  speed-up counts only on code that passed every oracle in the same gate run (`testing/release_gate.sh`).
+  speed-up counts only on code that passed every oracle in the same gate run ([`testing/release_gate.sh`](../../testing/release_gate.sh)).
 - **The gate in build-history terms.** The guard and the pin are phase P1 of [../BUILD_HISTORY.md](../BUILD_HISTORY.md);
   `verify` is P1 as one gate, the check phase P0 puts in front of every answer. A refused file never loads, and
   served answers carry a `bankml_receipt` (model, request and response sha256; tokens; timings). `Receipt` is the

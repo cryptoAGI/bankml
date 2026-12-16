@@ -1,5 +1,7 @@
 # `bankML/q1_0_panel.rs` — the 1-bit prefill kernel: one float step per 128 weights, and ggml's bits
 
+**Code:** [`bankML/q1_0_panel.rs`](../../bankML/q1_0_panel.rs)
+
 ## Summary
 
 For each block of 128 weights, ggml b11192 takes four float steps, one per q8_0 block of the activation. This kernel

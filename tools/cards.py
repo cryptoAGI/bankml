@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Draw the README's speed cards from a release-gate record, so they cannot drift from what was measured.
+"""Draw the speed cards of docs/PERFORMANCE.md from a release-gate record, so they cannot drift from what was measured.
 Each card names the record it was drawn from. The proof cards (bit-exact counts) are unchanged by speed and are left
 as they are.
 usage: python3 tools/cards.py [testing/results/<version>.txt]   (default: the newest record)"""

@@ -188,11 +188,14 @@ article p[align="center"] { text-align: center; }
   // the documents, by the reader's task; `path` is the file's path in the repository (and in this artifact)
   const GROUPS = [
     ["Start", [
-      ["readme", "README.md", "Overview", "what bankml is, results, releases"],
+      ["readme", "README.md", "Overview", "what bankml is, in one page"],
+      ["map", "docs/index.md", "Map of the docs", "every page, and what it is for"],
+      ["quickstart", "docs/quickstart.md", "Quick start", "install and use, in six steps"],
       ["why", "docs/why-bankml.md", "Why bankML", "the short version: uses, Rust, the road ahead"],
       ["usage", "docs/usage.md", "Usage guide", "install, run, models, settings"],
       ["install", "docs/install.md", "Install and configure", "every option, variable, service and tuning"],
       ["playback", "docs/playback.md", "New to Savante", "her page, her card, listening to her"],
+      ["savante", "docs/savante.md", "Using Savante", "her tabs, memory, agents, models and voice"],
     ]],
     ["Understand", [
       ["technical", "docs/TECHNICAL.md", "Technical report", "design, method, proofs, thesis"],
@@ -235,7 +238,10 @@ article p[align="center"] { text-align: center; }
       ["mod-train", "docs/modules/train.md", "bankML/train/", "mindXtrain in Rust, one verified stage at a time"],
     ]],
     ["Records", [
-      ["changelog", "CHANGELOG.md", "Changelog", "every release"],
+      ["status", "docs/status.md", "Status and limits", "what is proven, what is limited, what comes next"],
+      ["releases", "docs/releases.md", "Releases", "what each version brought"],
+      ["changelog", "CHANGELOG.md", "Changelog", "every change"],
+      ["developing", "docs/developing.md", "Working on bankML", "the layout, the build and the checks"],
       ["history", "docs/BUILD_HISTORY.md", "Build history", "how each phase was reached, with its evidence"],
       ["testing", "testing/README.md", "Testing", "the gate and its records"],
       ["todo", "docs/TODO.md", "TODO", "next, and what was rejected"],

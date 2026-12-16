@@ -1,5 +1,7 @@
 # `bankML/ollama.rs` — Ollama's API on `bankml serve --native`
 
+**Code:** [`bankML/ollama.rs`](../../bankML/ollama.rs)
+
 ## Summary
 
 `ollama.rs` gives `bankml serve --native` the API mindX and other Ollama clients speak (phase O1, 0.3.1), over

@@ -1,8 +1,10 @@
 # `bankML/train/` — mindXtrain in Rust, one verified stage at a time
 
+**Code:** [`bankML/train/`](../../bankML/train/)
+
 ## Summary
 
-`bankML/train/` is bankML's training module. It ports mindXtrain (github.com/Professor-Codephreak/mindXtrain,
+[`bankML/train/`](../../bankML/train/) is bankML's training module. It ports mindXtrain (github.com/Professor-Codephreak/mindXtrain,
 continued at huggingface.co/PYTHAI/mindXtrain; Apache-2.0), which imprints a persona onto a model and proves it with a
 recall gate:
 
@@ -12,7 +14,7 @@ after) → score (did the voice move toward the persona, and did the utterances 
 ```
 
 Each stage reproduces mindXtrain's Python exactly, checked by an oracle that runs mindXtrain's own functions
-(`testing/train_oracle.py`), before anything new is built on it. Two stages are ported: **author** (`script.rs`, from
+([`testing/train_oracle.py`](../../testing/train_oracle.py)), before anything new is built on it. Two stages are ported: **author** (`script.rs`, from
 `mindxtrain/data/scripts.py`) and **score** (`imprint.rs`, the lexical path of `mindxtrain/eval/imprint.py`). The
 module is a library API (`bankml::train`); it has no CLI command yet. It is exercised by its unit tests and its two
 oracles in the release gate.
@@ -94,7 +96,7 @@ pub fn score(before: &[String], after: &[String], baseline: &[String]) -> Imprin
 
 ## How it is verified
 
-`testing/train_oracle.py` runs mindXtrain's own Python with mindXtrain's interpreter and writes the cases to
+[`testing/train_oracle.py`](../../testing/train_oracle.py) runs mindXtrain's own Python with mindXtrain's interpreter and writes the cases to
 `.models/oracle-train/`:
 
 ```sh

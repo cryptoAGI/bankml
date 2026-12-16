@@ -75,7 +75,11 @@ Rust 1.99 (pinned by `rust-toolchain.toml`; rustup installs it), Python 3.10+ fo
 
 ## Documentation
 
-- [README](https://github.com/cryptoAGI/bankml/blob/main/README.md): what bankML is, results, releases, install and use in six steps
+- [README](https://github.com/cryptoAGI/bankml/blob/main/README.md): what bankML is, in one page
+- [The map of the docs](https://github.com/cryptoAGI/bankml/blob/main/docs/index.md): every page, with a description
+- [Quick start](https://github.com/cryptoAGI/bankml/blob/main/docs/quickstart.md): install and use in six steps
+- [Status](https://github.com/cryptoAGI/bankml/blob/main/docs/status.md): what is proven, the limits, what comes next
+- [Releases](https://github.com/cryptoAGI/bankml/blob/main/docs/releases.md): what each version brought
 - [Install and configure](https://github.com/cryptoAGI/bankml/blob/main/docs/install.md): every option, flag and environment variable; a systemd unit
 - [Usage guide](https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md): serving, the Ollama API, the C API, receipts
 - [Modules](https://github.com/cryptoAGI/bankml/blob/main/docs/modules/README.md): each source module's usage, advantages and limits

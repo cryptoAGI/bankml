@@ -1,5 +1,7 @@
 # `bankML/q1_0_lut.rs` — the 1-bit kernel by table lookup: 32 rows at a time, and ggml's bits
 
+**Code:** [`bankML/q1_0_lut.rs`](../../bankML/q1_0_lut.rs)
+
 ## Summary
 
 A lane of ggml's 1-bit dot product is four weights, each +1 or −1, times four quantized activation values. That sum has

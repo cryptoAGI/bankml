@@ -1,5 +1,7 @@
 # `bankML/schema.rs` — JSON schema to GBNF, as llama-server b11192 builds it
 
+**Code:** [`bankML/schema.rs`](../../bankML/schema.rs)
+
 ## Summary
 
 `schema.rs` turns a JSON schema into the GBNF text llama-server b11192 would build for it, byte for byte. It is a port
@@ -75,7 +77,7 @@ curl -s 127.0.0.1:PORT/v1/chat/completions -d '{
 
 - Unit tests: `json_reads_and_prints_as_nlohmann`, `the_object_schema_is_the_json_mode_grammar`, `refusals_say_where`,
   and `llama_cpp_test_cases`, which carries llama.cpp's own `tests/test-json-schema-to-grammar.cpp` cases with their
-  expected grammars (`testing/json_schema_cases.json`: 81 cases; the test requires at least 80). Each expected
+  expected grammars ([`testing/json_schema_cases.json`](../../testing/json_schema_cases.json): 81 cases; the test requires at least 80). Each expected
   grammar must come out the same (indentation aside) and parse in `grammar.rs`; each case llama.cpp refuses must be
   refused.
 - `oracle_schema_grammars` (`#[ignore]`, in the gate): `testing/schema_oracle.{cpp,py}` calls llama.cpp b11192's own
