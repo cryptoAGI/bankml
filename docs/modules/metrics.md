@@ -28,6 +28,9 @@ pub fn push(r: Record); pub fn records() -> Vec<Record>; pub fn json() -> String
   of the answer's `timings`.
 - `energy_j` is the difference of two `sys::energy_uj()` readings around the completion (the counter's wrap handled); it
   includes everything the package drew in that time, an integrated GPU too.
+- Since 0.4.6 the energy also comes in its parts: `prompt_j` and `eval_j` (split where the prompt has been read), and `core_j`, the CPU
+  cores' share of the package. `json` adds `joules_per_prompt_token` and `joules_per_eval_token`. `joules_per_token` still
+  charges the prompt to the answer. Each is `null` when the counter cannot be read.
 - `Record::json` adds the derived `prompt_tps`, `eval_tps` and `joules_per_token` to the stored fields.
 - `GET /bankml/metrics` → `{"source", "kept", "keep", "prompt_tokens", "completion_tokens", "energy_j",
   "joules_per_token", "records": […]}`. The token totals cover every kept record; `energy_j` and `joules_per_token`

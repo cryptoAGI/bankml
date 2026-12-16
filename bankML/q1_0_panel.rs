@@ -9,7 +9,7 @@
 //! the sign expansion shared by the columns as in `q1_0::vec_dot_act_1x4_sel_avx2`.
 #![cfg(target_arch = "x86_64")]
 
-use crate::q1_0::{Q8Act, Q1_0_BYTES, QK1_0, QK8_0};
+use crate::q1_0::{common_scale, Q8Act, Q1_0_BYTES, QK1_0, QK8_0};
 use std::arch::x86_64::*;
 
 /// Weight blocks per pass over a panel: the panel part of one pass stays in a 32 KB L1.
@@ -60,41 +60,6 @@ const fn e_at(c: usize) -> usize {
 }
 const fn stride(c: usize) -> usize {
     (180 * c).next_multiple_of(64)
-}
-
-/// The four scales on one power of two: `(mₖ, 2^e)`, or `None` when one is negative, not finite or wider than 14 bits.
-fn common_scale(d: &[f32]) -> Option<([i32; 4], f32)> {
-    let parts: [(i32, i32); 4] = std::array::from_fn(|k| {
-        let b = d[k].to_bits();
-        let (exp, man) = ((b >> 23 & 0xff) as i32, (b & 0x7f_ffff) as i32);
-        match (d[k] == 0.0, b >> 31 == 0 && exp > 0 && exp < 255) {
-            (true, _) => (0, i32::MAX),
-            (_, false) => (-1, 0),
-            _ => {
-                let m = man | 0x80_0000;
-                let z = m.trailing_zeros() as i32;
-                (m >> z, exp - 150 + z)
-            }
-        }
-    });
-    let e = parts.iter().map(|p| p.1).min()?;
-    if parts.iter().any(|p| p.0 < 0) {
-        return None;
-    }
-    if e == i32::MAX {
-        return Some(([0; 4], 1.0)); // four zero scales
-    }
-    let mut m = [0i32; 4];
-    for (o, (man, ek)) in m.iter_mut().zip(parts) {
-        if man != 0 {
-            let s = ek - e;
-            if s > 14 || (man as i64) << s > 16383 {
-                return None;
-            }
-            *o = man << s;
-        }
-    }
-    Some((m, 2f32.powi(e)))
 }
 
 impl<const C: usize> Panel<C> {

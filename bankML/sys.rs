@@ -145,9 +145,58 @@ pub fn cpu_percent(pids: &[u32], interval: Duration) -> f64 {
 /// The RAPL package energy counter in µJ and its wrap value (`max_energy_range_uj`), when readable.
 /// The counter is root-only unless `./install.sh power` has run; otherwise `None`.
 pub fn energy_uj() -> Option<(u64, u64)> {
-    let base = Path::new("/sys/class/powercap/intel-rapl:0");
+    rapl(Path::new("/sys/class/powercap/intel-rapl:0"))
+}
+
+fn rapl(base: &Path) -> Option<(u64, u64)> {
     let read = |f: &str| std::fs::read_to_string(base.join(f)).ok()?.trim().parse::<u64>().ok();
     Some((read("energy_uj")?, read("max_energy_range_uj").unwrap_or(u64::MAX)))
+}
+
+/// Whether RAPL's `core` domain counts every core. Intel's does. AMD keeps one counter per core and Linux reads the
+/// first core's: on a Ryzen 3 3200U it gave 1.9 W with core 0 busy and 0.08 W with core 1 busy.
+fn core_domain_is_whole() -> bool {
+    static INTEL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *INTEL.get_or_init(|| std::fs::read_to_string("/proc/cpuinfo").is_ok_and(|t| t.contains("GenuineIntel")))
+}
+
+/// The energy counters at one moment: the whole package, and its CPU cores alone. Package − cores is everything else on
+/// the chip: an integrated GPU, the memory controller, the fabric.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Energy {
+    package: Option<(u64, u64)>,
+    cores: Option<(u64, u64)>,
+}
+
+impl Energy {
+    pub fn now() -> Self {
+        let sub = Path::new("/sys/class/powercap/intel-rapl:0:0");
+        let is_core = std::fs::read_to_string(sub.join("name")).is_ok_and(|n| n.trim() == "core");
+        Energy { package: energy_uj(), cores: if is_core && core_domain_is_whole() { rapl(sub) } else { None } }
+    }
+    /// Joules from `self` to `later`: (package, CPU cores); `None` where a counter is not readable.
+    pub fn until(&self, later: &Energy) -> (Option<f64>, Option<f64>) {
+        let d = |a: Option<(u64, u64)>, b| a.zip(b).map(|(a, b)| joules(a, b));
+        (d(self.package, later.package), d(self.cores, later.cores))
+    }
+}
+
+/// What the whole computer draws from its battery, in watts: the screen, memory, disk and losses included. `None` on
+/// mains power, where the battery measures nothing, and without a battery.
+pub fn battery_watts() -> Option<f64> {
+    let mut sum = None;
+    for e in std::fs::read_dir("/sys/class/power_supply").ok()?.flatten() {
+        let read = |f: &str| std::fs::read_to_string(e.path().join(f)).ok();
+        if read("type").is_some_and(|t| t.trim() == "Battery") && read("status").is_some_and(|s| s.trim() == "Discharging") {
+            let n = |f: &str| read(f)?.trim().parse::<f64>().ok();
+            // µW; a battery that reports current instead gives µA and µV
+            let w = n("power_now").map(|p| p / 1e6).or_else(|| Some(n("current_now")? * n("voltage_now")? / 1e12));
+            if let Some(w) = w.filter(|w| *w > 0.0) {
+                sum = Some(sum.unwrap_or(0.0) + w);
+            }
+        }
+    }
+    sum
 }
 
 /// Joules between two `energy_uj` readings, across one wrap of the counter.
@@ -201,14 +250,13 @@ pub fn gpu_json(g: &Gpu) -> String {
 pub fn usage_json(procs: &[(&str, u32)], interval: Duration) -> String {
     let live: Vec<(&str, u32)> = procs.iter().copied().filter(|&(_, p)| p > 0 && alive(p)).collect();
     let before: Vec<Option<u64>> = live.iter().map(|&(_, p)| cpu_ticks(p)).collect();
-    let e0 = energy_uj();
+    let e0 = Energy::now();
     let t = Instant::now();
     std::thread::sleep(interval);
     let secs = t.elapsed().as_secs_f64().max(1e-3);
-    let watts = match (e0, energy_uj()) {
-        (Some(a), Some(b)) => format!("{:.2}", joules(a, b) / secs),
-        _ => "null".into(),
-    };
+    let (package, cores_j) = e0.until(&Energy::now());
+    let w = |v: Option<f64>| v.map(|x| format!("{x:.2}")).unwrap_or_else(|| "null".into());
+    let (watts, core_watts, battery) = (w(package.map(|j| j / secs)), w(cores_j.map(|j| j / secs)), w(battery_watts()));
     let hz = ticks_per_second() as f64;
     let mut rows = Vec::new();
     let (mut rss_sum, mut cpu_sum) = (0u64, 0.0);
@@ -226,7 +274,7 @@ pub fn usage_json(procs: &[(&str, u32)], interval: Duration) -> String {
     format!(
         "{{\"source\": \"bankml sys.rs (/proc)\", \"cores\": {}, \"mem_total_bytes\": {}, \"mem_available_bytes\": {}, \"swap_total_bytes\": {}, \
          \"swap_free_bytes\": {}, \"rss_bytes\": {rss_sum}, \"cpu_percent\": {cpu_sum:.1}, \"interval_ms\": {}, \"processes\": [{}], \
-         \"package_watts\": {watts}, \"gpus\": [{}], \"gpu_limiter\": {}}}",
+         \"package_watts\": {watts}, \"core_watts\": {core_watts}, \"battery_watts\": {battery}, \"gpus\": [{}], \"gpu_limiter\": {}}}",
         cores(), m.total, m.available, m.swap_total, m.swap_free, interval.as_millis(), rows.join(", "),
         gpus().iter().map(gpu_json).collect::<Vec<_>>().join(", "), crate::gpu::worker::status_json()
     )
@@ -258,6 +306,15 @@ mod tests {
     }
 
     #[test]
+    fn package_and_cores_are_measured_or_none() {
+        let at = |p, c| Energy { package: p, cores: c };
+        let r = u64::MAX;
+        assert_eq!(at(Some((0, r)), Some((0, r))).until(&at(Some((9_000_000, r)), Some((6_000_000, r)))), (Some(9.0), Some(6.0)));
+        assert_eq!(at(Some((0, r)), None).until(&at(Some((9_000_000, r)), Some((1, r)))), (Some(9.0), None));
+        assert!(battery_watts().is_none_or(|w| w > 0.0));
+    }
+
+    #[test]
     fn energy_counter_wraps() {
         assert_eq!(joules((1_000_000, 10_000_000), (3_500_000, 10_000_000)), 2.5);
         // wrapped: from 9.5 J up to the 10 J range, then on to 0.5 J
@@ -267,7 +324,7 @@ mod tests {
     #[test]
     fn gpus_and_power_are_reported_or_null() {
         let j = usage_json(&[("self", std::process::id())], Duration::from_millis(20));
-        assert!(j.contains("\"package_watts\": ") && j.contains("\"gpus\": ["));
+        assert!(j.contains("\"package_watts\": ") && j.contains("\"core_watts\": ") && j.contains("\"battery_watts\": ") && j.contains("\"gpus\": ["));
         for g in gpus() {
             assert!(g.card.starts_with("card"));
             if let (Some(u), Some(t)) = (g.vram_used, g.vram_total) {

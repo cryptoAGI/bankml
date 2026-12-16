@@ -92,6 +92,9 @@ second however many clients poll, so a poll never holds a connection for the sam
 
 - Linux only in practice: every reading comes from `/proc` or `/sys`. On other systems `memory`, `rss`, `cpu_ticks`
   and `energy_uj` return `None`, `gpus` is empty, and `ticks_per_second` falls back to 100.
+- Since 0.4.6 `Energy::now` / `until` read the package and its cores' domain together, and `usage_json` adds `core_watts` and
+  `battery_watts`. `core_watts` is `null` on AMD, where Linux reads the first core's counter alone. The battery reads only while the machine runs on it. An integrated GPU has no counter of its own: package
+  less cores holds it together with the memory controller.
 - The energy is the CPU package's (RAPL domain 0), not the process's; it reads only after `./install.sh power`
   (opt-in, the only step that uses sudo), because the kernel keeps the counter root-only since PLATYPUS
   (CVE-2020-8694). GPU readings come only from drivers that expose amdgpu's sysfs files.

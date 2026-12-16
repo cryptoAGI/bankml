@@ -1,0 +1,66 @@
+# bankml 0.4.7: the row kernels against the packed lookup kernel — 2026-12-16T00:51:19Z, GPU off, on mains
+# testing/power_study.py with its two modes set to BANKML_PACK=off ("rows") and on ("packed"); the answers were identical in every round
+
+## Bonsai-8B-Q1_0 --threads 1 --rounds 3
+# Bonsai-8B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 1 thread(s), 3 rounds, 64 tokens greedy; load ['1.23', '1.77', '2.59']
+round 1    rows: read 54 at 1.99 tok/s, wrote 64 at 1.31 tok/s; package 5.82 W (idle 1.90), cores not measured W, battery not measured W; 64→80 °C
+round 1  packed: read 54 at 3.47 tok/s, wrote 64 at 3.09 tok/s; package 6.19 W (idle 1.93), cores not measured W, battery not measured W; 64→78 °C
+round 2  packed: read 54 at 3.48 tok/s, wrote 64 at 3.09 tok/s; package 6.20 W (idle 1.89), cores not measured W, battery not measured W; 64→78 °C
+round 2    rows: read 54 at 1.99 tok/s, wrote 64 at 1.31 tok/s; package 5.83 W (idle 1.92), cores not measured W, battery not measured W; 64→80 °C
+round 3    rows: read 54 at 1.99 tok/s, wrote 64 at 1.32 tok/s; package 5.79 W (idle 1.92), cores not measured W, battery not measured W; 64→80 °C
+round 3  packed: read 54 at 3.46 tok/s, wrote 64 at 3.09 tok/s; package 6.18 W (idle 1.91), cores not measured W, battery not measured W; 63→78 °C
+
+| median | rows | packed |
+|---|---:|---:|
+| prompt, tokens/s | 1.99 | 3.47 |
+| answer, tokens/s | 1.31 | 3.09 |
+| package, W | 5.82 | 6.19 |
+| CPU cores, W | not measured | not measured |
+| J per prompt token | 2.78 | 1.75 |
+| J per answer token | 4.56 | 2.03 |
+| J per prompt token, above idle | 1.82 | 1.20 |
+| J per answer token, above idle | 3.11 | 1.41 |
+| whole computer, W (battery) | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured |
+
+## Bonsai-1.7B-Q1_0 --threads 1 --rounds 3
+# Bonsai-1.7B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 1 thread(s), 3 rounds, 64 tokens greedy; load ['0.68', '1.01', '1.80']
+round 1    rows: read 54 at 8.99 tok/s, wrote 64 at 5.37 tok/s; package 5.91 W (idle 1.90), cores not measured W, battery not measured W; 58→76 °C
+round 1  packed: read 54 at 15.35 tok/s, wrote 64 at 11.90 tok/s; package 5.99 W (idle 2.14), cores not measured W, battery not measured W; 56→73 °C
+round 2  packed: read 54 at 15.38 tok/s, wrote 64 at 12.00 tok/s; package 6.09 W (idle 1.93), cores not measured W, battery not measured W; 60→73 °C
+round 2    rows: read 54 at 9.23 tok/s, wrote 64 at 5.49 tok/s; package 5.78 W (idle 2.00), cores not measured W, battery not measured W; 58→77 °C
+round 3    rows: read 54 at 9.12 tok/s, wrote 64 at 5.46 tok/s; package 5.74 W (idle 1.93), cores not measured W, battery not measured W; 58→76 °C
+round 3  packed: read 54 at 15.18 tok/s, wrote 64 at 12.04 tok/s; package 5.83 W (idle 1.92), cores not measured W, battery not measured W; 56→72 °C
+
+| median | rows | packed |
+|---|---:|---:|
+| prompt, tokens/s | 9.12 | 15.35 |
+| answer, tokens/s | 5.46 | 12.00 |
+| package, W | 5.78 | 5.99 |
+| CPU cores, W | not measured | not measured |
+| J per prompt token | 0.58 | 0.36 |
+| J per answer token | 1.09 | 0.51 |
+| J per prompt token, above idle | 0.37 | 0.23 |
+| J per answer token, above idle | 0.74 | 0.35 |
+| whole computer, W (battery) | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured |
+
+## Bonsai-8B-Q1_0 --threads 4 --rounds 2
+# Bonsai-8B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 4 thread(s), 2 rounds, 64 tokens greedy; load ['0.55', '0.85', '1.57']
+round 1    rows: read 54 at 4.74 tok/s, wrote 64 at 2.64 tok/s; package 9.58 W (idle 1.92), cores not measured W, battery not measured W; 77→94 °C
+round 1  packed: read 54 at 7.86 tok/s, wrote 64 at 6.42 tok/s; package 10.10 W (idle 1.97), cores not measured W, battery not measured W; 80→94 °C
+round 2  packed: read 54 at 7.92 tok/s, wrote 64 at 6.33 tok/s; package 10.08 W (idle 1.94), cores not measured W, battery not measured W; 81→94 °C
+round 2    rows: read 54 at 4.49 tok/s, wrote 64 at 2.48 tok/s; package 9.03 W (idle 1.94), cores not measured W, battery not measured W; 80→94 °C
+
+| median | rows | packed |
+|---|---:|---:|
+| prompt, tokens/s | 4.62 | 7.89 |
+| answer, tokens/s | 2.56 | 6.38 |
+| package, W | 9.30 | 10.09 |
+| CPU cores, W | not measured | not measured |
+| J per prompt token | 2.03 | 1.29 |
+| J per answer token | 3.62 | 1.58 |
+| J per prompt token, above idle | 1.61 | 1.04 |
+| J per answer token, above idle | 2.87 | 1.27 |
+| whole computer, W (battery) | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured |

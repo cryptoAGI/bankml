@@ -29,6 +29,11 @@ pub struct Record {
     pub resampled: usize,
     /// CPU package energy over the completion (an integrated GPU included); `None` without RAPL.
     pub energy_j: Option<f64>,
+    /// The same energy in its two parts: reading the uncached prompt, and generating.
+    pub prompt_j: Option<f64>,
+    pub eval_j: Option<f64>,
+    /// The CPU cores' part of `energy_j`; the rest is the integrated GPU, the memory controller and the fabric.
+    pub core_j: Option<f64>,
 }
 
 impl Record {
@@ -47,14 +52,27 @@ impl Record {
         self.energy_j.filter(|_| self.completion_tokens > 0).map(|e| e / self.completion_tokens as f64)
     }
 
+    /// Joules for each prompt token computed (a cached one costs nothing).
+    pub fn joules_per_prompt_token(&self) -> Option<f64> {
+        let n = self.prompt_tokens.saturating_sub(self.cached_tokens);
+        self.prompt_j.filter(|_| n > 0).map(|e| e / n as f64)
+    }
+
+    /// Joules for each generated token, the prompt's energy left out (`joules_per_token` charges it to the answer).
+    pub fn joules_per_eval_token(&self) -> Option<f64> {
+        self.eval_j.filter(|_| self.completion_tokens > 0).map(|e| e / self.completion_tokens as f64)
+    }
+
     pub fn json(&self) -> String {
         let f = |v: Option<f64>, d: usize| v.map(|x| format!("{x:.d$}")).unwrap_or_else(|| "null".into());
         format!("{{\"at\": {:.3}, \"model\": {}, \"prompt_tokens\": {}, \"cached_tokens\": {}, \"completion_tokens\": {}, \"prompt_ms\": {:.1}, \
                  \"ttft_ms\": {}, \"eval_ms\": {:.1}, \"prompt_tps\": {}, \"eval_tps\": {}, \"finish\": {}, \"grammar_ms\": {:.1}, \"resampled\": {}, \
-                 \"energy_j\": {}, \"joules_per_token\": {}}}",
+                 \"energy_j\": {}, \"joules_per_token\": {}, \"prompt_j\": {}, \"eval_j\": {}, \"core_j\": {}, \
+                 \"joules_per_prompt_token\": {}, \"joules_per_eval_token\": {}}}",
                 self.at, crate::gguf::jstr(&self.model), self.prompt_tokens, self.cached_tokens, self.completion_tokens, self.prompt_ms,
                 f(self.ttft_ms, 1), self.eval_ms, f(self.prompt_tps(), 2), f(self.eval_tps(), 2), crate::gguf::jstr(&self.finish),
-                self.grammar_ms, self.resampled, f(self.energy_j, 3), f(self.joules_per_token(), 4))
+                self.grammar_ms, self.resampled, f(self.energy_j, 3), f(self.joules_per_token(), 4),
+                f(self.prompt_j, 3), f(self.eval_j, 3), f(self.core_j, 3), f(self.joules_per_prompt_token(), 4), f(self.joules_per_eval_token(), 4))
     }
 }
 
@@ -102,6 +120,9 @@ mod tests {
         assert_eq!(r.joules_per_token(), Some(0.2));
         let none = Record { completion_tokens: 0, ..r.clone() };
         assert_eq!((none.eval_tps(), none.joules_per_token()), (None, None));
+        let split = Record { prompt_j: Some(4.0), eval_j: Some(6.0), ..r.clone() };
+        assert_eq!((split.joules_per_prompt_token(), split.joules_per_eval_token()), (Some(0.04), Some(0.12)));
+        assert_eq!((r.joules_per_prompt_token(), r.joules_per_eval_token()), (None, None));
         let unmeasured = Record { energy_j: None, ..r };
         assert!(unmeasured.json().contains("\"energy_j\": null, \"joules_per_token\": null"));
     }

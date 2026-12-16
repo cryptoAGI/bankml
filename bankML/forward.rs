@@ -8,6 +8,7 @@
 //! `plan` decides from the header alone whether a file is in scope; anything else is refused with the reason.
 //! Details: docs/modules/forward.md.
 
+use crate::q1_0_lut::{self, Packed, Part};
 use crate::gguf::{guard_file, Engine, Header, Mmap, TensorInfo, Val};
 use crate::par::Pool;
 use crate::q1_0::{self, f16_to_f32, f32_to_f16, Q8Act, Q1_0_BYTES, QK1_0};
@@ -750,6 +751,16 @@ pub struct Mat<'a> {
     ty: u32,
 }
 
+/// Whether to hold the 1-bit matrices (`size` bytes) a second time, in the lookup kernel's order. `BANKML_PACK=on|off`
+/// decides; otherwise when the memory available is half as much again as they need, and 512 MiB.
+fn packing(size: u64) -> bool {
+    match std::env::var("BANKML_PACK").as_deref() {
+        Ok("off" | "0") => false,
+        Ok("on" | "1") => true,
+        _ => crate::sys::memory().is_some_and(|m| m.available >= size + size / 2 + (512 << 20)),
+    }
+}
+
 fn row_bytes(ty: u32, n: usize) -> usize {
     match ty {
         TYPE_Q1_0 => n / QK1_0 * Q1_0_BYTES,
@@ -792,6 +803,8 @@ pub struct Weights {
     /// chunk per thread, so the bits depend on it. `BANKML_LLAMA_THREADS`, default 3.
     pub llama_threads: usize,
     pool: Pool,
+    /// every 1-bit matrix in the lookup kernel's order, made at its first product; empty when not used (`packing`)
+    packs: std::collections::HashMap<String, std::sync::OnceLock<Option<Packed>>>,
     /// a verified GPU taking a share of every 1-bit matrix–vector product's rows (`gpu::worker`), if one was found
     pub gpu: Option<std::sync::Mutex<crate::gpu::worker::Worker>>,
 }
@@ -828,10 +841,17 @@ impl Weights {
         let wtype = plan.wtype;
         let mm = Mmap::open(path).map_err(|e| e.to_string())?;
         let pool = Pool::from_env();
+        let matrices = || h.tensors.iter().filter(|t| t.ty == TYPE_Q1_0 && t.dims.len() == 2);
+        let size = matrices().map(|t| t.dims[1] * row_bytes(TYPE_Q1_0, t.dims[0] as usize) as u64).sum();
+        let packs: std::collections::HashMap<_, _> = if wtype == TYPE_Q1_0 && packing(size) {
+            matrices().map(|t| (t.name.clone(), std::sync::OnceLock::new())).collect()
+        } else {
+            Default::default()
+        };
         // a card joins only for the 1-bit kernel (the ternary kernel is next), only after it passes the on-card
         // oracle, and only if the calibration gives it a share worth sending; any failure leaves the CPU path alone
         let gpu = if wtype == TYPE_Q1_0 {
-            match crate::gpu::worker::Worker::open(&pool) {
+            match crate::gpu::worker::Worker::open(&pool, !packs.is_empty()) {
                 Ok(Some(w)) => {
                     crate::log(crate::LOG_INFO, &format!("bankml: GPU {} verified; it computes {:.0}% of each 1-bit matrix's rows", w.name, w.share * 100.0));
                     Some(std::sync::Mutex::new(w))
@@ -855,7 +875,7 @@ impl Weights {
         Ok(Weights { mm, index, vecs, tensors: h.tensors, data_start: h.data_start, n_embd, n_vocab, rms_eps, n_head, n_head_kv, head_dim, rope, n_layer, wtype,
                      arch: plan.arch, output: plan.output,
                      llama_threads: std::env::var("BANKML_LLAMA_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(3),
-                     pool, gpu })
+                     pool, packs, gpu })
     }
 
     fn tensor(&self, name: &str) -> Result<(&TensorInfo, &[u8]), String> {
@@ -884,6 +904,11 @@ impl Weights {
         Ok(Mat { name: &t.name, bytes: b.get(..rows * row_bytes(t.ty, n_in)).ok_or("tensor truncated")?, rows, ty: t.ty })
     }
 
+    /// `m` in the lookup kernel's order, made the first time; `None` where the row kernels run.
+    fn packed(&self, m: &Mat, n_in: usize) -> Option<&Packed> {
+        self.packs.get(m.name)?.get_or_init(|| Packed::new(&self.pool, m.bytes, m.rows, n_in)).as_ref()
+    }
+
     /// `x` quantized to q8_0 as ggml quantizes a matmul's activation, prepared for the model's kernel.
     pub fn quantize(&self, x: &[f32]) -> Act {
         match self.wtype {
@@ -908,7 +933,10 @@ impl Weights {
         let n = match a { Acts::Q1(v) => v.len(), Acts::Q2(v) => v.len(), Acts::F16(v) => v.len() };
         let mut out = vec![0.0f32; m.rows * n];
         match (m.ty, a) {
-            (TYPE_Q1_0, Acts::Q1(cols)) => q1_0::mat_mul_act_par(&self.pool, m.bytes, m.rows, cols, &mut out),
+            (TYPE_Q1_0, Acts::Q1(cols)) => match cols.first().and_then(|c| self.packed(m, c.n())) {
+                Some(p) => q1_0_lut::mat_mul_par(&self.pool, m.bytes, p, m.rows, cols, &mut out),
+                None => q1_0::mat_mul_act_par(&self.pool, m.bytes, m.rows, cols, &mut out),
+            },
             (TYPE_Q2_0, Acts::Q2(cols)) => q2_0::mat_mul_par(&self.pool, m.bytes, m.rows, cols, &mut out),
             // one column takes ggml_vec_dot_f16, two or more llamafile's tinyBLAS (f16.rs): mat_mul_par chooses as ggml does
             (TYPE_F16, Acts::F16(cols)) => crate::f16::mat_mul_par(&self.pool, m.bytes, m.rows, cols, &mut out),
@@ -930,8 +958,13 @@ impl Weights {
                     Some(w) => w.begin(m.name, m.bytes, m.rows, a)?,
                     None => 0,
                 };
-                let rb = a.n() / QK1_0 * Q1_0_BYTES;
-                q1_0::mat_vec_par(&self.pool, &m.bytes[g * rb..], m.rows - g, a, &mut out[g..]);
+                match self.packed(m, a.n()) {
+                    Some(p) => q1_0_lut::mat_vec_parts_par(&self.pool, a, &mut [Part { w: m.bytes, p, from: g, out: &mut out[g..] }]),
+                    None => {
+                        let rb = a.n() / QK1_0 * Q1_0_BYTES;
+                        q1_0::mat_vec_par(&self.pool, &m.bytes[g * rb..], m.rows - g, a, &mut out[g..]);
+                    }
+                }
                 if let Some(w) = worker.as_mut() {
                     w.finish(&mut out[..g])?;
                 }
@@ -951,6 +984,11 @@ impl Weights {
         if self.gpu.is_none() && ms.len() > 1 && ms.iter().zip(outs.iter()).all(|(m, o)| o.len() == m.rows) {
             match a {
                 Act::Q1(a) if ms.iter().all(|m| m.ty == TYPE_Q1_0) => {
+                    if let Some(ps) = ms.iter().map(|m| self.packed(m, a.n())).collect::<Option<Vec<_>>>() {
+                        let mut parts: Vec<Part> = ms.iter().zip(ps).zip(outs.iter_mut()).map(|((m, p), o)| Part { w: m.bytes, p, from: 0, out: o }).collect();
+                        q1_0_lut::mat_vec_parts_par(&self.pool, a, &mut parts);
+                        return Ok(());
+                    }
                     let rb = a.n() / QK1_0 * Q1_0_BYTES;
                     self.pool.rows_multi(outs, &|s, r0, o| q1_0::mat_vec(&ms[s].bytes[r0 * rb..], o.len(), a, o));
                     return Ok(());
