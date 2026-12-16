@@ -1,5 +1,7 @@
 # `bankML/create.rs` — `bankml create`: derived models over pinned bases
 
+**Code:** [`bankML/create.rs`](../../bankML/create.rs)
+
 ## Summary
 
 `create.rs` is Ollama's `ollama create` over bankML's gate (O5, 0.3.5). A **derived model** is a manifest that
@@ -108,8 +110,8 @@ curl -s -X DELETE $B/api/delete -H "$J" -d '{"model": "mindx-persona-b"}'
   `quote_round_trips_through_the_parser`, `spec_keeps_what_is_reproduced_and_refuses_the_rest`,
   `manifest_digest_is_the_content`, `the_layer_applies_as_ollama_applies_it`, `create_layers_over_a_pinned_base`,
   `http_create_show_copy_delete_round_trip`.
-- `testing/cli.rs`: `create_writes_a_layer_over_a_pin`.
-- `oracle_persona_layer` (`#[ignore]`, gate; `testing/persona_oracle.py`): promote.py's persona Modelfile created two
+- [`testing/cli.rs`](../../testing/cli.rs): `create_writes_a_layer_over_a_pin`.
+- `oracle_persona_layer` (`#[ignore]`, gate; [`testing/persona_oracle.py`](../../testing/persona_oracle.py)): promote.py's persona Modelfile created two
   ways, `FROM` the merged safetensors directory and `FROM mindx-gen39` in place. Asked the user's turns alone, each
   must give llama-server b11192's tokens for the same GGUF given the persona as the system message. CHANGELOG 0.3.5:
   27 / 27 each. Live: `persona_oracle_live` through `/api/chat`, `/api/generate`, `/v1` and `/api/ps`.

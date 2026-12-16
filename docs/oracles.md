@@ -16,13 +16,13 @@ the THOT spec's vectors, Hugging Face's and Ollama's sha256 for a model file), a
 This file lists every oracle bankml uses, what it checks, how to run it, and what it last found. The results are in
 [`testing/results/`](../testing/results/), one record per release, written by
 [`testing/release_gate.sh`](../testing/release_gate.sh). The latest record is 0.3.6's; figures marked 0.3.7, 0.3.8 or
-0.4.0 are from [CHANGELOG.md](../CHANGELOG.md) for versions not yet released, and reach `testing/results/` when each
+0.4.0 are from [CHANGELOG.md](../CHANGELOG.md) for versions not yet released, and reach [`testing/results/`](../testing/results/) when each
 is cut. Each module's own oracles are also listed on its page in [modules/](modules/README.md), under *How it is
 verified*.
 
 ## The release gate, stage by stage
 
-Every stage of `testing/release_gate.sh`, in the order it runs. A stage that fails stops the gate. The rows marked
+Every stage of [`testing/release_gate.sh`](../testing/release_gate.sh), in the order it runs. A stage that fails stops the gate. The rows marked
 *regression* compare bankml with itself or with its own scalar model; they guard against change, and by the rule at the
 end of this file they are not oracles.
 
@@ -301,7 +301,7 @@ bits.
 The 4-thread cases did double duty. Besides showing the dependence on the thread count, they exposed the reduction's
 FMA contraction: at 3 threads the first chunk always held the maximum, where the fused and plain forms agree.
 
-**Step eleven (0.2.11): sampling.** `testing/sample_oracle.py` has llama-server sample 40 continuations with fixed
+**Step eleven (0.2.11): sampling.** [`testing/sample_oracle.py`](../testing/sample_oracle.py) has llama-server sample 40 continuations with fixed
 seeds, and keeps the parameters the server reports it ran (`generation_settings`). `oracle_sample_llama_server`
 replays them through bankml's forward pass and `sampler.rs` and requires **every token (40 of 40, 1,175 tokens)**.
 The cases range over temperature 0–1.5, top-k 5–128, top-p and min-p. Top-k is libstdc++'s `partial_sort`, ported
@@ -325,7 +325,7 @@ that vary per block, so products are inexact in f32. On that data the card's unf
 where random data had let it pass. bankml now computes the FMA exactly (Boldo–Melquiond), and with the driver's
 `Fma` put back, `bankml gpu --verify` refuses the card.
 
-**0.3.0: whole conversations through the server.** `testing/serve_oracle.py` holds three Savante-style
+**0.3.0: whole conversations through the server.** [`testing/serve_oracle.py`](../testing/serve_oracle.py) holds three Savante-style
 conversations, three turns each, with fresh seeds at temperature 0.3. It sends them to a fresh llama-server's
 `/v1/chat/completions`, the path Savante uses, so the server's prompt cache carries each conversation from turn to
 turn, and records every answer with its prompt count, completion count and the prompt tokens taken from the cache.
@@ -377,12 +377,12 @@ model present and requires identical JSON. Last result: **28/28 agree**.
 | construction | oracle | where |
 |---|---|---|
 | SHA-256 (the model pin) | FIPS 180-4 test vectors; since 0.1.8 the SHA-NI path must also equal the portable rounds on every length 0–1,000 (and 4 KiB, 64 KiB, split updates), and a real 1.16 GB model must hash to coreutils `sha256sum`'s value and its published pin | `sha256.rs` (`fips_vectors`, `hardware_path_equals_portable_on_every_length`) |
-| the model pin | the sha256 the publisher lists: the FORK.json of the PYTHAI fork, a Hugging Face repository's LFS sha256 at a fixed revision, or the Ollama registry's layer digest; every import is hashed as it streams and kept only if equal | `bankml.rs` (`pin`), `sAGI/models.py` |
-| keccak256 (pure Python) | pycryptodome's keccak on every input length 0–400 bytes; and Savante's **published doctrine root** `0x92fe83eb…ae137d0`, reproduced from her persona | `sAGI/agents.py`, `testing/test_ui.py` |
-| THOT manifests (`sagi.thot_manifest/1`) | the spec's own test vectors (`THOT_MANIFEST.md` §5: savante@1fcca89, jaimla@8b57ccf, luvai@0c1eef7): bundle root, Merkle root, identity CID | `sAGI/thot.py`, `testing/test_ui.py` |
+| the model pin | the sha256 the publisher lists: the FORK.json of the PYTHAI fork, a Hugging Face repository's LFS sha256 at a fixed revision, or the Ollama registry's layer digest; every import is hashed as it streams and kept only if equal | `bankml.rs` (`pin`), [`sAGI/models.py`](../sAGI/models.py) |
+| keccak256 (pure Python) | pycryptodome's keccak on every input length 0–400 bytes; and Savante's **published doctrine root** `0x92fe83eb…ae137d0`, reproduced from her persona | [`sAGI/agents.py`](../sAGI/agents.py), [`testing/test_ui.py`](../testing/test_ui.py) |
+| THOT manifests (`sagi.thot_manifest/1`) | the spec's own test vectors (`THOT_MANIFEST.md` §5: savante@1fcca89, jaimla@8b57ccf, luvai@0c1eef7): bundle root, Merkle root, identity CID | [`sAGI/thot.py`](../sAGI/thot.py), `testing/test_ui.py` |
 | CIDv1 (raw, sha2-256, base32) | the CID of `"abc"` that mindX's `rage.py` and Savante's ledger construction give | `testing/test_ui.py` |
 | `.history` Merkle tree (RFC 6962) | the Certificate Transparency reference roots for 1, 3 and 8 leaves | `testing/test_ui.py` |
-| iNFT ABI encoding | the compiled `iNFT_7857` contract itself, deployed from its artifact on a throwaway anvil devnet: it must accept the calldata bankml encodes (simulate and mint), refuse what it should (missing role, a repeated content root), and read back exactly the values encoded | `sAGI/chain.py`, `testing/test_chain.py` |
+| iNFT ABI encoding | the compiled `iNFT_7857` contract itself, deployed from its artifact on a throwaway anvil devnet: it must accept the calldata bankml encodes (simulate and mint), refuse what it should (missing role, a repeated content root), and read back exactly the values encoded | [`sAGI/chain.py`](../sAGI/chain.py), [`testing/test_chain.py`](../testing/test_chain.py) |
 | Savante's canon | her own offline verifier `bind/savante_verify.py`: 12 of 12 commitments, doctrine root | the Verifier tab |
 
 ## 5. The gateway: receipts against the text
@@ -396,7 +396,7 @@ not), `request_sha256` equals the sha256 of the request body, and a model file c
 
 Two oracles hold the C API (`capi/`, [CAPI.md](CAPI.md)), both run from C programs compiled with the system `cc`.
 
-- **`bankml_log` against libc `snprintf`** (`testing/capi/printf_oracle.c`). `bankml_log` is a C-variadic function
+- **`bankml_log` against libc `snprintf`** ([`testing/capi/printf_oracle.c`](../testing/capi/printf_oracle.c)). `bankml_log` is a C-variadic function
   defined in Rust, and its formatter is bankML's own, so the oracle is the C library's `snprintf`. Each case passes
   the same format and arguments to both. The message delivered to the sink must equal snprintf's output byte for
   byte, length included. The cases cover:
@@ -419,10 +419,10 @@ Two oracles hold the C API (`capi/`, [CAPI.md](CAPI.md)), both run from C progra
 
 ## 5c. JSON mode and grammars (0.3.3): llama.cpp's grammar sampler, and llama-server's answers
 
-Two oracles hold O6's first cut (`bankML/grammar.rs`). Neither compares bankML with itself.
+Two oracles hold O6's first cut ([`bankML/grammar.rs`](../bankML/grammar.rs)). Neither compares bankML with itself.
 
-- **The grammar engine against llama.cpp's own** (`testing/grammar_oracle.py` → `oracle_grammar_masks`).
-  `testing/grammar_oracle.cpp` drives libllama b11192's public API (`llama_sampler_init_grammar`, `_apply`,
+- **The grammar engine against llama.cpp's own** ([`testing/grammar_oracle.py`](../testing/grammar_oracle.py) → `oracle_grammar_masks`).
+  [`testing/grammar_oracle.cpp`](../testing/grammar_oracle.cpp) drives libllama b11192's public API (`llama_sampler_init_grammar`, `_apply`,
   `_accept`) on the pinned vocabulary, loaded vocab-only. The grammar functions inside llama.cpp are not exported,
   but the sampler that wraps them is, so the oracle is the code the server runs, not a model of it.
   - **The vocabulary as the grammar reads it.** Every token's piece (`llama_token_to_piece`, special tokens
@@ -462,7 +462,7 @@ Every oracle family the 8B models have, extended to Bonsai-1.7B (tied embeddings
 `mindx-gen39` (the Llama graph in F16), each against llama-server b11192 running that very file; plus one new kernel
 oracle.
 
-- **F16 products against the shipped library** (`testing/f16_oracle.py` → `oracle_ggml_b11192_f16`). ggml multiplies
+- **F16 products against the shipped library** ([`testing/f16_oracle.py`](../testing/f16_oracle.py) → `oracle_ggml_b11192_f16`). ggml multiplies
   an F16 weight two ways: `ggml_vec_dot_f16` for one column, llamafile's tinyBLAS for two or more (when the weight has
   a multiple of 4 rows and the row a multiple of 8). The oracle builds `ggml_mul_mat` graphs through ctypes and has
   the shipped `libggml-cpu-haswell.so` compute them: SmolLM2's real matrices (layers 0 and 29, and the 49,152-row token
@@ -470,7 +470,7 @@ oracle.
   (`rows % 4 ≠ 0`, `k % 8 ≠ 0`). Every F16 tensor widened by `ggml_fp16_to_fp32_row` is hashed too. The result:
   **211 of 211 tensors; 552,268 of 552,268 elements** in 87 products (61 tinyBLAS, 26 `vec_dot`). The two paths give
   different bits for the same row and column (`the_two_reductions_differ`), so the oracle checks the choice as well.
-- **The whole model** (`testing/model_oracle.py`, now for tied embeddings, F16 and the Llama graph:
+- **The whole model** ([`testing/model_oracle.py`](../testing/model_oracle.py), now for tied embeddings, F16 and the Llama graph:
   `rope_ext` mode 0, no Q/K norms, `ext_factor` 0): every layer's `l_out`, `result_norm` and the logits. An F16
   model is replayed as one micro-batch with every row output, because that is what the oracle's graph computes.
   Bonsai-1.7B **840 of 840** rows, SmolLM2-135M-Instruct and mindx-gen39 **800 of 800** each
@@ -510,11 +510,11 @@ oracle.
   and on edge cases: **30,063 of 30,063 texts on each template** (36 texts with a reasoning block, which no grammar
   admits after its prefill, are refused by llama.cpp's parser and listed). It found two differences the answer
   oracles had not: unfinished escapes, and llama-server's raw-text answer for an empty parse; both fixed.
-- **The converter** (`testing/convert_oracle.py`, `oracle_convert_b11192`, `oracle_name_heuristics`): bankml convert
+- **The converter** ([`testing/convert_oracle.py`](../testing/convert_oracle.py), `oracle_convert_b11192`, `oracle_name_heuristics`): bankml convert
   against llama.cpp b11192's `convert_hf_to_gguf.py --outtype f16` on the same directory, sha256 for sha256 — gen39
   `6b64c748…` and SmolLM2 `ec30a679…`, run directly in 0.3.5 (torch 2.14.1+cpu) — and gguf-py's name heuristics on
   168 of 168 ids.
-- **mindX's persona, end to end** (`testing/persona_oracle.py` → `oracle_persona_layer`, and live as
+- **mindX's persona, end to end** ([`testing/persona_oracle.py`](../testing/persona_oracle.py) → `oracle_persona_layer`, and live as
   `persona_oracle_live`): promote.py's
   persona Modelfile created two ways (`FROM` the merged directory; `FROM mindx-gen39` in place), the user's turns
   alone, against llama-server given the persona as the system message on the same GGUF: **27 of 27** token-identical
@@ -524,7 +524,7 @@ oracle.
 
 ## 5f. The penalties (0.3.6) and the rest of the sampler chain (0.3.7, unreleased)
 
-- **The penalties** (`testing/penalty_oracle.py` → `oracle_penalties`, `oracle_penalties_8b`). llama-server b11192
+- **The penalties** ([`testing/penalty_oracle.py`](../testing/penalty_oracle.py) → `oracle_penalties`, `oracle_penalties_8b`). llama-server b11192
   runs with Savante's flags from an empty cache, greedy and seeded, on 17 variants × 4 prompts made to repeat; the
   window reaches into the prompt, as llama-server fills it. Each case keeps the parameters the server read back. bankML
   must give the same tokens, and refuse what the server refuses with its message. **mindx-gen39 56 of 56 (2,478
@@ -535,7 +535,7 @@ oracle.
   temperature at 0, DRY with defaults, custom breakers and the repeat penalty, all five at once. **mindx-gen39 76 of 76
   (3,576 tokens), Bonsai-1.7B 76 of 76 (2,587); 16 of 16 refusals each.** The Bonsai-8B record is still to be taken
   (CHANGELOG 0.3.7).
-- **`std::sort`'s order** (`testing/sort_oracle.cpp` → `oracle_std_sort`). typical-p sorts with `std::sort`, which is
+- **`std::sort`'s order** ([`testing/sort_oracle.cpp`](../testing/sort_oracle.cpp) → `oracle_std_sort`). typical-p sorts with `std::sort`, which is
   not stable, so the order equal scores end in is the algorithm's own. The oracle is libstdc++ itself, compiled by the
   gate: **876 of 876 orders identical**, sizes 0 to 1,000, heavy ties, sorted, reversed and equal keys.
 - **Live** (`--bankml`, the gate's `penalty_oracle_live` and `sampler_oracle_live`): every recorded case through
@@ -548,23 +548,23 @@ oracle.
 Each records llama-server b11192's answers (`--record`) and replays the same requests through `bankml serve --native`
 on Bonsai-1.7B.
 
-- **The context limit** (`testing/context_oracle.py` → `context_oracle_live`). Both servers at a 256-token context,
+- **The context limit** ([`testing/context_oracle.py`](../testing/context_oracle.py) → `context_oracle_live`). Both servers at a 256-token context,
   with context shift off (llama-server's default). Eight requests from a few tokens to past the context: the same text,
   counts and `finish_reason` (`"length"` at the full context), and for a prompt that does not fit the same 400 status
   and body (`exceed_context_size_error`). **8 of 8.**
-- **Slots** (`testing/slot_oracle.py` → `slot_oracle_live`). `POST /slots/0?action=save|restore|erase`. Here the
+- **Slots** ([`testing/slot_oracle.py`](../testing/slot_oracle.py) → `slot_oracle_live`). `POST /slots/0?action=save|restore|erase`. Here the
   answer to compare with is the engine's own: an answer after a restore, in the same server and after a restart, must
   equal the answer computed from an empty slot, and the restore must skip the prompt (`cache_n` > 0). By the rule at
   the end of this file that half is a regression test. The refusals are llama-server's (501 without a slot directory,
   "Invalid slot ID", "Invalid action", "Invalid filename", "Unable to restore slot: …"), and a file from another model
   or damaged by one bit is refused. **19 of 19.**
-- **One slot and the host prompt cache** (`testing/session_oracle.py` → `session_oracle_live`). Three conversations
+- **One slot and the host prompt cache** ([`testing/session_oracle.py`](../testing/session_oracle.py) → `session_oracle_live`). Three conversations
   take turns (A1 B1 C1 A2 …) through llama-server with its prompt cache on, so each turn finds another conversation's
   tokens in the slot: bankML must give the same text, counts and `cache_n`, turn by turn
   ([modules/prompt_cache.md](modules/prompt_cache.md)). Then four requests sent at once must all be answered, none
   mixed, each with the text it gets alone; llama-server's order among simultaneous arrivals is not deterministic, so
   this half checks bankML against itself. **14 of 14.**
-- **Logprobs** (`testing/logprobs_oracle.py` → `logprobs_oracle_live`). `/v1` with `logprobs` and `top_logprobs`: the
+- **Logprobs** ([`testing/logprobs_oracle.py`](../testing/logprobs_oracle.py) → `logprobs_oracle_live`). `/v1` with `logprobs` and `top_logprobs`: the
   same token ids, texts and bytes, every logprob the same 32-bit float, llama-server's entry rules for stop words and
   split UTF-8, and its refusals. Five cases are streamed, and there every chunk's delta and entry must match.
   **14 of 14.**
@@ -575,7 +575,7 @@ on Bonsai-1.7B.
   loaded with `dlopen`: `quantize_row_q8_0` byte for byte and `ggml_vec_dot_q8_0_q8_0` bit for bit, on random
   activations with outliers and on blocks of −128 and 127 where `maddubs` saturates. **4,000 rows quantized
   byte-exact, 4,000 dot products bit-exact.**
-- **Answers over the cache** (`testing/kv_oracle.py` → `kv_oracle_live`). llama-server b11192 with
+- **Answers over the cache** ([`testing/kv_oracle.py`](../testing/kv_oracle.py) → `kv_oracle_live`). llama-server b11192 with
   `--cache-type-k q8_0 --cache-type-v q8_0`, and bankML with `BANKML_CACHE_TYPE=q8_0`: greedy and seeded, a 2,244-token
   prompt, a 320-token answer and a two-turn conversation; text, counts and `cache_n`. **6 of 6 (567 tokens).** The
   first replay passed 2 of 6: llama.cpp rotates Q, K and V through a Hadamard transform around a quantized cache, which
@@ -594,7 +594,7 @@ on Bonsai-1.7B.
   output **token-identical** at temperature 0 on every run; neither was faster beyond this laptop's noise, so neither
   is the default (n-gram is an opt-in). The same criterion applies to any future speed-up that changes how tokens are
   computed.
-- **The upstream `Q2_0` kernel (0.2.0).** `upstream/test_q2_0_avx2.c` holds the C drop-in to the shipped
+- **The upstream `Q2_0` kernel (0.2.0).** [`upstream/test_q2_0_avx2.c`](../upstream/test_q2_0_avx2.c) holds the C drop-in to the shipped
   `ggml_vec_dot_q2_0_q8_0`, bit for bit: 200,000 of 200,000 random cases.
 
 

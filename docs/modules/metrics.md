@@ -1,5 +1,7 @@
 # `bankML/metrics.rs` — bankML's own measurements of its answers
 
+**Code:** [`bankML/metrics.rs`](../../bankML/metrics.rs)
+
 ## Summary
 
 `metrics.rs` (0.3.7) keeps one record per completion, taken inside the engine (`Native::complete_with`, which

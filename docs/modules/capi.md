@@ -1,9 +1,11 @@
 # `capi/src/` — the C API: `libbankml.so` / `libbankml.a`
 
+**Code:** [`capi/src/`](../../capi/src/)
+
 ## Summary
 
 `capi/` (package `bankml-capi`) is bankML as a library for C, C++, Python, Go or Swift programs, declared in
-`capi/include/bankml.h` (since 0.3.2). It is the llama.h-shaped seam for embedding bankML in another program, with
+[`capi/include/bankml.h`](../../capi/include/bankml.h) (since 0.3.2). It is the llama.h-shaped seam for embedding bankML in another program, with
 bankML's verification gate in front. `lib.rs` holds the entry points; `printf.rs` is the formatter behind
 `bankml_log`. The full reference (build and link, every function, ownership, threads, error codes, oracles) is **[CAPI.md](../CAPI.md)**;
 this page only maps it to the two source files.
@@ -73,7 +75,7 @@ this page only maps it to the two source files.
 
 ## How it is verified
 
-The printf oracle (`testing/capi/printf_oracle.c`: `bankml_log` against libc `snprintf`, byte for byte, 47 of 47
+The printf oracle ([`testing/capi/printf_oracle.c`](../../testing/capi/printf_oracle.c): `bankml_log` against libc `snprintf`, byte for byte, 47 of 47
 formats identical, 17 of 17 unsupported cases marked), the capi chat oracle (`bankml_chat` against `serve --native`
 and llama-server b11192's records), and `cargo test -p bankml-capi`. Details in [CAPI.md](../CAPI.md#the-oracles-in-the-release-gate).
 

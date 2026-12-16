@@ -20,7 +20,7 @@ The argument for the method is [thesis.md](thesis.md). Sources:
 - [x] **Licensing layers** (operator): `MIT OR Apache-2.0`; `crypto/` GPL-3.0-only; `agpl/` walled off; SPDX gate.
 - [x] **Speculative decoding verdict** (R, K, V). Draft model (Bonsai-1.7B): token-identical, no gain beyond noise.
   n-gram, unpinned and interleaved: paired +0.09, +0.11, −0.06 tok/s (medians 0.61 vs 0.59): within noise, not
-  adopted. On fixed resources (`testing/pinned.sh`: cores 2–3, 2 threads, 2.5 GB): +0.01, +0.36, +0.16 while the
+  adopted. On fixed resources ([`testing/pinned.sh`](../testing/pinned.sh): cores 2–3, 2 threads, 2.5 GB): +0.01, +0.36, +0.16 while the
   baseline swung 0.36–1.40 tok/s with the machine's load (load average up to 3.8). Ahead in 5 of 6 pairs, exact,
   no memory cost → **opt-in** (`--spec-ngram`, a Resources checkbox), not the default. Re-measure on an idle machine
   ("The production server" below).
@@ -64,7 +64,7 @@ The argument for the method is [thesis.md](thesis.md). Sources:
   thread.
 - [x] **The plain-AVX2 `Q2_0` kernel prepared for llama.cpp** (`upstream/`): bit-exact against the shipped library on
   200,000 of 200,000 random cases, 3.4× its scalar path. Submitting the pull request is the authors' decision.
-- [x] The oracle method written up (`docs/oracles.md`, `upstream/README.md`).
+- [x] The oracle method written up (`docs/oracles.md`, [`upstream/README.md`](../upstream/README.md)).
 
 ## The production server (and any machine with ≥ 3 GB free)
 
@@ -110,7 +110,7 @@ The argument for the method is [thesis.md](thesis.md). Sources:
   Oracle: `/api/chat` gives the same turns as `/v1/chat/completions` and llama-server's record, and unload/reload
   changes nothing (`serve_oracle.py --bankml`, in the gate).
 - [ ] **Bench Crane's CPU ternary path** against bankML on the same Ternary-Bonsai-8B file, pinned
-  (`testing/pinned.sh`): the one Rust engine that loads the Bonsai formats (the field survey in OLLAMA.md).
+  ([`testing/pinned.sh`](../testing/pinned.sh)): the one Rust engine that loads the Bonsai formats (the field survey in OLLAMA.md).
 
 **The Ollama track (O2–O8)** is folded into the milestones below; each item is marked with its phase. The gap matrix
 of what mindX asks of Ollama, with the evidence, is in [OLLAMA.md](OLLAMA.md).
@@ -119,7 +119,7 @@ of what mindX asks of Ollama, with the evidence, is in [OLLAMA.md](OLLAMA.md).
 
 - [x] **Rust 1.99, pinned** (`rust-toolchain.toml`, `rust-version = "1.99"`); the one new clippy lint
   (`chunks_exact_to_as_chunks`, 29 sites) fixed by `as_chunks`, every bit-exact oracle passing on the new compiler.
-- [x] **The C API** (`capi/`, `libbankml.so`/`.a`, `capi/include/bankml.h`, [CAPI.md](CAPI.md)): `bankml_open` with
+- [x] **The C API** (`capi/`, `libbankml.so`/`.a`, [`capi/include/bankml.h`](../capi/include/bankml.h), [CAPI.md](CAPI.md)): `bankml_open` with
   `serve`'s verification, `bankml_chat` with `serve --native`'s answer and receipt (one code path), and a printf-style
   `bankml_log` defined in Rust as a C-variadic function (1.99), byte-identical to libc `snprintf`, marking what it
   does not support. Oracles in the gate. **This is the llama.h-shaped seam for embedding**: what an application that
@@ -138,7 +138,7 @@ of what mindX asks of Ollama, with the evidence, is in [OLLAMA.md](OLLAMA.md).
 - [x] **The Llama graph** (NORM RoPE, no Q/K norms, GQA), SmolLM2's `smollm` pre-tokenizer (4,346 of 4,346) and two
   ChatML templates (317 of 317 each); JSON mode's grammar on ChatML.
 - [x] **SmolLM2-135M-Instruct and `mindx-gen39`**, converted by b11192's own converter from pinned safetensors and
-  pinned (`sAGI/models.py` `CONVERTED`): whole model 800 of 800 rows each; greedy short, long and deep, seeded 40 of
+  pinned ([`sAGI/models.py`](../sAGI/models.py) `CONVERTED`): whole model 800 of 800 rows each; greedy short, long and deep, seeded 40 of
   40, conversations 9 of 9, JSON 23 of 23, live on `/v1`, `/api` and the C API.
 - [x] Fixed on the way: the Qwen3 tokenizer took `</s>` as text (llama-vocab makes it CONTROL by name).
 - [ ] **Q8_0** (the Qwen3-0.6B pin): the kernels (read, not built), and an oracle for Qwen's own template, which differs
@@ -207,8 +207,8 @@ choosing native for both the 1-bit and the ternary files; and the milestone's re
   `format: "json"` on `/api/*`, `response_format`, `json_schema` and `grammar` on `/v1`, `bankml_chat` and
   `bankml generate --json`.
 - [x] **JSON schemas, the grammar** (O6b, **0.3.5**): `common/json-schema.cpp` +
-  `json-schema-to-grammar.cpp` and the chat parser's wrapping ported (`bankML/schema.rs`); text oracle = llama.cpp's
-  own code in libllama-common (`testing/schema_oracle.py`): 173 of 173 schemas identical, bare and wrapped, on each of
+  `json-schema-to-grammar.cpp` and the chat parser's wrapping ported ([`bankML/schema.rs`](../bankML/schema.rs)); text oracle = llama.cpp's
+  own code in libllama-common ([`testing/schema_oracle.py`](../testing/schema_oracle.py)): 173 of 173 schemas identical, bare and wrapped, on each of
   the three templates; wired to
   `format: {schema}`, `response_format.json_schema`, `json_object` + `schema`, top-level `json_schema`, `bankml_chat`.
 - [x] **JSON schemas, the answers** (**0.3.5**): llama-server's answers token-identical on both 8B models and the
@@ -229,17 +229,17 @@ choosing native for both the 1-bit and the ternary files; and the milestone's re
 - [x] **1-bit decode at least at llama-server's speed** (O8; **0.4.0**: the pinned 8B A/B, 3 of 3 rounds at or above llama-server, median 2.02 against 0.77 tokens/s under the same load, answers identical — [PERFORMANCE.md](PERFORMANCE.md#1-bit-decode-against-llama-server-040)). Before: 1.9–2.0 tokens/s against 2.8
   before 0.3.4; after 0.3.4's attention work one loaded-machine pair read 2.30–2.59 against 2.33–2.48
   ([PERFORMANCE.md](PERFORMANCE.md#f16-and-the-llama-graph-034--laptop-against-llama-server-b11192)). The method is
-  `testing/decode_ab.py` under `testing/pinned.sh` on an idle machine: fresh processes each round, alternating order,
+  [`testing/decode_ab.py`](../testing/decode_ab.py) under [`testing/pinned.sh`](../testing/pinned.sh) on an idle machine: fresh processes each round, alternating order,
   identical answers or the round is refused. If bankML is behind: cache the norm weights, cut per-token allocations,
   share one quantized activation across Q/K/V and gate/up, and compute logits only where sampled.
 - [x] The engine setting's `auto` picks native for both the 1-bit and the ternary files (**0.4.0**, `AUTO_NATIVE_Q1` in
-  `sAGI/models.py`, set by the item above).
-- [ ] **The milestone gate**: `testing/release_gate.sh` for 0.4.0, every oracle above in it, recorded in
-  `testing/results/0.4.0.txt`.
+  [`sAGI/models.py`](../sAGI/models.py), set by the item above).
+- [ ] **The milestone gate**: [`testing/release_gate.sh`](../testing/release_gate.sh) for 0.4.0, every oracle above in it, recorded in
+  [`testing/results/0.4.0.txt`](../testing/results/0.4.0.txt).
 
 ### 0.4.x — found while measuring 0.4.0
 
-- [x] **Abort a native run when its client goes away** (**0.4.1**, `testing/disconnect_oracle.py` 6 / 6) (found 2026-10-06 by the ultimate-bankml-ui session): `serve.rs`
+- [x] **Abort a native run when its client goes away** (**0.4.1**, [`testing/disconnect_oracle.py`](../testing/disconnect_oracle.py) 6 / 6) (found 2026-10-06 by the ultimate-bankml-ui session): `serve.rs`
   notices a closed socket only when a write fails, so an abandoned request's prefill and generation run to the end
   for nobody — minutes per request on the laptop under contention, and the one slot is held meanwhile. Check the
   socket before each micro-batch (a non-blocking peek, or the write of a keep-alive comment on a stream) and stop the

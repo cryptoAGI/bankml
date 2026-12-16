@@ -1,6 +1,8 @@
 # `bankML/tokenizer.rs` — byte-level BPE, token-identical to llama.cpp b11192
 
-This page also covers `bankML/unicode_letters.rs`, the tokenizer's letter table.
+**Code:** [`bankML/tokenizer.rs`](../../bankML/tokenizer.rs), [`bankML/unicode_letters.rs`](../../bankML/unicode_letters.rs)
+
+This page also covers [`bankML/unicode_letters.rs`](../../bankML/unicode_letters.rs), the tokenizer's letter table.
 
 ## Summary
 
@@ -75,12 +77,12 @@ curl -s 127.0.0.1:PORT/tokenize -d '{"content": "Hello", "parse_special": true}'
 ## How it is verified
 
 - Unit tests: `pretokenizer_shapes`, `smollm_pretokenizer_shapes`, `byte_chars_are_gpt2s`.
-- `oracle_tokenizer` (`#[ignore]`, in the gate): `testing/tokenizer_oracle.py` records llama-server b11192's own
+- `oracle_tokenizer` (`#[ignore]`, in the gate): [`testing/tokenizer_oracle.py`](../../testing/tokenizer_oracle.py) records llama-server b11192's own
   `/tokenize` on a corpus (the repository's documents and Savante's canon, the chat markers, edge cases: contractions,
   CRLF, every kind of whitespace, digits in several scripts, combining marks, CJK, right-to-left scripts, emoji with
   joiners, a seeded fuzz set of 2,000 strings from 17 Unicode ranges), with special tokens parsed and not. The test
   re-derives every case and requires the same ids in the same order: **4,346 of 4,346** in the 0.3.6 gate record
-  (`testing/results/0.3.6.txt`).
+  ([`testing/results/0.3.6.txt`](../../testing/results/0.3.6.txt)).
 - `oracle_tokenizer_smollm`: the same corpus on SmolLM2's vocabulary against llama-server running SmolLM2,
   **4,346 of 4,346** (docs/oracles.md §5d; the same record).
 - Indirectly, every greedy, sampling, conversation, JSON and logprobs oracle: they compare token ids (and logprobs

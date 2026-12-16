@@ -1,5 +1,7 @@
 # `bankML/serve.rs` — `bankml serve`, the verifying loopback gateway
 
+**Code:** [`bankML/serve.rs`](../../bankML/serve.rs)
+
 ## Summary
 
 `serve.rs` is the HTTP gateway behind `bankml serve`. It does not start until the model file passes `verify` (the
@@ -161,7 +163,7 @@ does, and an escape after it that is not a low surrogate is read on its own.
 
 - Unit tests: `json_parses_what_llama_server_sends`, `chunked_and_sized_bodies`, `heads_are_bounded`,
   `only_loopback_hosts`, `unpaired_surrogates_become_replacement_characters`, `file_identity_changes_are_seen`.
-- `testing/cli.rs` against a mock llama-server: `serve_gates_and_signs_answers` (the `response_sha256` equals the
+- [`testing/cli.rs`](../../testing/cli.rs) against a mock llama-server: `serve_gates_and_signs_answers` (the `response_sha256` equals the
   sha256 of the text the mock sent, streamed and not; `request_sha256` the body's) and
   `serve_refuses_an_unverified_model_or_a_different_upstream_file`; `hostile_headers_refuse_not_crash`.
 - `--native` is covered by the live gate stages: `serve_oracle_ollama_shape` (`testing/serve_oracle.py --bankml`),

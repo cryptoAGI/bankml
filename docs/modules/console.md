@@ -1,13 +1,15 @@
 # `sAGI/console.py` — the bankML console: bankML as itself, and what it measures
 
+**Code:** [`sAGI/console.py`](../../sAGI/console.py)
+
 ## Summary
 
 The console (0.3.7; redesigned 2026-10-06) is bankML's own interface, deliberately unlike Savante's: a quiet, typographic
 page, light or dark with the system, with six tabs over `bankml serve` — **Ask** (the landing: one question, one
 streamed answer, its receipt checked in the browser), **Admin** (CPU, RAM and GPU sliders, the measured "now", and D3
 charts), **Engine** (`GET /bankml/status` drawn by serve's own renderer: checks, CPU, memory, disk, GPU, the engine's log), **Receipts** (every answer's receipt, newest first, each re-checked and expandable to its JSON; the
-commitments an iNFT of the session carries), **Logs** (the engine's log) and **Diagnostics** (0.4.0: measured checks of the engine — reachable, verified, metrics, memory, the engine log's last error — and every answer's trace, span by span, with durations and timed events; `sAGI/diagnostics.py`, after LlamaIndex's instrumentation). A **Savante | bankML** switch in its bar
-and the same switch in Savante's header move between the two interfaces. A ☾/☀ button flips light and dark (kept per browser; `console/theme.js`), and `console/theme.css` gives every surface depth from its border, glass, a high-contrast question field and the input field's T mode in terminal green on black; the tab icon is the DeltaVerse $ (`sAGI/favicon.ico`, as Savante and view). It talks to bankML as itself — `sAGI/personas/bankml.persona` — and gives that
+commitments an iNFT of the session carries), **Logs** (the engine's log) and **Diagnostics** (0.4.0: measured checks of the engine — reachable, verified, metrics, memory, the engine log's last error — and every answer's trace, span by span, with durations and timed events; [`sAGI/diagnostics.py`](../../sAGI/diagnostics.py), after LlamaIndex's instrumentation). A **Savante | bankML** switch in its bar
+and the same switch in Savante's header move between the two interfaces. A ☾/☀ button flips light and dark (kept per browser; `console/theme.js`), and `console/theme.css` gives every surface depth from its border, glass, a high-contrast question field and the input field's T mode in terminal green on black; the tab icon is the DeltaVerse $ ([`sAGI/favicon.ico`](../../sAGI/favicon.ico), as Savante and view). It talks to bankML as itself — [`sAGI/personas/bankml.persona`](../../sAGI/personas/bankml.persona) — and gives that
 persona a SELF block measured at each question, so what bankML says about its own tokens, speed, load and power is
 measurement, not invention.
 
@@ -20,11 +22,11 @@ conversation is trimmed four exchanges at a time (`window`), so the cached prefi
 **Memory per response window (0.4.3, Ask → Advanced).** Each response window keeps a `.memory` named after its title
 (`main` for the plain box), and a *collection* above them holds higher-level notes every window shares. Notes are
 added by hand or gathered by reviewing `.history` (the console's or Savante's). Options: use each, their budgets,
-recall from `.history` (0–4, off by default). Storage and limits: `sAGI/console_memory.py`.
+recall from `.history` (0–4, off by default). Storage and limits: [`sAGI/console_memory.py`](../../sAGI/console_memory.py).
 
 **Ping and diagnostics (0.4.3).** In T mode, ◎ `ping` times three round trips to bankml serve (`/api/ping`), and ⚕
 `diag` prints the machine now — CPU, memory, disk, GPU and the engine — as an accordion in the terminal log
-(`/api/sysdiag`, `sAGI/sysdiag.py`), the sections that need a look open.
+(`/api/sysdiag`, [`sAGI/sysdiag.py`](../../sAGI/sysdiag.py)), the sections that need a look open.
 
 ## Technical usage
 
@@ -51,7 +53,7 @@ bare JSON key (`last_eval_tps`) was read as seconds in testing.
 
 ## How it is verified
 
-`testing/test_console.py` (18 checks, in the gate, no engine needed): every asset served; the CSP; unknown paths 404; a foreign
+[`testing/test_console.py`](../../testing/test_console.py) (18 checks, in the gate, no engine needed): every asset served; the CSP; unknown paths 404; a foreign
 `Host` 403; a cross-origin POST 403; a non-JSON POST 400; an empty question 400; SELF says "not measured" without an engine and names units
 with one; the Infotags root equals `savante.merkle_root` over the log's exact lines. Live on Bonsai-1.7B: "I am bankML…",
 its token totals and generation speed read correctly from SELF, and every receipt's sha256 matches the streamed text.

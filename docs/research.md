@@ -139,7 +139,7 @@ No Rust engine other than bankml was found with `Q2_0_g64`; OxiLLaMa lists `Q1_0
   candle and OxiLLaMa. Its distinct contribution would be a forward pass *bit-exact against the compiled reference*,
   which nobody else claims. *Done since:* 0.2.1–0.3.0 ([BUILD_HISTORY.md](BUILD_HISTORY.md)).
 - **A plain-AVX2 `Q2_0` kernel is worth upstreaming** (or offering to PrismML): the gap is real, current and
-  documented upstream. *Prepared since:* `upstream/q2_0_avx2.c` (0.2.0), bit-exact against the shipped library on
+  documented upstream. *Prepared since:* [`upstream/q2_0_avx2.c`](../upstream/q2_0_avx2.c) (0.2.0), bit-exact against the shipped library on
   200,000 of 200,000 random cases; submitting it is the authors' decision, and nothing has been submitted.
 - **Receipts:** signing them (an operator key) and binding them to a re-executable bit-exact run would move them
   from integrity toward verifiability, the direction EigenAI shows.

@@ -167,7 +167,7 @@ void bankml_log(int level, const char *fmt, ...);    /* BANKML_LOG_ERROR 0 · WA
 pub unsafe extern "C" fn bankml_log(level: c_int, fmt: *const c_char, mut args: ...)
 ```
 
-Its formatter (`capi/src/printf.rs`) reads each argument with `args.next_arg::<T>()`, at exactly the C type that the
+Its formatter ([`capi/src/printf.rs`](../capi/src/printf.rs)) reads each argument with `args.next_arg::<T>()`, at exactly the C type that the
 conversion names.
 
 The library's own messages go to the same sink: a model verified, the GPU joining or not, a refusal. The core has a
@@ -203,7 +203,7 @@ width means `-`, and a negative precision means none).
 
 ## The oracles (in the release gate)
 
-- **`printf oracle`** (`testing/capi/printf_oracle.c`, compiled with the system `cc`). For every case, the message
+- **`printf oracle`** ([`testing/capi/printf_oracle.c`](../testing/capi/printf_oracle.c), compiled with the system `cc`). For every case, the message
   that `bankml_log` delivers to a sink installed with `bankml_set_log` must equal what libc `snprintf` writes for the
   same format and arguments. The comparison is byte for byte, with the length, so an embedded NUL counts. The cases
   cover:
@@ -218,7 +218,7 @@ width means `-`, and a negative precision means none).
   target untouched. The Rust unit tests (`cargo test -p bankml-capi`) run the same comparison from Rust, calling the
   Rust-defined variadic function, plus a typed-queue model that fails if the formatter reads a type other than the
   one passed.
-- **`capi chat oracle`** (`testing/capi/chat.c` + `capi_oracle.py --chat`). A C program embeds `libbankml` the way an
+- **`capi chat oracle`** ([`testing/capi/chat.c`](../testing/capi/chat.c) + `capi_oracle.py --chat`). A C program embeds `libbankml` the way an
   application would. It has three cases:
   - **Ternary-Bonsai-8B.** `serve_oracle.py`'s three Savante conversations (9 turns) go through `bankml serve
     --native` `/v1/chat/completions`. Then the very same request bytes go through `bankml_chat` in a fresh process.

@@ -133,7 +133,7 @@ page, her card and her voice.
 
 ## 5. Models
 
-The **Models** tab and `sAGI/models.py` import a model, verify it, and switch to it:
+The **Models** tab and [`sAGI/models.py`](../sAGI/models.py) import a model, verify it, and switch to it:
 
 ```sh
 python3 sAGI/models.py list                 # what is here, pinned or not, and which one is running
@@ -210,7 +210,7 @@ echo 'Describe a cat.' | target/release/bankml generate .models/Bonsai-8B-Q1_0.g
   generator. Greedy and seeded answers are token-identical to the server (the oracle is in [oracles.md](oracles.md)).
 - **Any other JSON schema** (0.3.5): in `response_format` (`json_schema`, or `json_object` with a `schema`), the
   top-level `json_schema`, or Ollama's `format: {…}`, it is converted into the grammar llama-server b11192 builds for
-  it on the model's own template (`bankML/schema.rs`; byte-identical on 173 of 173 schemas on each template against
+  it on the model's own template ([`bankML/schema.rs`](../bankML/schema.rs); byte-identical on 173 of 173 schemas on each template against
   llama.cpp's own code), and answered as JSON mode is: prefilled, fenced or bare, `content` the value alone (a
   top-level string, number or literal included). The answers are token-identical to llama-server's on every native
   model, greedy and seeded. A schema llama.cpp refuses is refused with its message.
@@ -255,7 +255,7 @@ In the next release (not yet tagged); each is checked against llama-server b1119
 
   In [PYTHAI/ultimate-bankml-ui](https://huggingface.co/spaces/PYTHAI/ultimate-bankml-ui), what bankML is told comes from the
   input field's windows, in Savante's file formats:
-  - `.persona` is `sAGI/personas/bankml.persona` by default. Import another to change who speaks.
+  - `.persona` is [`sAGI/personas/bankml.persona`](../sAGI/personas/bankml.persona) by default. Import another to change who speaks.
   - `.prompt` and `.memory` (sent under Savante's `MEMORY —` header) follow the persona.
   - Then comes SELF, measured just now, and then the conversation's past exchanges.
   - `.history` keeps every answer with its receipt, as `savante.history` does.
@@ -263,7 +263,7 @@ In the next release (not yet tagged); each is checked against llama-server b1119
 - **A smaller conversation memory (0.4.0).** `BANKML_CACHE_TYPE=q8_0` keeps the KV cache in q8_0 instead of f16,
   about half the memory, so a long context fits on a small machine. It is llama.cpp's `--cache-type-k q8_0
   --cache-type-v q8_0` exactly, with the Hadamard rotation llama.cpp applies around a quantized cache, and gives the
-  same tokens as llama-server so configured (`testing/kv_oracle.py`). A slot saved with one cache type is refused by
+  same tokens as llama-server so configured ([`testing/kv_oracle.py`](../testing/kv_oracle.py)). A slot saved with one cache type is refused by
   an engine with the other.
 - **Logprobs.** `"logprobs": true, "top_logprobs": 5` on `/v1/chat/completions` returns each token's log-probability
   and the five most likely alternatives (`top_logprobs` defaults to 20), the same floats llama-server reports.
@@ -370,7 +370,7 @@ curl -s $B/api/generate -H "$J" -d '{"model": "ternary-bonsai-8b-q2_0_g64", "kee
 licence) over a **pinned** base, written as `<registry>/<name>.MODEL.json`. Weights are never copied. Loading it
 verifies the base exactly as a pinned model is verified. The details are in
 [OLLAMA.md](OLLAMA.md#what-o5s-first-cut-built-035). mindX's persona layer, made this way, answers token-identically
-to llama-server given the same persona (`testing/persona_oracle.py`).
+to llama-server given the same persona ([`testing/persona_oracle.py`](../testing/persona_oracle.py)).
 
 ```sh
 # mindX's flow, without Ollama: the merged safetensors directory → a pinned GGUF → the persona layer
@@ -462,7 +462,7 @@ bankML's own interface, deliberately unlike Savante's — a quiet page, light or
 - **Ask** (the landing): one question, the streamed answer, and under it the receipt — `✓ receipt` when the sha256 of
   the text you received is the receipt's (checked in the browser), the model, the tokens, the time to first token, the
   generation speed; while the prompt is read, the answer shows the seconds elapsed. bankML answers as
-  itself (`sAGI/personas/bankml.persona`): each question carries a SELF block measured at that moment from
+  itself ([`sAGI/personas/bankml.persona`](../sAGI/personas/bankml.persona)): each question carries a SELF block measured at that moment from
   `/bankml/usage` and `/bankml/metrics`, so "how many tokens have you used, how fast, how much power" is answered from
   measurement, and "not measured" where it was not.
 - **Admin**: three sliders — CPU threads, the RAM budget (weights plus KV cache, which sets the context) and the GPU
@@ -480,7 +480,7 @@ bankML's own interface, deliberately unlike Savante's — a quiet page, light or
   arrived), `metrics`, `log.write` and `receipt.verify`, each with its duration. A slow answer shows where its time
   went (on a busy laptop, almost all of it reading the persona's prompt). Spans hold counts and statuses, never the
   question, so a public console shows them too. The span model is LlamaIndex's instrumentation (MIT), ported to the
-  standard library in `sAGI/diagnostics.py`.
+  standard library in [`sAGI/diagnostics.py`](../sAGI/diagnostics.py).
 
 Power appears only after `./install.sh power` (opt-in, the one step that uses sudo; see
 [install.md §2](install.md#the-steps)); until then it reads "not measured". To measure a single answer, see
@@ -657,7 +657,7 @@ sudo -u postgres psql -d bankml -c "CREATE EXTENSION IF NOT EXISTS vector"
   when pgvectorscale is installed and HNSW (pgvector) otherwise. It is filled with bge-m3 vectors when private lines are
   published and bge-m3 can run (see [embedding.md](embedding.md)); otherwise it stays empty.
 - **Safety.** Values travel to psql as COPY data into a temporary table; no value is ever part of SQL text.
-  `testing/test_connectors.py` runs every step against a throwaway cluster (initdb in a temp dir, pgvector, its own
+  [`testing/test_connectors.py`](../testing/test_connectors.py) runs every step against a throwaway cluster (initdb in a temp dir, pgvector, its own
   socket), including a tampered prompt, a tampered history line and an SQL-injection string, all handled.
 
 ## 8e. iNFT: mint an agent, load one from a token
@@ -694,7 +694,7 @@ mintOpenAgent(address to, bytes32 contentRoot, string storageURI, bytes32 metada
   runs on this computer.
 
 Where it stands: `iNFT_7857` is **not deployed on any public chain**, its audit (`iNFT4/audit.json`) is not cleared,
-and a real mint needs a wallet holding MINTER_ROLE. `testing/test_chain.py` runs the whole path on a throwaway
+and a real mint needs a wallet holding MINTER_ROLE. [`testing/test_chain.py`](../testing/test_chain.py) runs the whole path on a throwaway
 anvil: deploy, simulate (and the refusal without the role), unsigned transaction, mint, read-back, the double-mint
 refusal, load, two more generations and load again, and the refusal to send off a devnet.
 
@@ -781,7 +781,7 @@ testing/live.sh "title" <command…>                               # one step, s
 The gate runs, in order:
 1. the build, the unit tests and the end-to-end CLI tests;
 2. clippy (`-D warnings`);
-3. the licence headers (`testing/spdx_check.py`);
+3. the licence headers ([`testing/spdx_check.py`](../testing/spdx_check.py));
 4. the Python suites: the guard, the UI data layer, the PostgreSQL connector (a throwaway cluster), the iNFT path (a
    throwaway anvil devnet), the model importer (with a real carrier on spare ports);
 5. the Rust and Python guards agreeing on every case; the C API's printf oracle (`bankml_log` against libc
@@ -878,7 +878,7 @@ The variables below are the ones a user meets most. The complete list, with wher
 | `BANKML_FIRST_RUN` | `1` | `0` stops interact from starting the Bonsai-8B carrier by itself |
 | `BANKML_CTX`, `BANKML_THREADS_SERVE` | `2048`, `3` | the engine's context and threads when the importer starts the carrier |
 | `BANKML_SERVE_LISTEN`, `BANKML_UPSTREAM` | `127.0.0.1:18093`, `127.0.0.1:18092` | the ports the switch manages |
-| `BANKML_VOICE_DIR`, `BANKML_EXPORT_DIR` | `sAGI/voice/cache`, `sAGI/voice/export` | voice clips and the two exports |
+| `BANKML_VOICE_DIR`, `BANKML_EXPORT_DIR` | [`sAGI/voice/cache`](../sAGI/voice/cache), [`sAGI/voice/export`](../sAGI/voice/export) | voice clips and the two exports |
 | `BANKML_VOICE_ASYNC` | `1` | `0` stops the UI rendering missing clips in the background |
 | `BANKML_CACHE_RAM` | 8192 MiB, at most a quarter of the memory available at load | (0.3.8, next release) the native engine's host prompt cache in MiB, as llama-server's `--cache-ram` (0 off, -1 no limit) |
 | `BANKML_CACHE_TYPE` | `f16` | (0.4.0) `q8_0` keeps the native KV cache as llama.cpp's `--cache-type-k/v q8_0` (§6) |

@@ -45,7 +45,7 @@ What changed is who will own the rented compute, and that the rented compute is,
 
 ### bankml sees them (bankml 0.2.12)
 
-bankml grew a video-card component (`bankML/gpu/`, a registry of backends with no crates). **`bankml gpu`** lists
+bankml grew a video-card component ([`bankML/gpu/`](../bankML/gpu/), a registry of backends with no crates). **`bankml gpu`** lists
 the local cards through Vulkan, merged with the kernel's `/sys/class/drm` view. On this node that is a Radeon
 Vega 3, and Mesa's llvmpipe is refused as a software renderer. **`bankml gpu --remote`** adds the Hugging Face
 backend (`gpu/hf.rs`), which reads the Jobs hardware list above through the system `curl` (bankml has no TLS of its

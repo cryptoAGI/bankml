@@ -127,7 +127,7 @@ order as a real token touches them; llama-bench run immediately before and after
 
 `decode_budget_q1_0` / `decode_budget_q2_0`: all 253 matmuls of one token, each tensor once in file order. ggml's own
 kernel and bankml's run on the **same pool and row scheduler** (`par::Pool`, 16-row chunks), so the A/B compares kernel
-with kernel. Laptop, two runs, min s/token; the full output is in `testing/results/0.0.3.txt`.
+with kernel. Laptop, two runs, min s/token; the full output is in [`testing/results/0.0.3.txt`](../testing/results/0.0.3.txt).
 
 | threads | ternary ggml | ternary **bankml** | 1-bit ggml | 1-bit bankml |
 |---:|---:|---:|---:|---:|
@@ -184,7 +184,7 @@ CHANGELOG 0.0.4); 1-bit decode remains at parity with ggml.
 
 At 3 threads the kernel moves about 9 GB/s against the 17 GB/s floor, and scales 1.8× from 1 to 3 threads on two
 physical cores. It is bound by compute per core, and at its instruction-throughput limit on Zen+. No kernel changed
-in 0.0.5; the three experiments' code is in `testing/experiments/`.
+in 0.0.5; the three experiments' code is in [`testing/experiments/`](../testing/experiments/).
 
 ## Reproduce
 
@@ -202,7 +202,7 @@ against their sha256) and the b11192 release directory. They are `#[ignore]`d so
 
 ## 0.1.8 – 0.2.0: the gateway, the pin, restarts, and what the laptop can hold
 
-Measured on the same Ryzen 3 3200U, on fixed resources where stated (`testing/pinned.sh`: cores pinned, memory capped
+Measured on the same Ryzen 3 3200U, on fixed resources where stated ([`testing/pinned.sh`](../testing/pinned.sh): cores pinned, memory capped
 in a cgroup, load recorded).
 
 | what | before | after | how measured |
@@ -273,7 +273,7 @@ grammar per token.
 
 The mask was a straight port of llama.cpp's `reject_candidates`, which walks every candidate's code points per grammar
 stack. 0.4.0 replaced it with a trie over the vocabulary's code points, under the same oracle: see
-[the next section](#the-grammar-mask-through-a-trie-039-unreleased).
+[the next section](#the-grammar-mask-through-a-trie-040).
 
 ## F16 and the Llama graph (0.3.4) — laptop, against llama-server b11192
 
@@ -331,10 +331,10 @@ One paired check after the gate, end to end, Bonsai-8B Q1_0, the same 29-token p
 (`bench.sh`-style pairs as above; load average 2.9–3.7, so read it as a hint, not a result): bankML decode
 **2.59 and 2.30 tok/s**, llama-server **2.33 and 2.48 tok/s**; prompts 8.7 / 10.5 s against 10.9 / 10.1 s. TODO 0.4.0
 recorded 1.9–2.0 against 2.8 before. Whether 1-bit decode is now at parity needs the pinned, idle-machine
-measurement (`testing/pinned.sh`); it is not claimed here. The method is in
-[1-bit decode against llama-server](#1-bit-decode-against-llama-server-039-pending).
+measurement ([`testing/pinned.sh`](../testing/pinned.sh)); it is not claimed here. The method is in
+[1-bit decode against llama-server](#1-bit-decode-against-llama-server-040).
 
-## The grammar mask, through a trie (0.4.0, unreleased)
+## The grammar mask, through a trie (0.4.0)
 
 A whole-vocabulary mask now walks a trie of the vocabulary's code points, built once: each grammar stack meets a
 shared prefix once ([grammar.rs](modules/grammar.md)). `oracle_grammar_masks`, over the same 1,645 masks as the 0.3.3
@@ -360,7 +360,7 @@ split-KV attention kernel, as in ggml, so long prefills are expected to be slowe
 ## 1-bit decode against llama-server (0.4.0)
 
 The open question of 0.4.0 is whether 1-bit decode is at least at llama-server's speed. The paired checks above were
-taken on a loaded laptop and are hints. The method for the answer is `testing/decode_ab.py`:
+taken on a loaded laptop and are hints. The method for the answer is [`testing/decode_ab.py`](../testing/decode_ab.py):
 
 ```sh
 BANKML_GGML_LIB=<b11192 release dir> BANKML_PIN_CPUS=1,2,3 BANKML_PIN_MEM=3000M \
@@ -398,7 +398,7 @@ Two earlier attempts were refused or misleading, and the record keeps them:
 - The second (same evening) gave 0.94× and 0.74× on a loaded machine.
 
 So the importer's `auto` engine now chooses bankML's own forward pass for the 1-bit files as well as the ternary
-ones (`sAGI/models.py`, `AUTO_NATIVE_Q1`).
+ones ([`sAGI/models.py`](../sAGI/models.py), `AUTO_NATIVE_Q1`).
 
 ## Bonsai-8B on mindX's production node (0.4.4, 2026-12-15)
 
@@ -439,3 +439,29 @@ in the same binary (`BANKML_PACK=off` and `on`), every answer identical ([record
 
 The first answer after a load also repacks the weights; the server's one-token start-up request took 4 s with it. The gate's
 `decode_budget_q1_0` (0.87–1.01× ggml's in [0.4.7's record](../testing/results/0.4.7.txt)) still times the earlier kernel.
+
+## The speed cards (0.2.2 gate)
+
+Drawn from the gate's record by [`tools/cards.py`](../tools/cards.py); they were on the front page until 0.4.8.
+
+<p align="center">
+  <img src="cards/ternary_speed.svg" alt="Ternary kernel vs llama.cpp b11192" width="720"><br>
+  <img src="cards/decode_budget.svg" alt="One ternary token: all 253 matmuls" width="720"><br>
+  <img src="cards/ternary_proof.svg" alt="Ternary bit-exact against ggml b11192" width="720"><br>
+  <img src="cards/q1_speed.svg" alt="1-bit kernel vs llama.cpp b11192" width="720"><br>
+  <img src="cards/q1_proof.svg" alt="1-bit bit-exact against ggml b11192" width="720">
+</p>
+
+All numbers on this page come from the 0.2.2 gate record ([testing/results/0.2.2.txt](../testing/results/0.2.2.txt)),
+where every oracle was bit-exact in the same run. On the zero-dependency thread pool, **one ternary token's matmuls
+take 0.233 s on three threads against llama.cpp's 2.204 s (9.46×)**, comparing the fastest runs; by medians it is
+0.287 s against 2.23 s (7.8×). That is less than llama.cpp needs for the *1-bit* model's matmuls (0.35 s). The figure
+needs the 2.31 GB model resident in memory. On this 6 GB laptop that means closing other applications; when they hold
+the memory, the gate measures the disk instead (1.4–5.2 s per token), as recorded in
+[docs/PERFORMANCE.md](PERFORMANCE.md).
+
+Every number above is measured and reproducible — the tables, machines and commands are in
+**[PERFORMANCE.md](PERFORMANCE.md)**. The design, the method and the literature are in the technical report,
+**[TECHNICAL.md](TECHNICAL.md)**. Where bankml stands among Rust engines, 1-bit and ternary kernels and verifiable
+inference (with the papers) is in **[research.md](research.md)**; every oracle it is checked against, in
+**[oracles.md](oracles.md)**.

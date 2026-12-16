@@ -68,8 +68,8 @@ slow, the answer is not to accept the limit but to write the kernel that removes
 
 **Improve by increments, with the oracle in the loop.** "Audit and improve with three more incremental release pushes
 focusing on optimization and performance including oracle feedback" (2026-09-28). Each release ran a gate whose record
-is published (`testing/results/`). A speed counts only when every oracle has passed on the same code, and a variant that
-is bit-exact but not reliably faster is recorded and not shipped (`testing/experiments/`). The negative results are
+is published ([`testing/results/`](../testing/results/)). A speed counts only when every oracle has passed on the same code, and a variant that
+is bit-exact but not reliably faster is recorded and not shipped ([`testing/experiments/`](../testing/experiments/)). The negative results are
 part of the evidence: they are how the limit of §IV.5 is known rather than assumed.
 
 **Use the machine at hand.** "Use this laptop hardware" (2026-09-28). Every measurement in this report was taken on
@@ -96,13 +96,13 @@ and the measurements (PERFORMANCE.md).
    (`PQ2_0` = 142, `PTQ1_0` = 143), which mainline rejects safely; (2) legacy `Q2_0` whose group-128 bytes are filed
    under type 42, which mainline reads as group-64 — detectable as a size mismatch; and (3) Bonsai 2 `Q2_0` in a rotated
    basis, which mainline loads and answers in fluent nonsense — the dangerous case, visible only by name. The Python
-   original (vendored as `testing/gguf_guard.py`) and the Rust port (`gguf.rs`) agree JSON-for-JSON on every case (28 of 28 in the 0.1.5–0.2.0 gates, with the
+   original (vendored as [`testing/gguf_guard.py`](../testing/gguf_guard.py)) and the Rust port (`gguf.rs`) agree JSON-for-JSON on every case (28 of 28 in the 0.1.5–0.2.0 gates, with the
    real file; 18 of 18 synthetic in the published tree).
 3. **Provenance forks and the pin.** The models are forked with provenance to `PYTHAI/Bonsai-8B-gguf-fork` and
    `PYTHAI/Ternary-Bonsai-8B-gguf-fork`, each with a `FORK.json` recording the upstream revision and every file's
    sha256; `bankml pin` refuses a file whose hash differs and names both hashes (`sha256.rs`, FIPS 180-4 vectors).
 4. **Exactness against the compiled reference, not its source.** The oracle loads the sha256-checked llama.cpp b11192
-   release and calls its exported symbols in-process on the same bytes (`testing/ggml_oracle.py`). Reading the shipped
+   release and calls its exported symbols in-process on the same bytes ([`testing/ggml_oracle.py`](../testing/ggml_oracle.py)). Reading the shipped
    binary exposed that its compiler contracts multiply-add pairs into single FMA instructions; a source-faithful port
    disagrees in the last bit. bankml models both reference builds — the haswell build and the baseline x64 build,
    which themselves disagree on 19 of 762 ternary cases — so the oracle demonstrably distinguishes float orders.
@@ -339,7 +339,7 @@ LAN view shows the root, the count and the CID, never a line. For any single exc
 the leaf, its index, the tree size, the sibling path and the root, checked as RFC 9162 §2.1.3.2 prescribes. A holder
 of the root and the count can check that exchange (and detect a changed byte in it)
 without the rest of the history. The browser's local storage plays the same part on the client side: the viewer's
-layout stays in their own browser. The tests (`testing/test_ui.py`) check that every proof verifies, that a changed byte
+layout stays in their own browser. The tests ([`testing/test_ui.py`](../testing/test_ui.py)) check that every proof verifies, that a changed byte
 or a proof for another record fails, that the CID equals the house implementation's, and that the view's state carries
 the commitment and none of the content. These commitments are what a THOT dataset bundle carries (§III.7) and what
 an iNFT's storage reference will point to (§VI).
@@ -502,7 +502,7 @@ The gate does not depend on the format. The guard reads any mainline type (it na
 from `Q4_0` and the K-quants to the `IQ` family and `MXFP4`), and no architecture is allow-listed. So a standard
 Qwen3, SmolLM or Granite GGUF at `Q4_K_M` or `Q8_0` is served on exactly the terms of a 1-bit Bonsai: it is guarded,
 pinned to its publisher's sha256, and carries a receipt. Since 0.1.5 the verification reports the architecture and the
-weight types it checked. The importer (`sAGI/models.py`) brings such files in, and admits only open-source licences.
+weight types it checked. The importer ([`sAGI/models.py`](../sAGI/models.py)) brings such files in, and admits only open-source licences.
 `Q1_0`, `Q2_0_g64` and F16 have bankml kernels proven against the oracle; other formats are answered by the reference
 engine alone, behind the same gate and receipt (`bankml serve` without `--native`), which is what P0 means. The
 propositions this report makes testable are stated at the kernel level, with their status:
@@ -536,7 +536,7 @@ Releases 0.0.4 and 0.0.5 tried five bit-exact variants aimed at that compute; al
 
 (With the 2- and 4-row 1-bit tiles of 0.0.1, at 0.81–0.99×.) On this Zen+ core the kernels are therefore at their
 instruction-throughput limit for bit-exact results. The gains still available lie elsewhere: the forward pass, and a
-core with wider or better-fed vector units. The code of every rejected variant is kept in `testing/experiments/`.
+core with wider or better-fed vector units. The code of every rejected variant is kept in [`testing/experiments/`](../testing/experiments/).
 
 ## V. Objections
 
@@ -599,7 +599,7 @@ that are done since are marked with the version that did them; "unreleased" mean
   Ollama. Next: mindX's inference discovery using it as a provider with receipts, so its inference budget records real
   usage, and the sAGI engine and the improve.skill loop on it (0.9.0 in [TODO.md](TODO.md)).
 - **Upstream (prepared in 0.2.0).** Because every bankml kernel is, by construction, a bit-exact drop-in for a
-  reference function, the ternary kernel is offered back to llama.cpp. `upstream/q2_0_avx2.c` is the drop-in in ggml's
+  reference function, the ternary kernel is offered back to llama.cpp. [`upstream/q2_0_avx2.c`](../upstream/q2_0_avx2.c) is the drop-in in ggml's
   C, bit-exact against the shipped library on 200,000 of 200,000 random cases and 3.4× its scalar path per row; the
   pull request is the authors' decision.
 - **Voice, done (0.1.3–0.1.5).** Savante speaks in her own licence-clean voice (Piper `en_GB-cori-high`, public-domain

@@ -69,7 +69,7 @@ The evidence is mindX's own code (file:line in the mindX repository, read 2026-1
 - `mirostat` other than 0 and `tfs_z` other than 1 (their neutral values, and `mirostat_eta`, `mirostat_tau` and
   `penalize_newline`, are accepted and change nothing), and any option bankML does not know.
 
-**Honoured** on Ollama's API (`bankML/ollama.rs`, `SAMPLING`): `temperature`, `top_k`, `top_p`, `min_p`, `seed`,
+**Honoured** on Ollama's API ([`bankML/ollama.rs`](../bankML/ollama.rs), `SAMPLING`): `temperature`, `top_k`, `top_p`, `min_p`, `seed`,
 `num_predict`, `stop`, `num_ctx`, the penalties `repeat_penalty`, `repeat_last_n`, `presence_penalty`,
 `frequency_penalty` (0.3.6), and `typical_p` and `min_keep` (0.3.7). DRY, XTC, top-n-σ and dynamic temperature are
 reproduced too (0.3.7), but they are not Ollama options, so they come through `/v1` and the C API.
@@ -93,11 +93,11 @@ it.
 | **O5** | `bankml create`: a Modelfile subset (`FROM` a pinned GGUF or a safetensors directory, `SYSTEM`, `PARAMETER`, `stop`, `MESSAGE`) recorded beside the FORK.json pins, and a Rust safetensors → GGUF converter for the merged SmolLM2, byte-identical to llama.cpp b11192's (**0.3.5, first cut done**: mindX's persona layer token-identical end to end); then `promote.py --to bankml` in mindX, and a bankml backend for [mindXtrain](https://huggingface.co/PYTHAI/mindXtrain) ([proposed](https://huggingface.co/PYTHAI/mindXtrain/discussions/1)) | 0.3.5 → 0.7.0 (beside mindXtrain in Rust) | `ollama create` |
 | **O6** | A grammar engine: **JSON mode and GBNF (0.3.3, done)**; **JSON schemas (`json_schema_to_grammar`, 0.3.5, done)**; then tool calls | 0.3.3 → 0.6.0 | **`format: "json"` and `format: <schema>`, used across mindX** |
 | O7 | The encoder graph (XLM-R: LayerNorm, bidirectional attention, CLS pooling), `/api/embed` and `/v1/embeddings`, with a bge-m3 oracle against llama.cpp's embedding output | 0.6.0 | step 2 of the embedding cascade |
-| O8 | Optimisation: a quantized KV cache (**`q8_0`, 0.3.9, done, unreleased**; `q4_0` next), the whole-vocabulary grammar mask through a trie (**0.3.9**, 13× at the median), 1-bit decode at least at llama-server's speed (to be measured with `testing/decode_ab.py`), continuous batching across slots, AVX-512 and VNNI, NEON | 0.4.0 / 0.5.0 | part of the KV cost of the boardroom's `num_ctx 8192` |
+| O8 | Optimisation: a quantized KV cache (**`q8_0`, 0.3.9, done, unreleased**; `q4_0` next), the whole-vocabulary grammar mask through a trie (**0.3.9**, 13× at the median), 1-bit decode at least at llama-server's speed (to be measured with [`testing/decode_ab.py`](../testing/decode_ab.py)), continuous batching across slots, AVX-512 and VNNI, NEON | 0.4.0 / 0.5.0 | part of the KV cost of the boardroom's `num_ctx 8192` |
 
 ### What O1 built (0.3.1)
 
-- **`bankML/ollama.rs`**: the Ollama shape over the existing engine:
+- **[`bankML/ollama.rs`](../bankML/ollama.rs)**: the Ollama shape over the existing engine:
   - `GET /api/version`, `/api/tags`, `/api/ps`; `POST /api/show`, `/api/chat`, `/api/generate`;
   - NDJSON streaming, Ollama's default;
   - option mapping and the refusals above;
@@ -129,7 +129,7 @@ it.
   prompt's seven tokens* into the grammar before the first draw. The answer's `content` is the JSON value alone,
   without the fence. bankML carries that grammar text as a constant, and the oracle checks it on every recorded
   request against the `generation_settings.grammar` the server reports.
-- **`bankML/grammar.rs`: llama.cpp's grammar engine, ported** (MIT, attributed; zero crates). It holds:
+- **[`bankML/grammar.rs`](../bankML/grammar.rs): llama.cpp's grammar engine, ported** (MIT, attributed; zero crates). It holds:
   - the GBNF parser (repetitions, character classes, token terminals, comments);
   - the left-recursion check;
   - the pushdown stacks and `advance_stack`;
@@ -153,7 +153,7 @@ it.
 - **The models, pinned.** No F16 GGUF is published for SmolLM2-135M-Instruct or for any `mindx-genN`, so each is
   converted from its pinned safetensors by llama.cpp b11192's own `convert_hf_to_gguf.py --outtype f16`, unmodified.
   The conversion is reproducible (twice, the same sha256), every tensor was checked against the safetensors rounded
-  to f16, and the FORK.json records the source's LFS sha256, the revision and the tools (`sAGI/models.py`
+  to f16, and the FORK.json records the source's LFS sha256, the revision and the tools ([`sAGI/models.py`](../sAGI/models.py)
   `CONVERTED` / `pin_converted`):
   - `SmolLM2-135M-Instruct-F16.gguf` (`e9aba089…`) from HuggingFaceTB/SmolLM2-135M-Instruct@`12fd25f7`, Apache-2.0;
   - `mindx-gen39-F16.gguf` (`6b64c748…`) from the dataset PYTHAI/mindXascension@`4bd31b9d`,
@@ -174,7 +174,7 @@ it.
   fused QKV, rope factors or scaling, experts).
 ### What O6b built (0.3.5)
 
-- **`bankML/schema.rs`: `json_schema_to_grammar`, ported** (MIT, attributed; zero crates): the schema reader
+- **[`bankML/schema.rs`](../bankML/schema.rs): `json_schema_to_grammar`, ported** (MIT, attributed; zero crates): the schema reader
   (`json-schema.cpp`: which keywords decide a node, `$ref` into the same document, the errors), the converter
   (rule naming and de-duplication, required / optional / additional properties, `_not_strings`, tuples, integer
   ranges, the regex → GBNF translation, formats, the primitives), and nlohmann's JSON as the grammar text depends on
@@ -184,7 +184,7 @@ it.
   reasoning rules. On the two ChatML templates (SmolLM2-Instruct's, mindx-genN's) the parser has no reasoning block:
   no `until-13` rules, and the root is the generation prompt then the value — read from llama.cpp's own output on each
   template, not assumed. `{"type": "object"}` gives exactly each template's JSON-mode grammar (a unit test).
-- **The oracle is llama.cpp's own code**: `testing/schema_oracle.cpp` calls `json_schema_to_grammar` and
+- **The oracle is llama.cpp's own code**: [`testing/schema_oracle.cpp`](../testing/schema_oracle.cpp) calls `json_schema_to_grammar` and
   `common_chat_templates_apply` inside the b11192 release's `libllama-common.so` (no model, no server). Over 173
   schemas — llama.cpp's 81 test cases, Pydantic-shaped schemas like mindX's, the model oracle's nine, edge cases —
   bankML's text is byte-identical on both paths and on each of the three templates (148 grammars each), and every
@@ -194,13 +194,13 @@ it.
   prefill, redraw, fence and content rule (a top-level string, number or literal is its own content). The schema is
   read from the request's own text, so a float literal stays one. What b11192 ignores (a non-object schema inside
   `response_format`) is ignored; what it fails on (a non-object or `null` top-level `json_schema`) is refused.
-- **Answers, against llama-server b11192** (`testing/json_schema_oracle.py`, `oracle_json_schema*`): objects with
+- **Answers, against llama-server b11192** ([`testing/json_schema_oracle.py`](../testing/json_schema_oracle.py), `oracle_json_schema*`): objects with
   required and optional fields, enums, ranges, nested `$defs`, a pattern, a date format, a top-level array, enum,
   string, integer and number, through all three request shapes, greedy and seeded, and answers cut by `max_tokens`
   inside an object, a top-level string and a top-level number — token-identical: Bonsai-8B **28 / 28**, the ternary
   **11 / 11**, Bonsai-1.7B, SmolLM2-135M-Instruct and mindx-gen39 **56 / 56** each; live through `/v1` (one
   streamed) and Ollama's `/api/chat` with `format: <schema>`.
-- **The content rule, from llama.cpp's own parser** (`testing/content_oracle.py`, `oracle_json_content`):
+- **The content rule, from llama.cpp's own parser** ([`testing/content_oracle.py`](../testing/content_oracle.py), `oracle_json_content`):
   `common_chat_parse` on every prefix of every recorded constrained answer and on edge cases — **30,063 of 30,063**
   texts on each template. It found two things the answer oracles alone had not: an answer cut inside an escape
   (`\` or `\u` with fewer than four hex digits) ends its string before the escape; and when the parse is empty (an
@@ -298,7 +298,7 @@ runs on bankML; see [What O2 and the serving contract built](#what-o2-and-the-se
   - `POST /api/copy`: the same digest under a new name;
   - `/api/tags` lists derived models with `details.parent_model`;
   - `/api/show` returns the reconstructed Modelfile, `system`, `parameters`, `license` and `messages`.
-- **End to end (0.3.5, `testing/persona_oracle.py`, `oracle_persona_layer`).** promote.py's
+- **End to end (0.3.5, [`testing/persona_oracle.py`](../testing/persona_oracle.py), `oracle_persona_layer`).** promote.py's
   `persona_modelfile_layer` Modelfile — `SYSTEM` (mindX's persona, 1,014 characters), `PARAMETER stop <|im_end|>`,
   `PARAMETER num_ctx 2048` — created two ways: `FROM` the merged safetensors directory (converted to the pin
   `6b64c748…`), and promote.py's file unchanged, `FROM mindx-gen39` re-created in place over the pinned file. Asked the
@@ -382,7 +382,7 @@ Its ranked adoption list, mapped onto this track:
 
 | rank | adopt | phase |
 |---|---|---|
-| 1 | Bench Crane's CPU ternary path against bankML on the same Ternary-Bonsai-8B file, pinned (`testing/pinned.sh`) | now (O8 baseline) |
+| 1 | Bench Crane's CPU ternary path against bankML on the same Ternary-Bonsai-8B file, pinned ([`testing/pinned.sh`](../testing/pinned.sh)) | now (O8 baseline) |
 | 2 | A native JSON-mode grammar mask, with llama.cpp's mask as the oracle, token for token (**0.3.3, done**: the server's own grammar, not `json.gbnf`; **0.3.9**: the mask through a vocabulary trie, the same masks) | O6 |
 | 3 | Continuous batching across slots (the boardroom's parallel soldiers) | O8, after O2's multi-slot |
 | 4 | A `q8_0` KV cache (llama.cpp's `--cache-type-k/v q8_0`, so the oracle exists; **0.3.9, done, unreleased**, with b11192's Hadamard rotation), then a Hadamard-rotated 4-bit KV | O3 → O8 |

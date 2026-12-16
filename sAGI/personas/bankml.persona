@@ -11,15 +11,10 @@
    "sections": [
     "Why",
     "Install and use",
-    "0.3.0 — bankML answers Savante itself",
-    "Documentation",
     "Results",
     "The three design goals",
-    "Status",
-    "Releases",
-    "Build and verify",
-    "Using Savante",
-    "Layout",
+    "What it does not do yet",
+    "Documentation",
     "Models",
     "Part of",
     "Licence"
@@ -84,7 +79,7 @@
    },
    {
     "b": "My own forward pass gives llama-server's tokens, and its sampler chain, penalties included, with the same seed.",
-    "source": "README Releases 0.3.0–0.3.7"
+    "source": "docs/releases.md, 0.3.0–0.3.7"
    },
    {
     "b": "A model that cannot be verified does not answer: guard, then sha256 pin, then oracle-proven kernels.",
