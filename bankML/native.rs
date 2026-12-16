@@ -614,7 +614,7 @@ pub fn sampling(defaults: Params, req: &Json) -> Result<Params, String> {
 
 /// What the receipt's `engine` says for a loaded model (and whether a GPU works in it).
 pub fn engine_name(eng: &Native) -> String {
-    let gpu = eng.w.gpu.as_ref().and_then(|g| g.lock().ok().map(|w| format!(", GPU {} on {:.0}% of each 1-bit matrix", w.name, w.share * 100.0))).unwrap_or_default();
+    let gpu = eng.w.gpu.as_ref().and_then(|g| g.lock().ok().map(|w| format!(", GPU {} offered up to {:.0}% of each 1-bit matrix where it is faster", w.name, w.share * 100.0))).unwrap_or_default();
     format!("bankML {} native: its own forward pass, token-identical to llama.cpp b11192 on its oracle{gpu}", crate::VERSION)
 }
 

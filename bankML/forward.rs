@@ -853,7 +853,7 @@ impl Weights {
         let gpu = if wtype == TYPE_Q1_0 {
             match crate::gpu::worker::Worker::open(&pool, !packs.is_empty()) {
                 Ok(Some(w)) => {
-                    crate::log(crate::LOG_INFO, &format!("bankml: GPU {} verified; it computes {:.0}% of each 1-bit matrix's rows", w.name, w.share * 100.0));
+                    crate::log(crate::LOG_INFO, &format!("bankml: GPU {} verified; offered {:.0}% of each 1-bit matrix's rows, kept where timing shows it faster", w.name, w.share * 100.0));
                     Some(std::sync::Mutex::new(w))
                 }
                 Ok(None) => None,
