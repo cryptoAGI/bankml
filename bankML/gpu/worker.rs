@@ -103,11 +103,11 @@ pub struct Worker {
 }
 
 impl Worker {
-    /// Open the first selected card, verify it, and calibrate its share against `pool`.
+    /// Open the first selected card, verify it, and calibrate its share against `pool` (`packed`: with the lookup kernel).
     ///
     /// `Ok(None)` when there is no usable card, the component is off, or the share is below 0.02; `Err` with the
     /// reason when the card fails to open, verify, or set up its pipeline and buffers.
-    pub fn open(pool: &Pool) -> Result<Option<Worker>, String> {
+    pub fn open(pool: &Pool, packed: bool) -> Result<Option<Worker>, String> {
         let sel = super::selected(&super::discover().0);
         let Some(d) = sel.first() else { return Ok(None) };
         let gpu = Gpu::open(d.index)?;
@@ -121,13 +121,13 @@ impl Worker {
                              tunes: HashMap::new(), trial: None };
         w.share = match std::env::var("BANKML_GPU_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {
             Some(s) => s.clamp(0.0, 0.95),
-            None => w.calibrate(pool)?,
+            None => w.calibrate(pool, packed)?,
         };
         Ok((w.share >= 0.02).then_some(w))
     }
 
     /// Time a 4096×4096 product on the card and on the pool (best of 3); the card's share of the combined rate.
-    fn calibrate(&mut self, pool: &Pool) -> Result<f64, String> {
+    fn calibrate(&mut self, pool: &Pool, packed: bool) -> Result<f64, String> {
         let (rows, n) = (4096usize, 4096usize);
         let nb = n / QK1_0;
         let mut s = 0x9e37_79b9u32;
@@ -141,7 +141,12 @@ impl Worker {
         let a = Q8Act::quantize(&x);
         let mut out = vec![0.0f32; rows];
         let best = |f: &mut dyn FnMut()| (0..3).map(|_| { let t = std::time::Instant::now(); f(); t.elapsed().as_secs_f64() }).fold(f64::MAX, f64::min);
-        let t_cpu = best(&mut || mat_vec_par(pool, &w, rows, &a, &mut out));
+        // the kernel the engine will use: by lookup when it packs the weights (the tables of one activation included)
+        let pack = if packed { crate::q1_0_lut::Packed::new(pool, &w, rows, n) } else { None };
+        let t_cpu = best(&mut || match &pack {
+            Some(p) => crate::q1_0_lut::mat_vec_parts_par(pool, &Q8Act::quantize(&x), &mut [crate::q1_0_lut::Part { w: &w, p, from: 0, out: &mut out }]),
+            None => mat_vec_par(pool, &w, rows, &a, &mut out),
+        });
         self.mats.remove("calibrate");
         let t_gpu = best(&mut || {
             self.pending = None;

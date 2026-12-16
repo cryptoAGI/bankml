@@ -455,6 +455,42 @@ pub unsafe fn vec_dot_avx2(n: usize, x: &[u8], y: &[u8]) -> f32 {
     _mm_cvtss_f32(r)
 }
 
+/// The four scales on one power of two: `(mₖ, 2^e)`, or `None` when one is negative, not finite or wider than 14 bits.
+#[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
+pub(crate) fn common_scale(d: &[f32]) -> Option<([i32; 4], f32)> {
+    let parts: [(i32, i32); 4] = std::array::from_fn(|k| {
+        let b = d[k].to_bits();
+        let (exp, man) = ((b >> 23 & 0xff) as i32, (b & 0x7f_ffff) as i32);
+        match (d[k] == 0.0, b >> 31 == 0 && exp > 0 && exp < 255) {
+            (true, _) => (0, i32::MAX),
+            (_, false) => (-1, 0),
+            _ => {
+                let m = man | 0x80_0000;
+                let z = m.trailing_zeros() as i32;
+                (m >> z, exp - 150 + z)
+            }
+        }
+    });
+    let e = parts.iter().map(|p| p.1).min()?;
+    if parts.iter().any(|p| p.0 < 0) {
+        return None;
+    }
+    if e == i32::MAX {
+        return Some(([0; 4], 1.0)); // four zero scales
+    }
+    let mut m = [0i32; 4];
+    for (o, (man, ek)) in m.iter_mut().zip(parts) {
+        if man != 0 {
+            let s = ek - e;
+            if s > 14 || (man as i64) << s > 16383 {
+                return None;
+            }
+            *o = man << s;
+        }
+    }
+    Some((m, 2f32.powi(e)))
+}
+
 /// A q8_0 activation prepared once per token: quants contiguous (no 34-byte stride), scales already
 /// f32 (exact), and per-lane sums for the selection kernel.
 ///
@@ -468,6 +504,8 @@ pub struct Q8Act {
     tot: Vec<i32>,
     /// Some q == −128: ggml's i8 negation wraps there and the Σ₊ identity does not; use the wrap kernel.
     has_min: bool,
+    /// the activation as lookup tables, made at the first product that reads them
+    tables: std::sync::OnceLock<crate::q1_0_lut::Tables>,
 }
 
 impl Q8Act {
@@ -482,7 +520,7 @@ impl Q8Act {
         }
         let tot = qs.as_chunks::<4>().0.iter().map(|l| l.iter().map(|&v| v as i32).sum()).collect();
         let has_min = qs.contains(&i8::MIN);
-        Q8Act { n, qs, d, tot, has_min }
+        Q8Act { n, qs, d, tot, has_min, tables: Default::default() }
     }
     /// Quantize f32 activations exactly as ggml's AVX2 `quantize_row_q8_0`.
     pub fn quantize(x: &[f32]) -> Self {
@@ -493,6 +531,10 @@ impl Q8Act {
     /// Elements (a multiple of 128).
     pub fn n(&self) -> usize {
         self.n
+    }
+    /// The activation as tables for packed weights ([`crate::q1_0_lut`]), made once.
+    pub fn tables(&self) -> &crate::q1_0_lut::Tables {
+        self.tables.get_or_init(|| crate::q1_0_lut::Tables::new(self))
     }
     /// The quants, contiguous.
     pub fn qs(&self) -> &[i8] {

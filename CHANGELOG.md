@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.7 — in progress — the 1-bit kernel by table lookup: answers 2.2–2.5× faster, the same bits
+
+- **`bankML/q1_0_lut.rs`.** Four 1-bit weights times four activation values have 16 possible sums. They are computed once per
+  activation and looked up for 32 rows at a time, for answers and prompts alike ([how](docs/modules/q1_0_lut.md)).
+- **Measured on the laptop, whole answers, GPU off:** Bonsai-8B on one thread 1.31 → 3.09 tokens/s, on four 2.56 → 6.38;
+  Bonsai-1.7B on one thread 5.46 → 12.00. Prompts 1.7×. The 8B's answer token costs 2.0 J where it cost 4.6
+  ([record](testing/partial/0.4.7-speed.txt)).
+- **What it costs:** the 1-bit matrices a second time in memory (about 1.1 GB for the 8B), made at the first prompt. Without the
+  memory available, or with `BANKML_PACK=off`, the earlier kernels run.
+- **Checked:** all 17 chosen llama.cpp b11192 oracles passed with it on ([record](testing/partial/0.4.7-oracles.txt)). The
+  release gate has not run on it.
+
 ## 0.4.6 — in progress — one processor, one model: what a token costs in electricity
 
 - **Energy in its parts.** A record of `GET /bankml/metrics` gains `prompt_j`, `eval_j`, `core_j`, `joules_per_prompt_token` and
