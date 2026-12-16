@@ -1,7 +1,9 @@
 # selfsearch — bankML searching itself
 
-`sAGI/selfsearch.py` (stdlib only) · standard: [ragesearch/1](https://github.com/GATERAGE/ragebar/blob/main/RAGESEARCH.md)
-· engine: `sAGI/ragesearch.py`, vendored unchanged from GATERAGE/ragebar.
+**Code:** [`sAGI/selfsearch.py`](../../sAGI/selfsearch.py)
+
+[`sAGI/selfsearch.py`](../../sAGI/selfsearch.py) (stdlib only) · standard: [ragesearch/1](https://github.com/GATERAGE/ragebar/blob/main/RAGESEARCH.md)
+· engine: [`sAGI/ragesearch.py`](../../sAGI/ragesearch.py), vendored unchanged from GATERAGE/ragebar.
 
 RAGE search over what bankML is made of and what it has done, so a question about bankML is answered from bankML.
 

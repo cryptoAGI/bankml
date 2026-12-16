@@ -1,7 +1,7 @@
 # Build history
 
 How bankML was built, phase by phase, with the evidence each step stood on. This record was the crate documentation of
-`bankML/bankml.rs` from the first commit (0.0.1, 2026-09-26) through 0.3.5 (2026-10-03). It moved here at 0.3.6 so
+[`bankML/bankml.rs`](../bankML/bankml.rs) from the first commit (0.0.1, 2026-09-26) through 0.3.5 (2026-10-03). It moved here at 0.3.6 so
 the crate documentation can say what bankML *is*, while this page keeps how it *became* that. The text from
 [The original design and phase ledger](#the-original-design-and-phase-ledger) on is preserved word for word, stale
 status lines included: they are the record of what was true when they were written. The full per-release detail
@@ -35,7 +35,7 @@ come from [CHANGELOG.md](../CHANGELOG.md); the oracles are described in [oracles
 **0.3.6 (released 2026-10-04): the penalties (O2).** llama-server's repeat, frequency and presence penalties over
 `repeat_last_n`, with the prompt in the window as llama-server fills it (`sampler.rs`). Evidence: `oracle_penalties`
 and `oracle_penalties_8b`, 56 of 56 answers token-identical on mindx-gen39, Bonsai-1.7B and Bonsai-8B each, 12 of 12
-refusals each; live 85 of 85 through `/v1` and `/api/chat`. Record: `testing/results/0.3.6.txt`.
+refusals each; live 85 of 85 through `/v1` and `/api/chat`. Record: [`testing/results/0.3.6.txt`](../testing/results/0.3.6.txt).
 
 **0.3.7 (unreleased): the whole sampler chain; bankML measures itself; the GPU limiter; the console.**
 - Typical-p, top-n-σ, XTC, dynamic temperature and DRY, as `llama-sampler.cpp` writes each, in the default order
@@ -46,7 +46,7 @@ refusals each; live 85 of 85 through `/v1` and `/api/chat`. Record: `testing/res
 - `BANKML_GPU_LIMIT` and per-shape calibration ([modules/gpu.md](modules/gpu.md)). Measured on the Vega 3 with
   Bonsai-1.7B: with one global share the card cost 18 % (10.40 → 8.51–8.58 tok/s); per shape it is neutral (10.36 off,
   10.30–10.38 on), and card memory falls from 66 to about 13 MB.
-- The bankML persona and console ([modules/console.md](modules/console.md)), checked by `testing/test_console.py`.
+- The bankML persona and console ([modules/console.md](modules/console.md)), checked by [`testing/test_console.py`](../testing/test_console.py).
 
 **0.3.8 (unreleased): the serving contract.** Each against llama-server b11192's answers on Bonsai-1.7B, except where
 [oracles.md](oracles.md) §5g says the engine is its own reference: the context limit (8 of 8), slot save, restore and
@@ -64,7 +64,7 @@ erase (19 of 19), one slot with llama-server's host prompt cache (14 of 14,
 
 ## The original design and phase ledger
 
-*As it stood in `bankML/bankml.rs` at 0.3.5 (commit `e4d54c5`).*
+*As it stood in [`bankML/bankml.rs`](../bankML/bankml.rs) at 0.3.5 (commit `e4d54c5`).*
 
 ### bankml.rs — the in-house Rust player for low-bit models
 
@@ -122,10 +122,10 @@ then memory traffic per token, with strategies from llama.cpp, vLLM, Ollama and 
 - [x] **P0 — wrap.** (0.0.6) Not FFI: `bankml serve` (`serve.rs`), a loopback gateway to llama.cpp b11192's
   `llama-server`, OpenAI-compatible `/v1/chat/completions`; `verify` in front, the upstream bound to the
   verified path, a receipt (with the answer's sha256) on every answer. Laptop: Savante turn 316 + 28 tokens in
-  125 s (prefill 2.8 tok/s — llama.cpp's). The Savante UI (`sAGI/savante.py`, view / interact) sits on it.
+  125 s (prefill 2.8 tok/s — llama.cpp's). The Savante UI ([`sAGI/savante.py`](../sAGI/savante.py), view / interact) sits on it.
 - [ ] **P1 — guard + receipts native.** (guard and pin proven; receipts not yet emitted)
   - [x] GGUF v3 header parse + the three traps + kv_f16_bytes_per_token (`gguf.rs`). Evidence: the 9
-    cases of `test_gguf_guard.py` as Rust tests + fail-closed extras; `testing/guard_agree.py` = **20/20**
+    cases of `test_gguf_guard.py` as Rust tests + fail-closed extras; [`testing/guard_agree.py`](../testing/guard_agree.py) = **20/20**
     JSON-identical with the Python guard (real `Bonsai-1.7B-Q1_0.gguf` sha256 `3d7c6c90…` + all synthetic
     cases, both engines): play · qwen3 · F32 113 / Q1_0 197 · 114,688 kv bytes/token.
   - [x] sha256 (FIPS vectors; equals `sha256sum` and the HF LFS oid on the real file) + FORK.json pin
@@ -188,7 +188,7 @@ then memory traffic per token, with strategies from llama.cpp, vLLM, Ollama and 
   usage; `/substrate/` and feedback show its row. Then the 8B migration can route to it.
   - [x] 0.3.1: Ollama's API on `serve --native` (`ollama.rs`), a registry of pinned models, one resident, verified on
     every load, `keep_alive`; native only (docs/OLLAMA.md: what mindX asks of Ollama, and the O1–O8 track).
-  - [x] 0.3.2: a C API (`capi/`, `libbankml.so`/`.a`, `capi/include/bankml.h`, docs/CAPI.md) — open (the same
+  - [x] 0.3.2: a C API (`capi/`, `libbankml.so`/`.a`, [`capi/include/bankml.h`](../capi/include/bankml.h), docs/CAPI.md) — open (the same
     verify), chat (the same answer and receipt as `serve --native`), and a printf-style `bankml_log` defined in
     Rust as a C-variadic function (Rust 1.99); the llama.h-shaped seam for embedding bankML in another program.
   - [x] 0.3.3: JSON mode (O6's first cut, `grammar.rs`) — llama.cpp's GBNF engine ported, the grammar llama-server

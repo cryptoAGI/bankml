@@ -1,5 +1,7 @@
 # `bankML/prompt_cache.rs` — llama-server's host prompt cache, for the native engine's one slot
 
+**Code:** [`bankML/prompt_cache.rs`](../../bankML/prompt_cache.rs)
+
 ## Summary
 
 `prompt_cache.rs` is llama-server b11192's `server_prompt_cache` (`--cache-ram`, on by default at 8192 MiB). When a
@@ -56,7 +58,7 @@ The byte limit is `BANKML_CACHE_RAM` in MiB, as `--cache-ram` (0 off, -1 no limi
 
 ## How it is verified
 
-- `testing/session_oracle.py` (`session_oracle_live` in the gate): three Savante-style conversations take turns
+- [`testing/session_oracle.py`](../../testing/session_oracle.py) (`session_oracle_live` in the gate): three Savante-style conversations take turns
   (A1 B1 C1 A2 …) through llama-server b11192 `-np 1` and through `bankml serve --native`. Every turn has the same
   text, counts and `cache_n`: 14 / 14 checks with the queue (four simultaneous requests, each answered as when asked
   alone; CHANGELOG 0.3.8). Without the cache, each turn found only the system prompt in the slot, prefill started

@@ -100,7 +100,7 @@ Docs: [Thrust algorithm groups](https://github.com/NVIDIA/cccl/tree/main/docs/th
 (`THRUST_DEVICE_SYSTEM`), and users can add systems
 ([docs/thrust/developer/systems.rst](https://github.com/NVIDIA/cccl/blob/main/docs/thrust/developer/systems.rst)).
 The OMP/TBB backends let the same source run on a CPU. For bankML, though, they would replace its own measured,
-bit-exact thread pool (`bankML/par.rs`) with something slower to verify. **No reason to use them.**
+bit-exact thread pool ([`bankML/par.rs`](../bankML/par.rs)) with something slower to verify. **No reason to use them.**
 AMD maintains a HIP port, **rocThrust** (with `hip_rocprim::par_nosync`)
 ([rocThrust docs](https://rocm.docs.amd.com/projects/rocThrust/en/latest/how-to/rocThrust-hip-policies.html)). This is
 relevant because bankML's GPU direction is vendor-neutral.
@@ -242,7 +242,7 @@ Neither of these reproduces llama.cpp's *CPU* sampler bit for bit, which is what
 - Zero crates. Own GGUF guard, sha256 pin, AVX2 + wasm-SIMD kernels for `Q1_0` (type 41, 128-weight blocks, 18 bytes)
   and `Q2_0_g64` (type 42). These are bit-exact against **the compiled** llama.cpp b11192 haswell binaries, including
   FMA contractions read from disassembly (`q1_0.rs`, `q2_0.rs`, `docs/oracles.md`).
-- The sampler (`bankML/sampler.rs`) ports llama-server's chain: penalties → DRY → top-n-σ → **top-k by a libstdc++
+- The sampler ([`bankML/sampler.rs`](../bankML/sampler.rs)) ports llama-server's chain: penalties → DRY → top-n-σ → **top-k by a libstdc++
   `partial_sort` port** (heap order, ties included) → typical → top-p (softmax in list order, a float running sum) →
   min-p → XTC → temperature (greedy at temp ≤ 0 = first strict max in post-sort order) → `dist` (`expf`, a **double**
   sum, mt19937 `uniform_real_distribution<double>`). `top_k` must be in 1–128 ("llama.cpp sorts larger sets another
@@ -251,7 +251,7 @@ Neither of these reproduces llama.cpp's *CPU* sampler bit for bit, which is what
   multiplies with no FMA.
 - A GPU component already exists: **Vulkan through `dlopen`**, bankML's own SPIR-V assembler, `Q1_0` kernels verified
   bit-exact on-card before use (`fma_exact` because RADV does not fuse), and a calibrated row share between card and CPU
-  (`bankML/gpu/`, `docs/modules/gpu.md`). The doc states: "A new backend (CUDA, ROCm, Metal, …) is a new module and one
+  ([`bankML/gpu/`](../bankML/gpu/), `docs/modules/gpu.md`). The doc states: "A new backend (CUDA, ROCm, Metal, …) is a new module and one
   line in `BACKENDS`". `docs/TODO.md` (operator direction, 2026-10-05) wants AMD **and NVIDIA** support, including Hugging
   Face's rented T4/L4. It notes that a rented NVIDIA card "needs no CUDA toolkit" through Vulkan.
 
@@ -425,7 +425,7 @@ multi-slot serving to be worth sharing, which is where batched GPU sampling (seg
 |---|---|---|---|---|---|
 | 1 | **Get the matmuls onto NVIDIA through the existing Vulkan backend first** (Q2_0 and F16 kernels, batched submissions; already on `docs/TODO.md`). No Thrust. | **High**: the 100×+ headroom is here | medium–high (already planned) | NVIDIA Vulkan driver FMA/contraction behaviour; per-submit latency (already the APU bottleneck) | With the owner's go-ahead (TODO requires it), rent one T4/L4, run `bankml gpu --verify` and the 1-bit decode A/B. Record tok/s and verify bits |
 | 2 | **Optional CUDA shim, dlopen'd, for the sampling tail** (§3.5: CUB radix sort of (logit, id) + uniqueness check + CPU tail), used only when logits are already on the device | low–medium at batch 1 (~1.1–1.2×, estimate); none on CPU-only | medium (shim + C ABI + on-device oracle + gate stage) | tie fallback rate; CCCL/CTK churn; "zero-dependency" wording; cudart redistribution terms | **Standalone, outside the repo:** a 100-line `.cu` that sorts recorded logits from `sample_oracle` runs with `cub::DeviceRadixSort::SortPairsDescending`, checks uniqueness, compares the top-k list with `sampler::partial_sort` output, and times it vs the CPU (0.42–0.50 ms baseline above) |
-| 3 | **Measure before moving anything:** per-token breakdown (matmul / attention / norms / sampler / grammar) with `/bankml/metrics` spans | high information, low cost | low | none | One instrumented 8B decode run, pinned (`testing/pinned.sh`). It confirms §2.1's <1 % sampler share on real logits |
+| 3 | **Measure before moving anything:** per-token breakdown (matmul / attention / norms / sampler / grammar) with `/bankml/metrics` spans | high information, low cost | low | none | One instrumented 8B decode run, pinned ([`testing/pinned.sh`](../testing/pinned.sh)). It confirms §2.1's <1 % sampler share on real logits |
 | 4 | **A CUDA matmul backend** (custom Q1_0/Q2_0 kernels, `__fmaf_rn`, `--fmad=false`), only if #1 shows Vulkan on NVIDIA falls short | high on NVIDIA | high | double maintenance with Vulkan; exactness vs CPU ggml (not ggml-cuda's q8_1 path) | Port `q1_0` mat-vec to CUDA in the standalone shim. Compare bits on layer-shaped data and the time vs the Vulkan kernel on the same card |
 | 5 | **Batched serving** (multi-slot engine) with segmented GPU top-k | high for a shared host serving many browseML clients | high (engine change; llama-server's multi-slot contract must be reproduced to stay oracle-checked) | breaks the `-np 1` exactness contract until re-proved | Design note only. Prototype with CCCL Python (`cuda-cccl`) segmented sort on B=32 rows of recorded logits |
 | 6 | **browseML: no Thrust.** Keep GPU work on matvec kernels (subgroups). Defer GPU sampling until the whole output layer is on the card | low now | low (deferral) | f64 absence, no forward progress | When it comes: a WGSL threshold-and-compact top-k on recorded logits in `browseML-webgpu`'s exactness page, with the same uniqueness rule |
@@ -474,7 +474,7 @@ caps at 8,192 keys), any `--use_fast_math`, and any GPU `expf` that is not a por
 - `--fmad` behaviour: [NVIDIA developer forum](https://forums.developer.nvidia.com/t/why-does-device-give-wrong-answer-to-simple-math/23391)
 - rocThrust policies: [ROCm docs](https://rocm.docs.amd.com/projects/rocThrust/en/latest/how-to/rocThrust-hip-policies.html)
 - WebGPU subgroups: [Chrome 134](https://developer.chrome.com/blog/new-in-webgpu-134) · WebNN: [W3C TR](https://www.w3.org/TR/webnn/)
-- In-house (local): `~/bML/bankml/bankML/{sampler,forward,q1_0,q2_0,par,native}.rs`, `bankML/gpu/`, `docs/PERFORMANCE.md`,
+- In-house (local): `~/bML/bankml/bankML/{sampler,forward,q1_0,q2_0,par,native}.rs`, [`bankML/gpu/`](../bankML/gpu/), `docs/PERFORMANCE.md`,
   `docs/modules/gpu.md`, `docs/TODO.md`; `~/cryptoAGI/browseML/README.md`, `docs/technical.md`, `docs/gpu-software.md`;
   `~/cryptoAGI/browseML-webgpu/README.md`. The proxy benchmark was a standalone Rust file on random logits, not kept in this repository.
 

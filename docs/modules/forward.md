@@ -1,5 +1,7 @@
 # `bankML/forward.rs` — the forward pass, bit-exact against llama.cpp b11192's graphs
 
+**Code:** [`bankML/forward.rs`](../../bankML/forward.rs)
+
 ## Summary
 
 `forward.rs` turns token ids into logits. It reproduces, operation by operation and in the same float order, the
@@ -131,27 +133,27 @@ The split-KV bits depend on llama.cpp's thread count. `Weights::llama_threads` h
 
 ## How it is verified
 
-All oracle tests are `#[ignore]`d (they need the models and recorded files) and run in `testing/release_gate.sh`.
+All oracle tests are `#[ignore]`d (they need the models and recorded files) and run in [`testing/release_gate.sh`](../../testing/release_gate.sh).
 
 | test | oracle | last recorded result |
 |---|---|---|
 | `rms_norm_of_a_constant_row` | unit test | — |
-| `oracle_forward_embed_norm` | shipped ggml via `testing/forward_oracle.py` | 300 of 300 rows, `inp_embd` and `attn_norm-0` |
+| `oracle_forward_embed_norm` | shipped ggml via [`testing/forward_oracle.py`](../../testing/forward_oracle.py) | 300 of 300 rows, `inp_embd` and `attn_norm-0` |
 | `oracle_forward_qkv_rope` | same | 140 of 140 rows, positions 0–27 and 7–63,214 |
 | `oracle_forward_attention` | same | 112 of 112 rows through `l_out` |
 | `oracle_forward_swiglu_sweep` | `ggml_swiglu_split` | 24,600 of 24,600 values |
 | `oracle_forward_attention_tiled` | same | 150 of 150 rows (the reference kernel would match 1) |
 | `oracle_forward_attention_split` | same | 14 of 14 decode rows, 257–1,000 cells, 3 and 4 threads |
-| `oracle_forward_model`, `_ternary` | whole graph, `testing/model_oracle.py` | 1,064 of 1,064 rows each |
+| `oracle_forward_model`, `_ternary` | whole graph, [`testing/model_oracle.py`](../../testing/model_oracle.py) | 1,064 of 1,064 rows each |
 | `oracle_forward_model_bonsai_1_7b` | same (tied embeddings) | 840 of 840 |
 | `oracle_forward_model_llama_f16` | same (SmolLM2-135M-Instruct, mindx-gen39) | 800 of 800 each |
-| `oracle_greedy_llama_server` (`_ternary`, `_long`, `_deep`) | llama-server b11192, `testing/greedy_oracle.py` | 6 of 6 (164 tokens); ternary 6 of 6 (140); long 6 of 6; deep 600 tokens |
+| `oracle_greedy_llama_server` (`_ternary`, `_long`, `_deep`) | llama-server b11192, [`testing/greedy_oracle.py`](../../testing/greedy_oracle.py) | 6 of 6 (164 tokens); ternary 6 of 6 (140); long 6 of 6; deep 600 tokens |
 | `oracle_sample_llama_server`, `oracle_llama_server_bonsai_1_7b`, `oracle_llama_server_llama_f16` | `testing/{greedy,sample}_oracle.py` | 40 of 40 seeded continuations (1,175 tokens) on Bonsai-8B; 40 of 40 on each O4 model |
 | `oracle_ggml_b11192_q8_0_kv_kernels` (0.4.0) | the shipped haswell library through `dlopen` (`BANKML_GGML_LIB`) | 4,000 rows quantized byte-exact, 4,000 dot products bit-exact, saturating `maddubs` cases included |
-| `kv_oracle_live` (0.4.0, `testing/kv_oracle.py`, Bonsai-1.7B in the gate) | llama-server b11192 with `--cache-type-k q8_0 --cache-type-v q8_0` | 6 of 6 answers (greedy, seeded, a 2,244-token prompt, a 320-token answer, two turns; 567 tokens) |
+| `kv_oracle_live` (0.4.0, [`testing/kv_oracle.py`](../../testing/kv_oracle.py), Bonsai-1.7B in the gate) | llama-server b11192 with `--cache-type-k q8_0 --cache-type-v q8_0` | 6 of 6 answers (greedy, seeded, a 2,244-token prompt, a 320-token answer, two turns; 567 tokens) |
 
 Rows are compared by the sha256 of their f32 bytes, not within a tolerance. Figures are from docs/oracles.md §1d and
-§5d and the 0.3.6 gate record (`testing/results/0.3.6.txt`); the two 0.4.0 rows from CHANGELOG.md (Unreleased 0.4.0).
+§5d and the 0.3.6 gate record ([`testing/results/0.3.6.txt`](../../testing/results/0.3.6.txt)); the two 0.4.0 rows from CHANGELOG.md (Unreleased 0.4.0).
 
 ## Advantages and efficiency
 
@@ -189,7 +191,7 @@ Rows are compared by the sha256 of their f32 bytes, not within a tolerance. Figu
 
 The forward pass was built one verified operation at a time. Each step reproduces the float order of the ggml
 operation llama.cpp b11192's graph uses (read from the tag's `ggml/src/ggml-cpu/ops.cpp`), and each was checked against
-the shipped ggml computing the same graph (`testing/forward_oracle.py` → `oracle_forward_*`) before the next began.
+the shipped ggml computing the same graph ([`testing/forward_oracle.py`](../../testing/forward_oracle.py) → `oracle_forward_*`) before the next began.
 
 - **Step three (0.2.3):** the token embedding (`get_rows` on a Q1_0 table → `inp_embd`) and the first RMS norm with
   its weight (`rms_norm` then `mul` → `attn_norm-0`).

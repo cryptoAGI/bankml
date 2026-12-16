@@ -1,5 +1,7 @@
 # `bankML/sampler.rs` — llama-server's sampler chain, token for token with the same seed
 
+**Code:** [`bankML/sampler.rs`](../../bankML/sampler.rs)
+
 ## Summary
 
 `sampler.rs` picks the next token from the logits as llama.cpp b11192's sampler chain does when llama-server builds
@@ -118,7 +120,7 @@ s.accept(next);
 
 - Unit tests: `mt19937_reference_value` (the C++ standard's check: the 10,000th output of a 5489-seeded mt19937 is
   4,123,659,995) and `partial_sort_orders_the_top`.
-- `oracle_sample_llama_server` (`forward.rs`, `#[ignore]`, in the gate): `testing/sample_oracle.py` has llama-server
+- `oracle_sample_llama_server` (`forward.rs`, `#[ignore]`, in the gate): [`testing/sample_oracle.py`](../../testing/sample_oracle.py) has llama-server
   sample 40 continuations with fixed seeds over temperature 0–1.5, top-k 5–128, top-p and min-p, and keeps the
   parameters the server reports. Replayed through bankml's forward pass and sampler: **40 of 40, 1,175 tokens**.
   `oracle_llama_server_bonsai_1_7b` and `oracle_llama_server_llama_f16` do the same on the O4 models (40 of 40 each).
@@ -126,12 +128,12 @@ s.accept(next);
   mindx-gen39 **76 / 76** (3,576 tokens) and Bonsai-1.7B **76 / 76** (2,587 tokens), **16 / 16** refusals each with
   llama-server's message. `oracle_samplers_8b` replays a Bonsai-8B record in the gate; CHANGELOG 0.3.7 does
   not yet give its count.
-  `oracle_std_sort`: libstdc++'s own `std::sort` (`testing/sort_oracle.cpp`) on 876 key arrays, sizes 0 to 1,000,
+  `oracle_std_sort`: libstdc++'s own `std::sort` ([`testing/sort_oracle.cpp`](../../testing/sort_oracle.cpp)) on 876 key arrays, sizes 0 to 1,000,
   heavy ties, sorted, reversed and equal keys: **876 / 876** orders identical.
 - `sampler_oracle_live` (gate): the sampler cases through a running `serve --native` on mindx-gen39.
-- `logprobs_oracle_live` (gate, 0.3.8): `testing/logprobs_oracle.py`, **14 / 14** with five streamed; every logprob
+- `logprobs_oracle_live` (gate, 0.3.8): [`testing/logprobs_oracle.py`](../../testing/logprobs_oracle.py), **14 / 14** with five streamed; every logprob
   the same 32-bit float as llama-server's, which checks `token_probs` and its partial sort (CHANGELOG 0.3.8).
-- `oracle_penalties`, `oracle_penalties_8b` (`native.rs`): `testing/penalty_oracle.py`, llama-server b11192 from an
+- `oracle_penalties`, `oracle_penalties_8b` (`native.rs`): [`testing/penalty_oracle.py`](../../testing/penalty_oracle.py), llama-server b11192 from an
   empty cache, greedy and seeded, 17 variants × 4 prompts made to repeat, `repeat_last_n` smaller than, equal to and
   larger than the prompt. mindx-gen39 **56 / 56** (2,478 tokens), Bonsai-1.7B **56 / 56** (1,895 tokens), Bonsai-8B
   **56 / 56** (1,568 tokens); **12 / 12** refusals each with llama-server's message (CHANGELOG 0.3.6).

@@ -28,7 +28,7 @@ tokens/s with it and 5.43 with it off (medians 5.04 and 5.70), where single runs
 resolved, and one of a few per cent is not ruled out. Before it yielded, an animated ground cost about a third.
 
 **It watches, and changes nothing.** The page's own `/api/ask` stream passes through it byte for byte, so cancelling an
-answer still cancels the engine's (`testing/test_substrate.mjs`).
+answer still cancels the engine's ([`testing/test_substrate.mjs`](../testing/test_substrate.mjs)).
 
 Look at it without an engine (the engine is simulated, and says so; a question containing `tamper` gets a false receipt):
 
@@ -38,12 +38,12 @@ node sAGI/substrate/server.js        # http://127.0.0.1:7876/
 
 | path | what |
 |---|---|
-| `sAGI/substrate/bankml.substrate` | what is drawn, what it means, the defaults and the skin, as JSON |
-| `sAGI/substrate/bankml_substrate.js` | the layer, the stream watcher and the boot |
-| `sAGI/substrate/bankml_skin.css` | the skin |
-| `sAGI/substrate/server.js` | the preview |
+| [`sAGI/substrate/bankml.substrate`](../sAGI/substrate/bankml.substrate) | what is drawn, what it means, the defaults and the skin, as JSON |
+| [`sAGI/substrate/bankml_substrate.js`](../sAGI/substrate/bankml_substrate.js) | the layer, the stream watcher and the boot |
+| [`sAGI/substrate/bankml_skin.css`](../sAGI/substrate/bankml_skin.css) | the skin |
+| [`sAGI/substrate/server.js`](../sAGI/substrate/server.js) | the preview |
 
-The console serves it as `/substrate.js` and `/substrate.css`, built by `sAGI/substrate.py` from files that match their
+The console serves it as `/substrate.js` and `/substrate.css`, built by [`sAGI/substrate.py`](../sAGI/substrate.py) from files that match their
 pins. Its CSP allows no injected `<style>`, so the styles the menu and the adapter would inject are read out of them
 into that stylesheet.
 
@@ -87,13 +87,13 @@ for growth of the last answer, and for the receipt line. A page that knows more 
 | path | what |
 |---|---|
 | `sAGI/substrate/vendor/*.js` | DeltaVerse files copied byte for byte (MIT, `vendor/LICENSE-DeltaVerse`) |
-| `sAGI/substrate/SUBSTRATE.json` | the pins: each file's git blob sha and sha256 at the DeltaVerse commit; the ground and layers |
-| `sAGI/substrate/savante_substrate.js` | the adapter, `bkSubstrate` (ours, `MIT OR Apache-2.0`) |
-| `sAGI/substrate.py` | checks every pin, builds the bundle; `load_js()` for Gradio, `bundle()` for view's `/substrate.js` |
+| [`sAGI/substrate/SUBSTRATE.json`](../sAGI/substrate/SUBSTRATE.json) | the pins: each file's git blob sha and sha256 at the DeltaVerse commit; the ground and layers |
+| [`sAGI/substrate/savante_substrate.js`](../sAGI/substrate/savante_substrate.js) | the adapter, `bkSubstrate` (ours, `MIT OR Apache-2.0`) |
+| [`sAGI/substrate.py`](../sAGI/substrate.py) | checks every pin, builds the bundle; `load_js()` for Gradio, `bundle()` for view's `/substrate.js` |
 
 The pin rule is the same as the model pin: **a vendored file that does not match its pin is left out of
 the bundle, and its layer is not offered.** `python3 sAGI/substrate.py` lists each file's result, and
-`testing/test_ui.py` checks the pins, the `none` default, the route and a tampered copy.
+[`testing/test_ui.py`](../testing/test_ui.py) checks the pins, the `none` default, the route and a tampered copy.
 
 Gradio 3 serves no page scripts of ours, so the bundle travels inside a `demo.load(_js=…)` function, the
 same way the DreamKnob bundle does. That is a single line in `build()`. The view page serves it from a

@@ -1,5 +1,7 @@
 # `bankML/chat.rs` — chat templates, byte-identical to llama.cpp b11192
 
+**Code:** [`bankML/chat.rs`](../../bankML/chat.rs)
+
 ## Summary
 
 A conversation becomes a prompt through the model's chat template, a Jinja program stored in the GGUF
@@ -77,7 +79,7 @@ Hi<|im_end|>
 ## How it is verified
 
 - Unit tests: `a_short_conversation`, `python_split_semantics`, `chatml_templates`.
-- `oracle_chat_template` (`#[ignore]`, in the gate): `testing/template_oracle.py` records llama-server's own
+- `oracle_chat_template` (`#[ignore]`, in the gate): [`testing/template_oracle.py`](../../testing/template_oracle.py) records llama-server's own
   `/apply-template` for 317 conversations (system prompts first, later or absent; assistant turns with and without
   `<think>` blocks around the last real query; `reasoning_content`; runs of tool results; user messages that look
   like tool responses; special markers and Unicode in content; 300 random conversations). Every prompt must be
@@ -119,7 +121,7 @@ The oracle found one server behaviour the template alone would not predict: an e
   `You are a helpful AI assistant named SmolLM, trained by Hugging Face`.
 - `mindx-genN` is SmolLM2-135M fine-tuned by mindXtrain; its GGUF carries plain ChatML.
 - Each template's oracle is llama-server's `/apply-template` on a GGUF that carries that template
-  (`testing/template_oracle.py`); the oracle shows both ChatML templates render a tool result like any other role
+  ([`testing/template_oracle.py`](../../testing/template_oracle.py)); the oracle shows both ChatML templates render a tool result like any other role
   and drop `reasoning_content`.
 - Why an empty `reasoning_content` is dropped: llama-server removes it before templating, so the assistant
   content's own `<think>` block is split out; a present-but-empty string would have prevented that split.

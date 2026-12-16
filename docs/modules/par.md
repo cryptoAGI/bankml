@@ -1,5 +1,7 @@
 # `bankML/par.rs` — the persistent thread pool and row scheduler for the matmuls
 
+**Code:** [`bankML/par.rs`](../../bankML/par.rs)
+
 ## Summary
 
 `par.rs` gives the kernels threads with no crate: a pool of workers spawned once and woken for each matmul, and a

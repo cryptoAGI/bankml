@@ -1,8 +1,10 @@
 # `bankML/gpu/` — the video-card component: find GPUs, verify them, and give a verified card a share of the 1-bit matmuls
 
+**Code:** [`bankML/gpu/`](../../bankML/gpu/)
+
 ## Summary
 
-`bankML/gpu/` finds every GPU on the machine, describes it, and puts a card to work only after it has proved that it
+[`bankML/gpu/`](../../bankML/gpu/) finds every GPU on the machine, describes it, and puts a card to work only after it has proved that it
 gives the CPU kernels' bits. It is a registry of backends. Each backend is a module with one discovery function, and
 nothing is linked at build time: the Vulkan backend opens its driver library at run time with `dlopen`, so bankML builds
 and runs everywhere, and a machine without the library simply has no devices from that backend.

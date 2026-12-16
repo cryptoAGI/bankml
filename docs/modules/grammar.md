@@ -1,5 +1,7 @@
 # `bankML/grammar.rs` — llama.cpp's GBNF engine, JSON mode and the content rule
 
+**Code:** [`bankML/grammar.rs`](../../bankML/grammar.rs)
+
 ## Summary
 
 `grammar.rs` constrains sampling the way llama-server b11192 does. It is a port of llama.cpp's
@@ -112,7 +114,7 @@ curl -s 127.0.0.1:PORT/v1/chat/completions \
 - Unit tests: `the_server_grammar_parses`, `parse_errors_say_where`, `a_small_grammar_masks_and_accepts`,
   `partial_utf8_across_tokens`, `decode_matches_the_c_reading`, `requests_resolve_as_llama_server_does`,
   `json_content_is_the_value`.
-- `oracle_grammar_masks` (`#[ignore]`, in the gate): `testing/grammar_oracle.cpp` drives libllama b11192's own
+- `oracle_grammar_masks` (`#[ignore]`, in the gate): [`testing/grammar_oracle.cpp`](../../testing/grammar_oracle.cpp) drives libllama b11192's own
   grammar sampler (`llama_sampler_init_grammar`, `_apply`, `_accept`) on the pinned vocabulary. Pieces and end flags:
   **151,669 of 151,669** tokens, end set of 6. Masks over 12 grammars (JSON mode with its prefill, the 8 in
   llama.cpp's `grammars/`, 3 written for token terminals, `.`, `{m,n}` edges, comments, CRLF, astral and CJK ranges),

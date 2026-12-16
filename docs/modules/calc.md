@@ -1,5 +1,7 @@
 # `sAGI/calc.py` — Savante's calculator: exact arithmetic
 
+**Code:** [`sAGI/calc.py`](../../sAGI/calc.py)
+
 ## Summary
 
 A 1-bit model reads numbers as tokens and guesses arithmetic. The calculator computes it instead, exactly, and Savante

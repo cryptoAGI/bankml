@@ -1,8 +1,10 @@
 # `bankML/main.rs` — the `bankml` command line
 
+**Code:** [`bankML/main.rs`](../../bankML/main.rs)
+
 ## Summary
 
-`main.rs` is the `bankml` binary. It parses the arguments, calls into the library (`bankML/bankml.rs` and its
+`main.rs` is the `bankml` binary. It parses the arguments, calls into the library ([`bankML/bankml.rs`](../../bankML/bankml.rs) and its
 modules), and maps each outcome to an exit code. It holds little logic of its own: the guard, the pin and `verify`
 form the gate; `serve` starts the gateway; `create` and `convert` make models; `tokenize`, `chat-template` and
 `generate` expose the native pipeline one stage at a time.
@@ -39,7 +41,7 @@ address, [serve.md](serve.md)); the usage string lists it on both `serve` lines.
 
 - `serve`: `--listen 127.0.0.1:18093`, `--upstream 127.0.0.1:18092`, `--threads 3`, `--ctx 4096`.
 - `--registry` with no directory, and `create` without `--registry`: `$BANKML_FORKS`, else
-  `~/.local/share/bankml/forks` (the importer's forks directory, as `sAGI/models.py`).
+  `~/.local/share/bankml/forks` (the importer's forks directory, as [`sAGI/models.py`](../../sAGI/models.py)).
 - `generate`: `--max` defaults to 256. With `--sample`, the model's GGUF defaults are the base, and the flags override
   them. `--json` opens the native engine with a 4096-token context and runs greedy unless `--sample` is given.
 - `--engine prism` selects the guard's Prism rules; anything else is mainline.
@@ -67,7 +69,7 @@ echo 'Describe a cat.' | target/release/bankml generate .models/Bonsai-8B-Q1_0.g
 
 ## How it is verified
 
-- `testing/cli.rs` runs the built binary end to end: `version_and_usage`, `guard_verdicts_and_exit_codes`,
+- [`testing/cli.rs`](../../testing/cli.rs) runs the built binary end to end: `version_and_usage`, `guard_verdicts_and_exit_codes`,
   `hostile_headers_refuse_not_crash`, `pin_and_verify`, `serve_gates_and_signs_answers`,
   `serve_refuses_an_unverified_model_or_a_different_upstream_file`, `create_writes_a_layer_over_a_pin`,
   `convert_refuses_with_the_reason`.

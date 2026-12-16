@@ -1,5 +1,7 @@
 # `bankML/convert.rs` — `bankml convert`: safetensors to GGUF F16, byte-identical to llama.cpp
 
+**Code:** [`bankML/convert.rs`](../../bankML/convert.rs)
+
 ## Summary
 
 `convert.rs` turns a Hugging Face safetensors directory into a GGUF F16 file for the **Llama architecture as
@@ -103,9 +105,9 @@ pre-tokenizer when transformers 5.8 re-saved it; llama.cpp still names it `smoll
   `BANKML_CONVERT_ORACLE`, sha256 for sha256. The gate runs it for each directory under `.models/convert/`.
 - `oracle_name_heuristics` (gate): gguf-py's heuristics, written by `testing/convert_oracle.py --names`; 168 of 168
   Hub-style ids agree (CHANGELOG 0.3.5).
-- `testing/convert_oracle.py`: `--record` runs llama.cpp's script, `--bankml` compares, `--compare` diffs two GGUFs
+- [`testing/convert_oracle.py`](../../testing/convert_oracle.py): `--record` runs llama.cpp's script, `--bankml` compares, `--compare` diffs two GGUFs
   key by key and tensor by tensor, `--chkhsh` measures a tokenizer for `KNOWN_TOKENIZERS`.
-- `testing/cli.rs`: `convert_refuses_with_the_reason`.
+- [`testing/cli.rs`](../../testing/cli.rs): `convert_refuses_with_the_reason`.
 - Recorded results (docs/OLLAMA.md): SmolLM2-135M-Instruct @ `12fd25f7` → `e9aba089…`, mindXascension gen39 @
   `4bd31b9d` → `6b64c748…`, the same as llama.cpp b11192. Run directly in 0.3.5 against `convert_hf_to_gguf.py`
   (torch 2.14.1+cpu, transformers 5.18.0) on fresh downloads: gen39 `6b64c748…` (the pin), SmolLM2 `ec30a679…` from

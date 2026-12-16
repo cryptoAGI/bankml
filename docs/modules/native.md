@@ -1,5 +1,7 @@
 # `bankML/native.rs` — the engine behind `bankml serve --native`
 
+**Code:** [`bankML/native.rs`](../../bankML/native.rs)
+
 ## Summary
 
 `native.rs` answers chat completions from bankML's own forward pass. It was added in 0.3.0. It is built to be
@@ -169,13 +171,13 @@ when nothing is resident.
 
 - `fit_messages_as_ollama` (unit test): Ollama's truncation on a synthetic count, including the system-message quirk.
 - `oracle_native_serve` (`#[ignore]`, in the gate): three Savante-style conversations recorded from llama-server
-  b11192 by `testing/serve_oracle.py`, replayed in one engine; text, prompt and completion counts and cache reuse
+  b11192 by [`testing/serve_oracle.py`](../../testing/serve_oracle.py), replayed in one engine; text, prompt and completion counts and cache reuse
   must match on every turn. docs/oracles.md records 9 of 9 turns; turn 2 reuses 49 of turn 1's 53 prompt tokens.
 - `oracle_native_serve_o4` (0.3.4): the same on the models O4 opens, Bonsai-1.7B (tied embeddings) and the Llama
   graph in F16 (SmolLM2-135M-Instruct and mindx-gen39), each against llama-server running that model, then each
   one's JSON mode with its template's own grammar.
 - `oracle_json_mode`, `oracle_json_mode_ternary`, `oracle_json_schema`, `oracle_json_schema_ternary`,
-  `oracle_json_schema_o4`: constrained answers against `testing/json_oracle.py` and `testing/json_schema_oracle.py`
+  `oracle_json_schema_o4`: constrained answers against [`testing/json_oracle.py`](../../testing/json_oracle.py) and [`testing/json_schema_oracle.py`](../../testing/json_schema_oracle.py)
   records, each from an empty cache: the same tokens (end token included), raw text, message content, finish reason
   and counts, with the server's reported grammar and generation prompt. The schema records (O6b) cover objects with
   required and optional fields, enums, ranges, nested `$defs`, a pattern, and a top-level array and string, through
@@ -183,7 +185,7 @@ when nothing is resident.
   the request as sent, read exactly (a float literal stays one). `oracle_json_schema_o4` (0.3.5) runs them on
   Bonsai-1.7B (the Qwen3 template) and the two ChatML templates, whose schema grammar has no reasoning block
   (`schema::chat_grammar`).
-- `oracle_penalties` and `oracle_penalties_8b` (0.3.6, O2): `testing/penalty_oracle.py` records of repeat, frequency
+- `oracle_penalties` and `oracle_penalties_8b` (0.3.6, O2): [`testing/penalty_oracle.py`](../../testing/penalty_oracle.py) records of repeat, frequency
   and presence penalties over `repeat_last_n`, greedy and seeded, with the prompt in the window. Each request must
   resolve to the parameters llama-server read back, give its tokens, and be refused with its message where it
   refused. CHANGELOG 0.3.6: mindx-gen39 56 / 56, Bonsai-1.7B 56 / 56, Bonsai-8B 56 / 56; 12 / 12 refusals each.
@@ -225,7 +227,7 @@ when nothing is resident.
 ## Limitations
 
 - One slot, as llama-server `-np 1`. Requests are served one at a time; other conversations' states wait in the
-  host prompt cache (`testing/session_oracle.py`).
+  host prompt cache ([`testing/session_oracle.py`](../../testing/session_oracle.py)).
 - One resident model. A request for another model unloads the current one.
 - Not reproduced, so refused with a reason: mirostat, a custom sampler order, top-k 0 or above 128.
 - A prompt that does not fit `num_ctx` after Ollama's message truncation is refused; Ollama would cut tokens out of

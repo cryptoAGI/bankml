@@ -226,7 +226,7 @@ gate record.
 
 | file | what |
 |---|---|
-| `tools/cards.py` | draws the README's speed cards (`docs/cards/*.svg`) from a gate record, so a card cannot drift from what was measured; `python3 tools/cards.py [testing/results/<version>.txt]` (default: the newest) |
+| `tools/cards.py` | draws the speed cards of docs/PERFORMANCE.md (`docs/cards/*.svg`) from a gate record, so a card cannot drift from what was measured; `python3 tools/cards.py [testing/results/<version>.txt]` (default: the newest) |
 | `tools/makecards.py` | draws a page's share cards (1200×630, 1200×1200 and a 180×180 touch icon) with the words given as arguments; needs Pillow and the Noto Sans fonts |
 | `tools/seo.py` | audits a page's search and sharing metadata as a crawler and a link preview read them, and checks each card's real size against the declared one; standard library only; `python3 tools/seo.py URL`, or `page.html --base URL` / `--offline` |
 | `tools/bashmoji.sh` | the installer's glyphs and colours, vendored from cryptoAGI/bashmoji |
