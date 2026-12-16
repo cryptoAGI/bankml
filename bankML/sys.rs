@@ -153,6 +153,13 @@ fn rapl(base: &Path) -> Option<(u64, u64)> {
     Some((read("energy_uj")?, read("max_energy_range_uj").unwrap_or(u64::MAX)))
 }
 
+/// Whether RAPL's `core` domain counts every core. Intel's does. AMD keeps one counter per core and Linux reads the
+/// first core's: on a Ryzen 3 3200U it gave 1.9 W with core 0 busy and 0.08 W with core 1 busy.
+fn core_domain_is_whole() -> bool {
+    static INTEL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *INTEL.get_or_init(|| std::fs::read_to_string("/proc/cpuinfo").is_ok_and(|t| t.contains("GenuineIntel")))
+}
+
 /// The energy counters at one moment: the whole package, and its CPU cores alone. Package − cores is everything else on
 /// the chip: an integrated GPU, the memory controller, the fabric.
 #[derive(Debug, Clone, Copy, Default)]
@@ -165,7 +172,7 @@ impl Energy {
     pub fn now() -> Self {
         let sub = Path::new("/sys/class/powercap/intel-rapl:0:0");
         let is_core = std::fs::read_to_string(sub.join("name")).is_ok_and(|n| n.trim() == "core");
-        Energy { package: energy_uj(), cores: if is_core { rapl(sub) } else { None } }
+        Energy { package: energy_uj(), cores: if is_core && core_domain_is_whole() { rapl(sub) } else { None } }
     }
     /// Joules from `self` to `later`: (package, CPU cores); `None` where a counter is not readable.
     pub fn until(&self, later: &Energy) -> (Option<f64>, Option<f64>) {

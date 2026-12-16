@@ -1,0 +1,30 @@
+# bankml 0.4.6 power study — 2026-12-16T00:34:45Z, commit 6918214, on mains, start +51.0°C
+# Bonsai-8B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 1 thread(s), 3 rounds, 64 tokens greedy; load ['1.70', '3.89', '4.66']
+round 1     cpu: read 54 at 2.04 tok/s, wrote 64 at 1.32 tok/s; package 5.84 W (idle 1.92), cores 0.04 W, battery not measured W; 51→81 °C
+round 1 cpu+gpu: read 54 at 2.00 tok/s, wrote 64 at 1.34 tok/s; package 5.84 W (idle 1.91), cores 0.03 W, battery not measured W; 51→80 °C
+round 2 cpu+gpu: read 54 at 1.99 tok/s, wrote 64 at 1.34 tok/s; package 5.86 W (idle 1.91), cores 0.04 W, battery not measured W; 51→80 °C
+round 2     cpu: read 54 at 2.02 tok/s, wrote 64 at 1.32 tok/s; package 5.85 W (idle 1.92), cores 0.03 W, battery not measured W; 50→80 °C
+round 3     cpu: read 54 at 2.01 tok/s, wrote 64 at 1.27 tok/s; package 6.14 W (idle 2.18), cores 0.20 W, battery not measured W; 61→81 °C
+round 3 cpu+gpu: read 54 at 2.03 tok/s, wrote 64 at 1.36 tok/s; package 5.98 W (idle 2.69), cores 0.08 W, battery not measured W; 60→80 °C
+
+| median | cpu | cpu+gpu |
+|---|---:|---:|
+| prompt, tokens/s | 2.02 | 2.00 |
+| answer, tokens/s | 1.32 | 1.34 |
+| package, W | 5.85 | 5.86 |
+| CPU cores, W | 0.04 | 0.04 |
+| J per prompt token | 2.77 | 2.78 |
+| J per answer token | 4.54 | 4.47 |
+| J per prompt token, above idle | 1.81 | 1.82 |
+| J per answer token, above idle | 3.09 | 3.05 |
+| whole computer, W (battery) | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured |
+
+# Notes
+# - Do not use the "cores" figures. On this AMD chip the counter covers the first core only, and the run was pinned to the
+#   second. Checked the same day: 1.9-2.1 W with core 0 busy, 0.08-0.09 W with core 1 busy; the package read 4.9-5.4 W for both.
+#   Version 0.4.6 reports them as not measured on AMD since this run.
+# - cpu+gpu means bankML was allowed to use the integrated GPU. It tries each matrix shape on both and keeps the faster, so
+#   the card may have done little; this run did not record how much.
+# - Round 3 started about 10 C warmer with a higher idle draw, because other work had been running. The medians are over all three.
+# - The package counter holds CPU and GPU together. It leaves out the memory chips, screen, disk and charger losses.

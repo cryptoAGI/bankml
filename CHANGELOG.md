@@ -4,11 +4,15 @@
 
 - **Energy in its parts.** A record of `GET /bankml/metrics` gains `prompt_j`, `eval_j`, `core_j`, `joules_per_prompt_token` and
   `joules_per_eval_token`; `joules_per_token` is unchanged and still charges the prompt to the answer. `GET /bankml/usage` gains
-  `core_watts` and `battery_watts` (the whole computer, on battery only). What cannot be read is `null`.
+  `core_watts` and `battery_watts` (the whole computer, on battery only). What cannot be read is `null`,
+  `core_watts` on AMD included: its counter covers the first core alone.
 - **`testing/power_study.py`**: the CPU alone against the CPU with the GPU, idle draw subtracted, refused when the answers
-  differ. No energy has been measured with it yet.
+  differ. First result, Bonsai-8B on the laptop (Ryzen 3 3200U, one thread, medians of 3): 2.8 J per prompt token and 4.5 J per
+  answer token, 5.9 W for the processor against 1.9 W at rest. Allowing the GPU changed neither speed nor energy beyond the
+  rounds' spread ([record](testing/partial/0.4.6-power-study.txt)).
 - **The q8_0 quantizer on AVX2**: 13× the scalar one (4,096 values, 41.3 → 3.1 µs on the laptop), byte-identical to it over
-  200,000 rounds. A value an i32 cannot hold now gives −128, as ggml's `cvtps2dq` does. The llama.cpp oracles have not run on it.
+  200,000 rounds. A value an i32 cannot hold now gives −128, as ggml's `cvtps2dq` does. All 17 chosen llama.cpp
+  b11192 oracles passed on it ([record](testing/partial/0.4.6-oracles.txt)); the release gate has not run.
 
 ## 0.4.5 — 2026-10-16 — gitmind ingestion with embeddings: incremental, .memory embedded, recall from PostgreSQL
 

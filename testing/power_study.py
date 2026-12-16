@@ -6,7 +6,7 @@ Each round runs the same greedy request in both modes (the order alternates) on 
 the prompt cache off. The idle draw is measured before each run, with the model loaded. Three meters, each reported only
 if this machine lets it be read; nothing is estimated:
   package   the processor chip, its integrated GPU included (RAPL; `./install.sh power` opens the counter)
-  cores     the CPU cores' part of it; package − cores holds the GPU, the memory controller and the fabric
+  cores     the CPU cores' part of it (Intel only: AMD's counter covers the first core alone, so it is not reported)
   battery   the whole computer, measured only while it runs on battery (unplug it for this one)
 The answers must be identical in both modes, or the round is refused: the energy would not be for the same work.
     python3 testing/power_study.py [Bonsai-8B-Q1_0] [--rounds 3] [--threads 1] [--tokens 64] [--idle 20] [--json FILE]
