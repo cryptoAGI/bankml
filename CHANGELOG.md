@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.7 — in progress — the 1-bit kernel by table lookup: answers 2.2–2.5× faster, the same bits
+## 0.4.7 — 2026-12-15 — the 1-bit kernel by table lookup: answers 2.2–2.5× faster, the same bits
 
 - **`bankML/q1_0_lut.rs`.** Four 1-bit weights times four activation values have 16 possible sums. They are computed once per
   activation and looked up for 32 rows at a time, for answers and prompts alike ([how](docs/modules/q1_0_lut.md)).
@@ -10,9 +10,12 @@
 - **What it costs:** the 1-bit matrices a second time in memory (about 1.1 GB for the 8B), made at the first prompt. Without the
   memory available, or with `BANKML_PACK=off`, the earlier kernels run.
 - **Checked:** all 17 chosen llama.cpp b11192 oracles passed with it on ([record](testing/partial/0.4.7-oracles.txt)). The
-  release gate has not run on it.
+  release gate passed, every stage, on the code of 0.4.5, 0.4.6 and 0.4.7 together ([record](testing/results/0.4.7.txt)).
+- **What the gate does not show:** it leaves the kernel to the default choice and does not record which one ran, so the oracle
+  run above is the proof for the lookup kernel. Its `decode_budget_q1_0` still times the earlier kernel (0.87–1.01× ggml's).
+- **Not measured yet:** mindX's server (Zen 3), and the first answer after a load, which also pays for the repacking.
 
-## 0.4.6 — in progress — one processor, one model: what a token costs in electricity
+## 0.4.6 — never tagged, released with 0.4.7 — one processor, one model: what a token costs in electricity
 
 - **Energy in its parts.** A record of `GET /bankml/metrics` gains `prompt_j`, `eval_j`, `core_j`, `joules_per_prompt_token` and
   `joules_per_eval_token`; `joules_per_token` is unchanged and still charges the prompt to the answer. `GET /bankml/usage` gains
@@ -27,9 +30,9 @@
   [usage.md §9](docs/usage.md#measure-one-answer-tokens-time-and-electricity-046).
 - **The q8_0 quantizer on AVX2**: 13× the scalar one (4,096 values, 41.3 → 3.1 µs on the laptop), byte-identical to it over
   200,000 rounds. A value an i32 cannot hold now gives −128, as ggml's `cvtps2dq` does. All 17 chosen llama.cpp
-  b11192 oracles passed on it ([record](testing/partial/0.4.6-oracles.txt)); the release gate has not run.
+  b11192 oracles passed on it ([record](testing/partial/0.4.6-oracles.txt)); the release gate ran on it as part of 0.4.7.
 
-## 0.4.5 — 2026-10-16 — gitmind ingestion with embeddings: incremental, .memory embedded, recall from PostgreSQL
+## 0.4.5 — never tagged, released with 0.4.7 — gitmind ingestion with embeddings: incremental, .memory embedded, recall from PostgreSQL
 
 Toward 1.0.0: what bankML knows — its .history, its .memory and their versions — reaches PostgreSQL (pgvector /
 pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (browseML's gitmind bundle) joins it.
@@ -54,7 +57,7 @@ pgvectorscale) efficiently, comes back at answer time, and a browser's .memory (
 - **Measured on the laptop (kernel only, one thread):** 16–20 % less time at n = 4096, 12–16 % at 12288. The whole prompt, and
   mindX's Zen 3 node, are not measured yet. Decode keeps its kernel: one column was at parity.
 - **Checked:** all 17 chosen llama.cpp b11192 oracles passed, whole-model rows and server tokens of both models among
-  them ([record](testing/partial/0.4.5-q1_0-panel.txt)). The release gate has not run on it.
+  them ([record](testing/partial/0.4.5-q1_0-panel.txt)). The release gate ran on it as part of 0.4.7.
 
 ### mindX's one brain (2026-12-15)
 - **Bonsai-8B on bankML 0.4.4 is the only model mindX's production node thinks with.** Its first measurements are in

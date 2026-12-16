@@ -49,7 +49,8 @@ product, so the first prompt after a load pays for it.
 - `packed_products_match_unpacked`: through the pool at 1 and 3 threads, several matrices, every kind of first row, and five
   columns.
 - The llama.cpp oracles ([oracles.md](../oracles.md)): all 17 chosen passed with
-  `BANKML_PACK=on` ([the record](../../testing/partial/0.4.7-oracles.txt)). The release gate has not run on it.
+  `BANKML_PACK=on` ([the record](../../testing/partial/0.4.7-oracles.txt)). 0.4.7's release gate passed too
+  ([record](../../testing/results/0.4.7.txt)), with the kernel left to the default choice and not recorded.
 
 ## Efficiency
 

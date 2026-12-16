@@ -13,8 +13,8 @@
   <img src="https://img.shields.io/badge/licence-MIT%20OR%20Apache--2.0-2563EB?style=flat-square" alt="MIT OR Apache-2.0">
   <img src="https://img.shields.io/badge/llama.cpp%20b11192-bit--exact-39D3C7?style=flat-square" alt="bit-exact vs llama.cpp b11192">
   <img src="https://img.shields.io/badge/ternary%20kernel-9.4%E2%80%9310.0%C3%97-D9A23A?style=flat-square" alt="ternary 9.4–10.0x">
-  <img src="https://img.shields.io/badge/1--bit%20kernel-parity-5AD1FF?style=flat-square" alt="1-bit parity">
-  <img src="https://img.shields.io/badge/status-0.4.4%20%C2%B7%20.memory%20versions%2C%20with%20gitmind-F59E0B?style=flat-square" alt="status">
+  <img src="https://img.shields.io/badge/1--bit%20answers-2.2%E2%80%932.5%C3%97%200.4.6-5AD1FF?style=flat-square" alt="1-bit answers 2.2–2.5x faster than 0.4.6">
+  <img src="https://img.shields.io/badge/status-0.4.7%20%C2%B7%201--bit%20by%20table%20lookup-F59E0B?style=flat-square" alt="status">
   <a href="https://github.com/cryptoAGI/bankml/releases/latest"><img src="https://img.shields.io/github/v/release/cryptoAGI/bankml?style=flat-square&label=release&color=0ECB81" alt="latest release"></a>
   <a href="https://deltaverse.pythai.net/bankml"><img src="https://img.shields.io/badge/read-why%20bankML-22D3EE?style=flat-square" alt="why bankML, on the web"></a>
 </p>
@@ -26,7 +26,13 @@
   <a href="https://huggingface.co/spaces/PYTHAI/bankml"><b>on Hugging Face</b></a>
 </p>
 
-> **Latest release: [v0.4.4](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.4)** (2026-10-15, [record](testing/results/0.4.4.txt)):
+> **Latest release: [v0.4.7](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.7)** (2026-12-15, [record](testing/results/0.4.7.txt)), with 0.4.5 and 0.4.6:
+> **1-bit answers 2.2–2.5× faster than 0.4.6, the same bits** — Bonsai-8B on the laptop's one thread 1.31 → 3.09 tokens/s, on four
+> 2.56 → 6.38, at 2.0 J per answer token where it was 4.6 ([speed record](testing/partial/0.4.7-speed.txt)). It keeps a second copy of the
+> 1-bit weights in memory (about 1.1 GB for the 8B; `BANKML_PACK=off` turns it off). With it: energy split into prompt and answer, on
+> every receipt, and the knowledge base published to PostgreSQL without re-embedding ([CHANGELOG](CHANGELOG.md)).
+>
+> **Before it: [v0.4.4](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.4)** (2026-10-15, [record](testing/results/0.4.4.txt)):
 > **`.memory` keeps its versions** — every add, remove and restore a commit in a private repository of its own, any
 > version restored from the tab, and the vendored gitmind recording each change in its ledger, with no backup sources:
 > `.memory` never leaves the laptop ([CHANGELOG](CHANGELOG.md)).
@@ -73,9 +79,9 @@
 
 ---
 
-## Where it stands (2026-10-15)
+## Where it stands (2026-12-15)
 
-**[v0.4.4](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.4) is the latest release** (gate passed, every stage), on
+**[v0.4.7](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.7) is the latest release** (gate passed, every stage), on
 [v0.4.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.0), the milestone: native serving complete. What comes next is in [TODO.md](docs/TODO.md) (0.4.x, then 0.5.0 — hardware):
 
 | release | state | what it brings |
@@ -84,7 +90,9 @@
 | **0.3.8** | **released** 2026-10-06 | llama-server's behaviour at the context limit; slots saved and restored; a host prompt cache, so conversations taking turns keep their context; logprobs, streamed or not; the plain-language [why-bankml.md](docs/why-bankml.md) |
 | **0.4.0** | **released** 2026-10-07 — the milestone | native serving complete: everything Savante and mindX ask of llama-server, with bankML's own engine chosen by default for 1-bit and ternary models ([TODO.md](docs/TODO.md)); with it: a q8_0 conversation memory with llama.cpp's Hadamard rotation (53 % of the f16 cache, 6 / 6 answers identical); the grammar mask 13× faster at the median; a code audit and full docs pass; [thesis.md](docs/thesis.md). Left: 1-bit decode measured against llama-server, pinned and idle |
 | **0.4.2** | **released** 2026-10-08 | with 0.4.1 (never tagged): logprobs on Ollama's API and `logprobs_sha256` on receipts; `max_tokens: 0` as llama-server; a request whose client has gone stops; GPU objects released on drop; ternary on the GPU bit-exact; CI on aarch64; the console and Savante in one theme with a dark-mode switch; Savante's calculator; `install.sh restart` |
-| **0.4.5** | version set 2026-10-16; gate not yet run, not tagged | gitmind ingestion with embeddings: incremental publish (nothing re-embedded), .memory embedded, every vector naming its weights, memgit versions in PostgreSQL, recall from PostgreSQL at answer time, a browseML bundle ingested into an agent's .memory, sysdiag in SELF for machine questions |
+| **0.4.7** | **released** 2026-12-15 | the 1-bit kernel by table lookup: answers 2.2–2.5× faster than 0.4.6, prompts 1.7×, ggml's bits; a second copy of the 1-bit weights in memory |
+| **0.4.6** | released with 0.4.7 | joules per prompt token and per answer token, energy on every receipt, `testing/power_study.py`; the q8_0 quantizer on AVX2 |
+| **0.4.5** | released with 0.4.7 | gitmind ingestion with embeddings: incremental publish (nothing re-embedded), .memory embedded, every vector naming its weights, memgit versions in PostgreSQL, recall from PostgreSQL at answer time, a browseML bundle ingested into an agent's .memory, sysdiag in SELF for machine questions |
 | **0.4.4** | **released** 2026-10-15 | `.memory` versions: every add and remove a commit in a private repository of its own, restore any version from the tab, gitmind (vendored) keeping the ledger, no backup sources |
 | **0.4.3** | **released** 2026-10-09 | browseML: bankML in the browser, verified, with a receipt, identical to llama-server on 9 / 9 answers (WebAssembly SIMD, threads, relaxed SIMD where exact); the console's first answer from a warm prefix; `.context`; Savante's machine panel; the Diagnostics desk; the Space's lean landing |
 
@@ -328,7 +336,7 @@ inference (with the papers) is in **[research.md](docs/research.md)**; every ora
 | phase | what | state |
 |---|---|---|
 | P1 | GGUF guard (the three low-bit traps) + sha256 pin | **done** — Rust guard == Python guard, JSON for JSON; `bankml verify` = guard + pin as one gate (0.0.2) |
-| P2 | `Q1_0` kernel (1-bit) | **done** — bit-exact on 1.72 B + 8.19 B weights (1.7B and 8B); decode at parity (1.02×), prefill 1.23× (0.2.2 gate) |
+| P2 | `Q1_0` kernel (1-bit) | **done** — bit-exact on 1.72 B + 8.19 B weights (1.7B and 8B); decode at parity (1.02×), prefill 1.23× (0.2.2 gate); by table lookup, answers 2.2–2.5× 0.4.6's (0.4.7) |
 | P2 | `Q2_0_g64` kernel (ternary) | **done** — bit-exact on 8.19 B weights; 9.4–10.0× decode per matrix, 12.9× prefill; one whole token 9.46× on three threads (0.2.2 gate) |
 | P3 | Qwen3 forward pass (tokenizer, template, YaRN RoPE, GQA, f16 KV cache, flash attention, SwiGLU, sampling) | **done (0.2.1–0.2.11)**: token-identical to llama.cpp for the 1-bit and ternary models, including seeded sampling and every CPU attention kernel; the whole model bit-exact (1,064 of 1,064 rows each); about 8× llama-server on the ternary model |
 | O4 | the Llama architecture, F16 weights, tied embeddings, SmolLM2's tokenizer and templates | **done (0.3.4)**: SmolLM2-135M-Instruct, mindX's own `mindx-gen39` and Bonsai-1.7B token-identical to llama-server b11192 (whole model 800 / 800 / 840 rows bit-exact; greedy, seeded, conversations, JSON mode, `/v1`, `/api`, C API); F16 at about 0.9× llama-server's speed |
@@ -356,11 +364,12 @@ the 1-bit kernel is at the core's instruction limit (TECHNICAL §IV.5).
 
 Every release passed the full gate (build, tests, clippy, every suite, every oracle, the A/Bs and the decode budgets)
 before it was tagged; its record is `testing/results/<version>.txt`, and the details are in
-**[CHANGELOG.md](CHANGELOG.md)**. The latest release is 0.4.4, after 0.4.0, the milestone. What comes next is
+**[CHANGELOG.md](CHANGELOG.md)**. The latest release is 0.4.7, after 0.4.0, the milestone. What comes next is
 in the changelog's *Unreleased* sections until its gate passes and it is tagged.
 
 | version | what it brought |
 |---|---|
+| [0.4.7](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.7) | **The 1-bit kernel by table lookup** (with 0.4.5 and 0.4.6, never tagged) — answers 2.2–2.5× faster than 0.4.6 and prompts 1.7×, measured on one laptop; 17 / 17 llama.cpp b11192 oracles with it on; energy split into prompt and answer and carried by the receipt; the q8_0 quantizer on AVX2 (13×); prompts read with integer sums; `.history` and `.memory` published to PostgreSQL incrementally, every vector naming its weights |
 | [0.4.4](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.4) | **`.memory` versions, with gitmind** — every add, remove and restore of `.memory` a commit in a private repository of its own (`<state>/memgit/`), never in an agent's own repository (the THOT rung's locator); restore any version from the `.memory` tab, forward only; gitmind 0.1.0 vendored in `sAGI/gitmind/`, its ledger recording each change, with no backup sources; `BANKML_MEMORY_GIT=0` turns it off |
 | [0.4.3](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.3) | **browseML: bankML in the browser** — the same engine compiled to WebAssembly (`wasm32-wasip1`, and `-threads` on Web Workers for cross-origin-isolated pages), the model verified as `serve` verifies and `serve`'s receipt on every answer, 9 / 9 answers identical to llama-server b11192's record; exact SIMD for the 1-bit kernel, the f16 paths and the tiled attention kernel, relaxed SIMD only where `relaxed_madd` is fused (2 threads: 2.76 tok/s writing); the kernels' tests under Node's WASI (`tools/browseml.sh test`); the console's first answer from a warm persona prefix; `.context`; Savante's machine panel and the switch both ways; the Diagnostics desk and Inspector; `.memory` per response window; the Space's lean landing |
 | [0.4.2](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.2) | **Logprobs on Ollama's API and receipts over them** (with 0.4.1, never tagged) — `/api/chat` and `/api/generate` take `logprobs`/`top_logprobs` and carry llama-server b11192's entries (19 / 19); receipts carry `logprobs_sha256`; `max_tokens: 0` samples one token as llama-server does (7 / 7); a native run stops when its client goes away (6 / 6); every GPU object released on drop; the ternary kernel on the GPU bit-exact; CI natively on aarch64; one theme and a dark-mode switch for the console and Savante, a way back from Savante; Savante's exact calculator; `install.sh restart` |

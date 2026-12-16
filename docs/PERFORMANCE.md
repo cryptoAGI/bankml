@@ -416,3 +416,17 @@ Reading is barely faster than writing, which makes prefill the first item of
 
 The same hourly job under llama.cpp b11192 had taken 809 to 2,175 s that morning. That is **not** an engine comparison:
 llama.cpp shared the node's busy core, and bankML has the quieter one.
+
+## The 1-bit kernel by table lookup (0.4.7, 2026-12-15)
+
+Whole answers on the Ryzen 3 3200U, GPU off, 54 prompt tokens and 64 generated, medians, 0.4.6's kernels against the packed ones
+in the same binary (`BANKML_PACK=off` and `on`), every answer identical ([record](../testing/partial/0.4.7-speed.txt)):
+
+| | writing, tokens/s | reading, tokens/s | J per answer token |
+|---|---:|---:|---:|
+| Bonsai-8B, 1 thread | 1.31 → 3.09 | 1.99 → 3.47 | 4.56 → 2.03 |
+| Bonsai-8B, 4 threads | 2.56 → 6.38 | 4.62 → 7.89 | 3.62 → 1.58 |
+| Bonsai-1.7B, 1 thread | 5.46 → 12.00 | 9.12 → 15.35 | 1.09 → 0.51 |
+
+Not measured: the first answer after a load, which also repacks the weights, and any other machine. The gate's
+`decode_budget_q1_0` (0.87–1.01× ggml's in [0.4.7's record](../testing/results/0.4.7.txt)) still times the earlier kernel.
