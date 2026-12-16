@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### 0.4.8 (2026-12-16): what the graphics card really did
+- **Each answer says who computed it.** A record of `GET /bankml/metrics` gains `gpu_share` (the part of the generation's weight products
+  a card computed), `gpu_ms` (an upper bound on its time) and `kernel` (`lookup` or `rows`) ([how](docs/modules/metrics.md)).
+- **`BANKML_GPU_FORCE=on`** makes the card take its share of every product, so it can be measured; `testing/power_study.py` uses it as
+  a third mode.
+- **Found with them:** on the laptop's Vega 3 and Bonsai-1.7B, bankML leaves the card almost nothing to do (0–0.3 %), and rightly: made to
+  do 14 %, it took writing from about 22 to 13 tokens/s and 0.43 to 0.63 J per token ([check](testing/partial/0.4.8-gpu-check.txt)).
+- **Fixed:** the receipt said the card computed a share of each matrix even after every shape had gone back to the CPU. It now says what
+  the card is offered. Found by the war council's measurements.
+- **Checked:** the 17 chosen llama.cpp b11192 oracles pass with the lookup kernel on, and two of them again with the card made to
+  compute ([record](testing/partial/0.4.8-oracles.txt)). Answers are as fast as 0.4.7's: the arithmetic did not change.
+- **Tried, not faster, taken out:** two ways to read prompts faster ([what and why](docs/modules/q1_0_lut.md#tried-and-taken-out)).
+
 ### The README on one page, and a map of the docs (2026-12-16)
 - **The README went from 8,700 words to about 700.** What it held is in `docs/`, word for word where it was still true:
   [quickstart](docs/quickstart.md), [savante](docs/savante.md), [status](docs/status.md), [releases](docs/releases.md),

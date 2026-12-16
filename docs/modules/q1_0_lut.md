@@ -68,6 +68,16 @@ Whole answers on a Ryzen 3 3200U (Zen+), GPU off, 54 prompt tokens and 64 genera
 The joules are the processor's (RAPL), what it draws at rest included. The first answer after a load also pays for packing,
 which a warm-up request left out of these figures. `bench_q1_0_lut` and `bench_q1_0_lut_prefill` time the kernel alone.
 
+## Tried and taken out
+
+For prompts, in 0.4.8, 64 columns on the same laptop:
+
+- **Tiles:** a few columns' tables kept in the cache while several groups of rows go by. One thread gained 1–3 % on most shapes and
+  15 % at best on one (4096 rows of 12288). Four threads gained nothing on the larger shapes and lost up to 4 %. The arithmetic is
+  the limit here, not the cache.
+- **Two or four columns a pass,** the weights split into nibbles once for all of them: 1.15 ns per 32 weights against 1.11 one column
+  at a time, at the same clock. The split is a small part of the work.
+
 ## Limitations
 
 - x86_64 with AVX2, FMA and F16C only.

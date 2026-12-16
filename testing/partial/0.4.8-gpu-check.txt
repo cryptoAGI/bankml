@@ -1,0 +1,8 @@
+# bankml 0.4.8: what the card did, per answer (GET /bankml/metrics) — 2026-12-16
+# a check that the new fields are right, not the power study: Bonsai-1.7B-Q1_0, 4 threads, 64 tokens greedy, two answers a mode,
+# AMD Ryzen 3 3200U with its Radeon Vega 3; the text of all eight answers is identical (sha256 991e652cb1ea…)
+mode                                        tokens/s       gpu_share        gpu_ms           kernel   J per written token
+BANKML_GPU=off                              21.79 22.68    null             null             lookup   0.438 0.421
+(nothing set)                               21.07 20.13    0.0026 0.0000    55 0             lookup   0.449 0.472
+BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1      12.43 12.90    0.1417 0.1417    3823 3749        lookup   0.638 0.626
+BANKML_GPU=off BANKML_PACK=off              10.00  9.63    null             null             rows     0.920 0.956
