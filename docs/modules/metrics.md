@@ -31,6 +31,9 @@ pub fn push(r: Record); pub fn records() -> Vec<Record>; pub fn json() -> String
 - Since 0.4.6 the energy also comes in its parts: `prompt_j` and `eval_j` (split where the prompt has been read), and `core_j`, the CPU
   cores' share of the package. `json` adds `joules_per_prompt_token` and `joules_per_eval_token`. `joules_per_token` still
   charges the prompt to the answer. Each is `null` when the counter cannot be read.
+- Since 0.4.8 a record says who computed it. `kernel` is `lookup` or `rows` for a 1-bit model. `gpu_share` is the part of the
+  generation's weight products a card computed (0 to 1), `gpu_ms` the time the card had work in hand, which includes any wait for the
+  CPU to finish its own rows and so is an upper bound. Both are `null` when no card works; prompts are read by the CPU.
 - `Record::json` adds the derived `prompt_tps`, `eval_tps` and `joules_per_token` to the stored fields.
 - `GET /bankml/metrics` → `{"source", "kept", "keep", "prompt_tokens", "completion_tokens", "energy_j",
   "joules_per_token", "records": […]}`. The token totals cover every kept record; `energy_j` and `joules_per_token`

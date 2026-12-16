@@ -44,6 +44,10 @@ nothing), and a `kernels` field (Q1_0 on a verified card; Q2_0 and F16 on the CP
 | `BANKML_GPU_SHARE=0.3` | overrides the calibrated share of each 1-bit matrix's rows; clamped to 0–0.95 |
 | `BANKML_GPU_LIMIT=0.8` | the share of the card's memory and time bankML may use (0.3.7; clamped 0.05–1, default 0.8); see below |
 
+`BANKML_GPU_FORCE=on` (0.4.8) is for measuring: the card gets its share of every product, even for a matrix shape the CPU does
+faster. The limiter still rests it unless `BANKML_GPU_LIMIT=1`. Without it, "GPU allowed" does not mean "GPU used": each answer's
+`gpu_share` says ([metrics.md](metrics.md)).
+
 ### `mod.rs` — the registry
 
 ```rust

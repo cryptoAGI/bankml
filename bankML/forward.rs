@@ -909,6 +909,12 @@ impl Weights {
         self.packs.get(m.name)?.get_or_init(|| Packed::new(&self.pool, m.bytes, m.rows, n_in)).as_ref()
     }
 
+    /// The 1-bit kernel in use, for the records: `lookup` or `rows`; `None` for another weight type.
+    pub fn kernel(&self) -> Option<&'static str> {
+        let held = || self.packs.values().any(|p| matches!(p.get(), Some(Some(_))));
+        (self.wtype == TYPE_Q1_0).then(|| if held() { "lookup" } else { "rows" })
+    }
+
     /// `x` quantized to q8_0 as ggml quantizes a matmul's activation, prepared for the model's kernel.
     pub fn quantize(&self, x: &[f32]) -> Act {
         match self.wtype {
@@ -958,6 +964,9 @@ impl Weights {
                     Some(w) => w.begin(m.name, m.bytes, m.rows, a)?,
                     None => 0,
                 };
+                if worker.is_some() {
+                    crate::metrics::count_product(m.rows * a.n(), g * a.n());
+                }
                 match self.packed(m, a.n()) {
                     Some(p) => q1_0_lut::mat_vec_parts_par(&self.pool, a, &mut [Part { w: m.bytes, p, from: g, out: &mut out[g..] }]),
                     None => {

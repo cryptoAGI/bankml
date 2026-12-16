@@ -100,6 +100,8 @@ pub struct Worker {
     /// Per-shape calibration, and the product being timed: shape, candidate (1 = the card's share), start.
     tunes: HashMap<(usize, usize), Tune>,
     trial: Option<((usize, usize), usize, Instant)>,
+    /// `BANKML_GPU_FORCE=on`: the card takes its share of every product, whatever the timing says (to measure it).
+    force: bool,
 }
 
 impl Worker {
@@ -118,7 +120,8 @@ impl Worker {
         let integrated = matches!(d.kind, super::Kind::Integrated);
         let mut w = Worker { gpu, pipe, name: d.name.clone(), share: 0.0, mats: HashMap::new(), act_d, act_q, cap_n, pending: None,
                              limit: limit(), integrated, rest_until: None, started: None, st: Status::default(),
-                             tunes: HashMap::new(), trial: None };
+                             tunes: HashMap::new(), trial: None,
+                             force: matches!(std::env::var("BANKML_GPU_FORCE").as_deref(), Ok("on" | "1")) };
         w.share = match std::env::var("BANKML_GPU_SHARE").ok().and_then(|v| v.parse::<f64>().ok()) {
             Some(s) => s.clamp(0.0, 0.95),
             None => w.calibrate(pool, packed)?,
@@ -168,6 +171,9 @@ impl Worker {
     /// Returns the rows the card took (0 when none). The caller computes the rest, then calls [`Worker::finish`]
     /// even when 0 was returned, since `finish` also records the shape's timing.
     pub fn begin(&mut self, name: &str, w: &[u8], rows: usize, a: &Q8Act) -> Result<usize, String> {
+        if self.force {
+            return self.begin_share(name, w, rows, a, self.share, true);
+        }
         let shape = (rows, a.n());
         let t = self.tunes.entry(shape).or_default();
         let cand = match t.chosen {
@@ -311,6 +317,7 @@ impl Worker {
         // Duty cycle: rest d·(1−L)/L after a dispatch of d; `busy` is the smoothed busy fraction.
         if let Some(t) = self.started.take() {
             let d = t.elapsed();
+            crate::metrics::count_card_time(d);
             let rest = d.mul_f64((1.0 - self.limit) / self.limit);
             self.rest_until = (self.limit < 1.0).then(|| Instant::now() + rest);
             let frac = d.as_secs_f64() / (d + rest).as_secs_f64().max(1e-9);

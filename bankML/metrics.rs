@@ -5,6 +5,7 @@
 //! Details: docs/modules/metrics.md.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
 /// Ring capacity; the oldest record is dropped first.
@@ -34,6 +35,44 @@ pub struct Record {
     pub eval_j: Option<f64>,
     /// The CPU cores' part of `energy_j`; the rest is the integrated GPU, the memory controller and the fabric.
     pub core_j: Option<f64>,
+    /// The part of the generation's weight products a card computed, 0 to 1; `None` when no card works here.
+    /// Prompts are read by the CPU, so they are left out.
+    pub gpu_share: Option<f64>,
+    /// Milliseconds of the generation a card had work in hand: from the submit until the CPU, its own rows done,
+    /// collected the result. An upper bound on the card's computing time.
+    pub gpu_ms: Option<f64>,
+    /// The 1-bit kernel: `lookup` (weights held twice) or `rows`; `None` for another weight type.
+    pub kernel: Option<&'static str>,
+}
+
+/// Running totals of the 1-bit products: weights multiplied, the card's part of them, the card's time in ns.
+static WORK: [AtomicU64; 3] = [AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0)];
+
+/// Counts a product of `all` weights, `card` of them computed by a card.
+pub fn count_product(all: usize, card: usize) {
+    WORK[0].fetch_add(all as u64, Ordering::Relaxed);
+    WORK[1].fetch_add(card as u64, Ordering::Relaxed);
+}
+
+/// Counts time a card had work in hand.
+pub fn count_card_time(d: std::time::Duration) {
+    WORK[2].fetch_add(d.as_nanos() as u64, Ordering::Relaxed);
+}
+
+/// The totals so far; [`Work::until`] is what happened between two of them.
+#[derive(Debug, Clone, Copy)]
+pub struct Work([u64; 3]);
+
+impl Work {
+    pub fn now() -> Self {
+        Work(std::array::from_fn(|i| WORK[i].load(Ordering::Relaxed)))
+    }
+
+    /// (the card's share of the weights multiplied, its milliseconds); no share when nothing was counted.
+    pub fn until(&self, end: &Work) -> (Option<f64>, f64) {
+        let d: [u64; 3] = std::array::from_fn(|i| end.0[i] - self.0[i]);
+        ((d[0] > 0).then(|| d[1] as f64 / d[0] as f64), d[2] as f64 / 1e6)
+    }
 }
 
 impl Record {
@@ -68,11 +107,12 @@ impl Record {
         format!("{{\"at\": {:.3}, \"model\": {}, \"prompt_tokens\": {}, \"cached_tokens\": {}, \"completion_tokens\": {}, \"prompt_ms\": {:.1}, \
                  \"ttft_ms\": {}, \"eval_ms\": {:.1}, \"prompt_tps\": {}, \"eval_tps\": {}, \"finish\": {}, \"grammar_ms\": {:.1}, \"resampled\": {}, \
                  \"energy_j\": {}, \"joules_per_token\": {}, \"prompt_j\": {}, \"eval_j\": {}, \"core_j\": {}, \
-                 \"joules_per_prompt_token\": {}, \"joules_per_eval_token\": {}}}",
+                 \"joules_per_prompt_token\": {}, \"joules_per_eval_token\": {}, \"gpu_share\": {}, \"gpu_ms\": {}, \"kernel\": {}}}",
                 self.at, crate::gguf::jstr(&self.model), self.prompt_tokens, self.cached_tokens, self.completion_tokens, self.prompt_ms,
                 f(self.ttft_ms, 1), self.eval_ms, f(self.prompt_tps(), 2), f(self.eval_tps(), 2), crate::gguf::jstr(&self.finish),
                 self.grammar_ms, self.resampled, f(self.energy_j, 3), f(self.joules_per_token(), 4),
-                f(self.prompt_j, 3), f(self.eval_j, 3), f(self.core_j, 3), f(self.joules_per_prompt_token(), 4), f(self.joules_per_eval_token(), 4))
+                f(self.prompt_j, 3), f(self.eval_j, 3), f(self.core_j, 3), f(self.joules_per_prompt_token(), 4), f(self.joules_per_eval_token(), 4),
+                f(self.gpu_share, 4), f(self.gpu_ms, 1), self.kernel.map(crate::gguf::jstr).unwrap_or_else(|| "null".into()))
     }
 }
 
@@ -125,6 +165,15 @@ mod tests {
         assert_eq!((r.joules_per_prompt_token(), r.joules_per_eval_token()), (None, None));
         let unmeasured = Record { energy_j: None, ..r };
         assert!(unmeasured.json().contains("\"energy_j\": null, \"joules_per_token\": null"));
+    }
+
+    #[test]
+    fn the_card_is_credited_with_its_rows_only() {
+        assert_eq!(Work([10, 0, 5]).until(&Work([110, 25, 2_000_005])), (Some(0.25), 2.0));
+        assert_eq!(Work([10, 0, 5]).until(&Work([10, 0, 5])), (None, 0.0));
+        let r = Record { gpu_share: Some(0.25), gpu_ms: Some(2.0), kernel: Some("lookup"), ..Default::default() };
+        assert!(r.json().ends_with("\"gpu_share\": 0.2500, \"gpu_ms\": 2.0, \"kernel\": \"lookup\"}"));
+        assert!(Record::default().json().ends_with("\"gpu_share\": null, \"gpu_ms\": null, \"kernel\": null}"));
     }
 
     #[test]
