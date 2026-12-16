@@ -224,6 +224,12 @@ function delivery({ who, prompt, completion, ttft, tps, total, where, verdict })
   return `delivered by the model — ${who}: ${prompt ?? "?"} prompt → ${completion ?? "?"} completion tokens` +
     ` · first token ${sec1(ttft)}` + (tps ? ` · ${Number(tps).toFixed(2)} tok/s` : "") + ` · total ${sec1(total)} · ${where} · ${verdict}`;
 }
+/** The one line under an answer: the verdict, the length, the speed, the time, and the energy when bankML measured it.
+ *  `delivery` (everything) opens beneath it. */
+function brief({ receipt, ok, completion, tps, total, energy }) {
+  return [receipt ? (ok ? "✓ receipt matches" : "✗ receipt does NOT match") : "✗ no receipt", `${completion ?? "?"} tokens`, tps ? `${Number(tps).toFixed(1)} tok/s` : null, sec1(total),
+    energy ? `${Number(energy).toFixed(1)} J` : null].filter(Boolean).join(" · ");
+}
 const noDelivery = (who, why = "counted no completion tokens") =>
   `No delivery from the model: ${who} ${why}, so there is no answer to show. Nothing was added to this conversation.`;
 /** Nothing delivered: thrown by an answerer, said by the engine (below) in place of any text that streamed. */
@@ -303,18 +309,28 @@ async function* askLocal(hist, message, done, progress = () => {}) {
     }
   }
   activity.clear(); live("");
+  if (timings.predicted_per_second === undefined && receipt) {  // bankml serve streams no timings: its own record of this answer has them
+    const a = ((await get(ep, "/bankml/metrics"))?.records || []).slice(-1)[0];
+    if (a && a.prompt_tokens === receipt.prompt_tokens && a.completion_tokens === receipt.completion_tokens) {
+      timings = { prompt_n: a.prompt_tokens - a.cached_tokens, cache_n: a.cached_tokens, predicted_n: a.completion_tokens,
+                  prompt_per_second: a.prompt_tps ?? undefined, predicted_per_second: a.eval_tps ?? undefined };
+    }
+  }
   if (timings.prompt_n !== undefined) progress(`your bankML read ${timings.prompt_n} tokens (${Number(timings.prompt_per_second || 0).toFixed(1)} tok/s) · wrote ${timings.predicted_n} (${Number(timings.predicted_per_second || 0).toFixed(1)} tok/s)`);
   const ok = !!receipt && (await sha256hex(text)) === receipt.response_sha256;
   const promptN = timings.prompt_n ?? receipt?.prompt_tokens, completion = timings.predicted_n ?? receipt?.completion_tokens ?? 0;
   const total = performance.now() - t0, ttft = first === null ? null : first - t0;
   record({ mode: "local", prompt_n: promptN, predicted_n: completion, cache_n: timings.cache_n,
-           prompt_tps: timings.prompt_per_second, gen_tps: timings.predicted_per_second, ttft_ms: ttft, total_ms: total, ok });
+           prompt_tps: timings.prompt_per_second, gen_tps: timings.predicted_per_second, ttft_ms: ttft, total_ms: total, ok, energy_j: receipt?.energy_j ?? null });
   if (!completion || !text.trim()) { log("warn", "no delivery: your bankML counted no completion tokens"); throw new NoDelivery(noDelivery("your bankML")); }
   log(receipt ? (ok ? "ok" : "error") : "warn", receipt ? `receipt ${ok ? "✓" : "✗"} · ${receipt.prompt_tokens} + ${receipt.completion_tokens} tokens · ${(total / 1000).toFixed(1)} s` : "no receipt came with this answer");
   const name = stats.local?.verified?.name || "the model it verified";
   counted(promptN, completion, `last: ${completion} tokens · your own bankML`);
-  done({ ok, line: delivery({ who: `your own bankML (${name})`, prompt: promptN, completion, ttft, tps: timings.predicted_per_second, total,
-                              where: `on your machine (bankml serve at ${ep})`, verdict: receiptVerdict(receipt, ok) }) });
+  const energy = receipt?.energy_j ?? null;
+  done({ ok, line: brief({ receipt, ok, completion, tps: timings.predicted_per_second, total, energy }),
+         details: delivery({ who: `your own bankML (${name})`, prompt: promptN, completion, ttft, tps: timings.predicted_per_second, total,
+                              where: `on your machine (bankml serve at ${ep})`, verdict: receiptVerdict(receipt, ok) })
+           + ` · energy of the CPU package, prompt and answer: ${energy === null ? "not measured" : `${Number(energy).toFixed(1)} J`}` });
   hist.push({ role: "user", content: message }, { role: "assistant", content: text });
 }
 
@@ -456,8 +472,9 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
     ? `receipt ${ok ? "✓" : "✗"} · ${promptN} + ${completion} tokens · ${(total / 1000).toFixed(1)} s · ${Number(tm.predicted_per_second || 0).toFixed(2)} tok/s`
     : "no receipt came with this answer");
   counted(promptN, completion, `last: ${completion} tokens · bankML in this browser`);
-  done({ ok, line: delivery({ who: `bankML in this browser (${String(v.model).replace(/\.gguf$/, "")}, browseML)`, prompt: promptN, completion, ttft,
-                              tps: tm.predicted_per_second, total, where: `in this browser on your CPU (WebAssembly, ${thr})`, verdict: receiptVerdict(receipt, ok) }) });
+  done({ ok, line: brief({ receipt, ok, completion, tps: tm.predicted_per_second, total }),
+         details: delivery({ who: `bankML in this browser (${String(v.model).replace(/\.gguf$/, "")}, browseML)`, prompt: promptN, completion, ttft,
+                              tps: tm.predicted_per_second, total, where: `in this browser on your CPU (WebAssembly, ${thr})`, verdict: receiptVerdict(receipt, ok) }) + " · energy: a browser cannot measure it" });
   hist.push({ role: "user", content: message }, { role: "assistant", content: text });
 }
 
@@ -608,6 +625,13 @@ window.bankmlSpaceEngine = {
     if (m === "browse") return stats.browse ? `${who} · ✓ ${stats.browse.model.replace(/\.gguf$/, "")} · ${stats.browse.threads} thr` : `${who} · browseML not loaded`;
     if (m === "local") return stats.local?.verified?.guard === "play" ? `${who} · ✓ ${stats.local.verified.name || "your bankML"}` : `${who} · your bankML: connect`;
     return `${who} · Hugging Face (not bankML)`;
+  },
+  /** What is being typed: its length, and how long the first word took last time from this answerer. The persona and the
+   *  measurements are read before every question, so the question's own length says little about the wait. */
+  estimate(text) {
+    const n = Math.max(1, Math.round(text.trim().length / 3.6)), m = mode();  // about 3.6 characters of English a token
+    const last = stats.answers.filter((a) => a.mode === m && a.ttft_ms).slice(-1)[0];
+    return `about ${n} token${n === 1 ? "" : "s"}${last ? ` · last answer began after ${secs(last.ttft_ms / 1000)}` : ""} · Enter sends · Shift+Enter: new line`;
   },
   onStatus(f) { statusListeners.add(f); },
   async ping() {
@@ -888,7 +912,7 @@ function markWindows() {
   for (const e of document.querySelectorAll(".uif-output .uif-msg-system")) {
     const t = e.textContent;
     e.classList.toggle("bk-fail", FAIL_LINE.test(t));
-    e.classList.toggle("bk-delivered", t.startsWith("delivered by the model"));
+    e.classList.toggle("bk-delivered", t.startsWith("delivered by the model") || (e.classList.contains("is-delivery") && e.classList.contains("is-ok")));
   }
   for (const e of document.querySelectorAll(".uif-output .uif-msg-assistant")) {
     const t = e.textContent, gone = /^Error: (✗|No delivery from the model)/.test(t);
@@ -952,6 +976,6 @@ window.bankmlBrowseCard = { refresh: refreshConsent, controls: renderConsentCont
   mountCreds();
   // the input field: mounted once its engine (above) exists
   const mountUIF = () => window.BankmlSpaceUIF && window.BankmlSpaceUIF.mount($("uif-root"), window.bankmlSpaceEngine,
-    { placeholder: "Ask bankML… Enter sends · Shift+Enter for a new line", terminalPlaceholder: "T mode: help · diag · ping · tile · close all" });
+    { placeholder: "Ask bankML…", terminalPlaceholder: "T mode: help · diag · ping · tile · close all" });
   if (window.BankmlSpaceUIF) mountUIF(); else window.addEventListener("load", mountUIF, { once: true });
 })();

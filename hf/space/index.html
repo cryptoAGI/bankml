@@ -456,7 +456,7 @@
         <ul>
           <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
           <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
-          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; v0.4.2 is the latest. <a href="#faq-release">What's new</a></li>
+          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; v0.4.7 is the latest, and writes 1-bit answers 2.2–2.5× faster than 0.4.6. <a href="#faq-release">What's new</a></li>
         </ul>
         <p class="hl-hint">Double-click a window's header to fill the screen; ❏ in the field closes, tiles or cascades them all.
           Everything else is in the FAQ below.</p>
@@ -530,8 +530,27 @@
           <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results">gate records</a>.</p></details>
       
         <h3 class="faq-group">More about bankML</h3>
-        <details><summary>What's new — updated 8 October 2026</summary><div class="faq-body"><p>bankML 0.4.2 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The release, in full</a>.</p></div></details>
-        <details id="faq-release"><summary>Latest release: v0.4.2</summary><div class="faq-body"><p>Released 8 October 2026 with 0.4.1, which was never tagged. Each item was checked against llama-server b11192
+        <details><summary>What's new — updated 15 December 2026</summary><div class="faq-body"><p>bankML 0.4.7 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The release, in full</a>.</p></div></details>
+        <details id="faq-release"><summary>Latest release: v0.4.7</summary><div class="faq-body"><p>Released 15 December 2026 with 0.4.5 and 0.4.6, which were never tagged.</p>
+      <ul>
+        <li><strong>1-bit answers 2.2–2.5× faster, the same bits.</strong> Four weights times four values have only 16 possible sums, so they
+          are looked up instead of added. Bonsai-8B on one thread of our test laptop: 1.31 → 3.09 tokens per second.</li>
+        <li><strong>On mindX's server</strong>, against 0.4.4 and with the same answer: reading 3.4 → 8.3 tokens per second, writing 2.5 → 6.9.</li>
+        <li><strong>Less electricity:</strong> an answer token of the 8B costs 2.0 joules on that laptop where it cost 4.6. bankML now
+          reports reading and writing apart, and each receipt carries its answer's energy.</li>
+        <li><strong>What it costs:</strong> a second copy of the 1-bit weights in memory, about 1.1 GB for the 8B.
+          <code>BANKML_PACK=off</code> turns it off.</li>
+        <li><strong>Not in the browser:</strong> the new kernel needs processor instructions (AVX2) that a web page cannot use. bankML in
+          this browser is 0.4.7 with the earlier kernel.</li>
+      </ul>
+      <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.7">the release</a> ·
+        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.4.7.txt">the gate record</a> ·
+        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md#the-1-bit-kernel-by-table-lookup-047-2026-12-15">the speed tests</a></p>
+      <h4>v0.4.4 and v0.4.3</h4>
+      <p>0.4.4 (15 October 2026) keeps every version of <code>.memory</code>. 0.4.3 (9 October 2026) brought bankML into the browser.
+        <a href="https://github.com/cryptoAGI/bankml/blob/main/CHANGELOG.md">What changed, in full</a>.</p>
+      <h4>v0.4.2</h4>
+      <p>Released 8 October 2026 with 0.4.1, which was never tagged. Each item was checked against llama-server b11192
         in the release gate.</p>
       <ul>
         <li><strong>Logprobs on Ollama's API.</strong> <code>/api/chat</code> and <code>/api/generate</code> take
@@ -747,6 +766,8 @@
         <li><strong>0.4.0, the milestone</strong> (released 7 October 2026): native serving complete. bankML answers
           everything Savante and mindX ask of llama-server, and its own engine is chosen by default for both 1-bit and
           ternary models.</li>
+        <li><strong>0.4.7</strong> (released 15 December 2026): 1-bit answers 2.2–2.5× faster than 0.4.6, the same bits, and energy measured
+          for reading and writing apart.</li>
         <li><strong>0.4.x:</strong> stop the work of a request whose client has gone, and a one-line measured self for the
           console, so long conversations keep their cache.</li>
         <li><strong>0.5.0, hardware:</strong> ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and more

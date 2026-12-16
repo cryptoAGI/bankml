@@ -1,0 +1,15 @@
+# The Hugging Face Space's files at 0.4.7 — 2026-12-15, Ryzen 3 3200U
+# tools/browseml.sh oracle (bankML 0.4.7 in WebAssembly under Node v24.23.0, one thread, Bonsai-1.7B-Q1_0)
+browseML oracle (Bonsai-1.7B-Q1_0): 9 of 9 answers identical to llama-server b11192's record
+3d9e1901f5783de691971a988e769a3c81257d4c25c3099e3abf5bf5f15772fe  browseml-mt-relaxed.wasm
+1c0056a2c1d7c1ebd398f8bffd9ba81cbde90697e60f3338467c30ccd4393637  browseml-mt.wasm
+6b3331f9fa29a4c95bdead80216d31da5e785f5fa09e9f880da038e34e827948  browseml.wasm
+
+# The page in Brave 158 (headless), 1366x850 and 390x844, from a local copy with the Space's isolation headers, against
+# bankml serve 0.4.7 (the released binary, Bonsai-1.7B-Q1_0, GPU off): per size 3 questions asked ("Ask again" the third),
+# 3 answered, the first receipt matching the text received, no page errors, nothing wider than the screen at phone size
+(the phone questions were asked before the last fix to the field's growth; the growth was measured again after it, at both sizes)
+field height for an empty / long / 40-line / shortened text: 150 / 211 / 383 / 150 px (desktop), 150 / 251 / 380 / 150 px (phone)
+
+# the input field's unit tests (ultimate-bankml-ui 47b2192): 164 passed
+# not tested: Firefox and Safari, a Hugging Face sign-in, the free CPU Space, a model download inside the page

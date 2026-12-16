@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+### The Hugging Face Space at 0.4.7 (2026-12-15)
+- **What each token costs, on the page.** Connected to your own bankML, the diagnostics show joules per token read and written, the
+  last answer's energy in its two parts, the processor's watts, speed, memory and the graphics card. What cannot be read says
+  "not measured"; a browser cannot measure energy, and the page says so.
+- **Answers as they read:** code blocks, lists and bold, built from the text and never as HTML; Copy (the text as received), Ask
+  again; the window no longer pulls a reader down while an answer is being written. One line under each answer opens for the
+  whole delivery.
+- **The input field** grows to its text and shrinks back, and says how long the question is and how long the last answer took to begin.
+- **Fixed:** the speeds of your own bankML's answers were blank, because `bankml serve` streams no timings; they come from its record
+  of the answer. The field measured its height while it was being animated and stopped short of its text.
+- **bankML in the browser is 0.4.7** with the earlier 1-bit kernel (the new one needs AVX2): 9 of 9 answers identical to llama-server
+  b11192's record ([record](testing/partial/0.4.7-space.txt)).
+- The `spaces` branch, live on Hugging Face since 2026-10-10, is now in `main`, its GPL-3.0-only sign-in module in its own file
+  ([LICENSING.md](LICENSING.md)).
+
 ## 0.4.7 — 2026-12-15 — the 1-bit kernel by table lookup: answers 2.2–2.5× faster, the same bits
 
 - **`bankML/q1_0_lut.rs`.** Four 1-bit weights times four activation values have 16 possible sums. They are computed once per

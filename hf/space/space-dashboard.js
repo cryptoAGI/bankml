@@ -35,6 +35,49 @@ const promptSize = () => { const p = window.bankmlStats && window.bankmlStats.pr
 // the threads the engine can take here: every core up to browseML's cap when isolated, else one
 const maxThreads = () => browseml.threads();
 
+// ── your own bankML, as it measures itself: /bankml/usage (now) and /bankml/metrics (its answers), read from the serve the
+// visitor connected, only while that tab is chosen. What it cannot read is null there, and "not measured" here.
+let own = null, ownBusy = false;
+const num = (x) => (typeof x === "number" && Number.isFinite(x) ? x : null);
+const measured = (x, d, unit) => (num(x) === null ? "not measured" : `${x.toFixed(d)}${unit}`);
+async function refreshOwn() {
+  const l = window.bankmlStats && window.bankmlStats.local;
+  if (!l || (window.bankmlStats.mode || "browse") !== "local") { own = null; return; }
+  if (ownBusy) return;
+  ownBusy = true;
+  const read = (p) => fetch(l.endpoint + p, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null), () => null);
+  try {
+    const [usage, metrics] = await Promise.all([read("/bankml/usage"), read("/bankml/metrics")]);
+    own = { usage, metrics, at: Date.now() };
+  } finally { ownBusy = false; }
+}
+/** The rows of the card and of T mode's diag: [what, value, class]. */
+function ownRows() {
+  if (!own || (!own.usage && !own.metrics)) return null;
+  const u = own.usage || {}, m = own.metrics || {}, recs = Array.isArray(m.records) ? m.records : [], a = recs[recs.length - 1] || {};
+  const gpus = Array.isArray(u.gpus) ? u.gpus : [];
+  return {
+    energy: [
+      ["reading, last answer", measured(a.joules_per_prompt_token, 2, " J per token")],
+      ["writing, last answer", measured(a.joules_per_eval_token, 2, " J per token")],
+      ["the whole last answer", num(a.energy_j) === null ? "not measured" : `${measured(a.energy_j, 1, " J")} (${measured(a.prompt_j, 1, "")} reading + ${measured(a.eval_j, 1, "")} writing)`],
+      [`all it remembers (${num(m.kept) ?? 0})`, measured(m.energy_j, 0, " J")],
+      ["processor now", measured(u.package_watts, 1, " W")],
+      ["its cores now", measured(u.core_watts, 1, " W")],
+      ["whole computer, on battery", measured(u.battery_watts, 1, " W")],
+    ],
+    engine: [
+      ["reading", measured(a.prompt_tps, 1, " tok/s")],
+      ["writing", measured(a.eval_tps, 1, " tok/s")],
+      ["processor use", measured(u.cpu_percent, 0, " % of one core")],
+      ["memory it holds", num(u.rss_bytes) === null ? "not measured" : MB(u.rss_bytes)],
+      ["memory still free", num(u.mem_available_bytes) === null ? "not measured" : MB(u.mem_available_bytes)],
+      ["graphics card", gpus.length ? gpus.map((g) => `${g.driver || "card"}${num(g.busy_percent) === null ? "" : `, ${g.busy_percent} % busy now`}`).join("; ") + " (its share of an answer is not reported)" : "none reported"],
+    ],
+    measuresEnergy: num(u.package_watts) !== null || num(m.energy_j) !== null,
+  };
+}
+
 /** What the measurements say to change: each line is a finding and what to do about it. */
 function advice(S, st) {
   const out = [], last = st.answers.filter((a) => a.mode === "browse").slice(-1)[0], persona = promptSize();
@@ -169,13 +212,19 @@ function render() {
       onclick: async () => { const p = await fetcher.askPersist(); await refreshStorage(); alertLine(p ? "persistent storage granted" : "the browser did not grant persistent storage (it decides; a bookmarked or installed site is more likely to get it)"); render(); } })),
     after, clearRow);
 
+  const o = mode === "local" ? ownRows() : null;
+  const energyCard = mode === "local"
+    ? card("Energy, measured by your bankML", ...(o ? [kv(o.energy), el("p", { className: "dnote", textContent: o.measuresEnergy ? "The processor's own counter, what it draws at rest included." : "Your bankML cannot read the processor's energy counter. On Linux: ./install.sh power, then restart it." })]
+        : [el("p", { className: "dnote", textContent: "Connect to your own bankML to see what each token costs in electricity." })]))
+    : mode === "browse" ? card("Energy", el("p", { className: "dnote", textContent: "A browser cannot measure electricity. Your own bankML can: choose “your own bankML” above." })) : null;
+  const ownCard = o ? card("Your bankML, now", kv(o.engine)) : null;
   const adv = card("What to change", el("ul", { className: "dadvice" }, ...advice(S, st).map(([lvl, t]) => el("li", { className: lvl, textContent: t }))));
   const who = card("Who answers", kv(engineRows), engineBtns);
 
   root.replaceChildren(el("h2", { textContent: "This computer — controls and diagnostics" }),
     el("p", { className: "dlede", role: "status", textContent: notice || `Everything here is measured in this browser and stays in it. ${cores} logical cores · ${isolated ? "cross-origin isolated: threads on" : "not isolated: one thread"}.` }),
     el("p", { className: "dnow", id: "dash-now", textContent: st.activity ? "now: " + st.activity : "now: idle" }),
-    el("div", { className: "dgrid" }, who, controls, usage, mem, disk, adv));
+    el("div", { className: "dgrid" }, who, controls, usage, energyCard, ownCard, mem, disk, adv));
 }
 // a notice (what a button just did, such as the bytes a clear freed) is state, not a write into the DOM: render() rebuilds
 // every card, so a line written straight into .dlede was replaced by the next render before anyone could read it
@@ -184,8 +233,8 @@ function alertLine(t) { notice = t; clearTimeout(alertTimer); alertTimer = setTi
 
 /** T mode's diag: the same measurements, as an accordion. */
 window.bankmlDiag = async () => {
-  await refreshStorage();
-  const S = window.bankmlSettings.get(), st = window.bankmlStats, b = st.browse, last = st.answers.slice(-1)[0];
+  await Promise.all([refreshStorage(), refreshOwn()]);
+  const S = window.bankmlSettings.get(), st = window.bankmlStats, b = st.browse, last = st.answers.slice(-1)[0], o = ownRows();
   const sec = (title, level, lines) => ({ title, level, lines });
   const adv = advice(S, st);
   return {
@@ -196,6 +245,7 @@ window.bankmlDiag = async () => {
       sec("memory", "ok", [`device: ${navigator.deviceMemory ? `about ${navigator.deviceMemory} GB` : "not reported"}`, `page heap: ${performance.memory ? MB(performance.memory.usedJSHeapSize) : "not reported"}`, `context cache: ${MB(S.ctx * KV_BYTES_PER_TOKEN)}`]),
       sec("storage", storage && storage.quota && storage.usage / storage.quota > 0.8 ? "warn" : "ok", [storage && storage.quota ? `${MB(storage.usage)} of ${(storage.quota / 1e9).toFixed(1)} GB` : "not reported", `model cached: ${storage && storage.model ? MB(storage.model) : "no"}`, `persistent storage: ${persistedNow === null ? "not reported" : persistedNow ? "granted" : "not granted"}`, ...kept.map((f) => `${f.name}: ${MB(f.bytes)} (${f.where})`), `remove after this session: ${S.removeAfterSession ? "on" : "off"}`]),
       sec("speed", last ? "ok" : "warn", last ? [`first token ${fmt(last.ttft_ms / 1000, 1, " s")}`, `reading ${fmt(last.prompt_tps, 1, " tok/s")} (${last.prompt_n ?? "—"} tokens, ${last.cache_n ?? 0} reused)`, `writing ${fmt(last.gen_tps, 2, " tok/s")} (${last.predicted_n ?? "—"} tokens)`] : ["no answer yet"]),
+      ...(o ? [sec("energy (your bankML)", o.measuresEnergy ? "ok" : "warn", o.energy.map(([k, v]) => `${k}: ${v}`)), sec("your bankML now", "ok", o.engine.map(([k, v]) => `${k}: ${v}`))] : []),
       sec("what to change", adv.some(([l]) => l === "warn") ? "warn" : "ok", adv.map(([, t]) => t)),
     ],
   };
@@ -204,8 +254,8 @@ window.bankmlDiag = async () => {
 (async () => {
   await refreshStorage();
   render();
-  window.addEventListener("bankml:stats", () => { refreshStorage().then(render); });
+  window.addEventListener("bankml:stats", () => { Promise.all([refreshStorage(), refreshOwn()]).then(render); });
   // the live line, without redrawing the cards: it changes every second while something runs
   window.addEventListener("bankml:activity", () => { const n = $("dash-now"); if (n) n.textContent = window.bankmlStats.activity ? "now: " + window.bankmlStats.activity : "now: idle"; });
-  setInterval(() => { if (!document.hidden) render(); }, 5000);  // the engine's memory and the page's heap move on their own
+  setInterval(() => { if (!document.hidden) refreshOwn().then(render); }, 5000);  // the engine's memory and the page's heap move on their own
 })();
