@@ -752,12 +752,17 @@ pub struct Mat<'a> {
 }
 
 /// Whether to hold the 1-bit matrices (`size` bytes) a second time, in the lookup kernel's order. `BANKML_PACK=on|off`
-/// decides; otherwise when the room in memory, a container's cap included, is half as much again as they need, and 512 MiB.
+/// decides; otherwise when half as much again as they need is available, and 512 MiB for the machine's other programs.
+/// Under a memory cap (a container, a systemd unit) the room left there must hold as much, and 128 MiB.
 fn packing(size: u64) -> bool {
     match std::env::var("BANKML_PACK").as_deref() {
         Ok("off" | "0") => false,
         Ok("on" | "1") => true,
-        _ => crate::sys::room().is_some_and(|r| r >= size + size / 2 + (512 << 20)),
+        _ => {
+            let need = size + size / 2;
+            crate::sys::memory().is_some_and(|m| m.available >= need + (512 << 20))
+                && crate::sys::cap_room().is_none_or(|r| r >= need + (128 << 20))
+        }
     }
 }
 

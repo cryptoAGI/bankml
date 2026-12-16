@@ -33,7 +33,8 @@ pub fn mat_mul_par(pool: &Pool, w: &[u8], p: &Packed, rows: usize, cols: &[Q8Act
 ```
 
 `BANKML_PACK=on|off` decides whether the matrices are packed. Unset, they are when the memory available is at least 1.5
-times their size plus 512 MiB. Since 0.4.9 a container's or a systemd unit's memory cap counts ([`room`](sys.md)). Each matrix is packed at its first
+times their size plus 512 MiB. Since 0.4.9 a container's or a systemd unit's
+memory cap counts too: the room left under it must be 1.5 times their size plus 128 MiB ([`cap_room`](sys.md)). Each matrix is packed at its first
 product, so the first prompt after a load pays for it.
 
 ## Layout

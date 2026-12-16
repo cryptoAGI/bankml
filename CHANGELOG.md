@@ -7,6 +7,10 @@
   memory for its own. Now the cap of its control group, and of every group above it, counts ([how](docs/modules/sys.md)).
 - **What it decides:** whether the 1-bit weights are held a second time for the lookup kernel, the default size of the prompt cache,
   and how much an integrated graphics card may hold. `BANKML_PACK` and `BANKML_CACHE_RAM` still override it.
+- **Checked under real caps** ([record](testing/partial/0.4.9-memory-cap.txt)): with Bonsai-8B in 1,000 MB, 0.4.8 was killed before it
+  answered; 0.4.9 answers, slowly, with the same text it writes when it has room. At 2,200 MB both use the lookup kernel.
+- **What it costs:** the rule keeps a margin, so under a tight cap 0.4.9 can choose the slower kernel where the second copy would just
+  have fitted (Bonsai-1.7B in 450 MB: 9 tokens/s against 19). `BANKML_PACK=on` takes it anyway.
 
 ## 0.4.8 — 2026-12-16 — what the graphics card and the kernel really did, on every answer
 

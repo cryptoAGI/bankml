@@ -41,8 +41,12 @@ pub fn memory() -> Option<Memory> {
 /// (a container, a systemd unit) caps it.
 pub fn room() -> Option<u64> {
     let free = memory()?.available;
-    let groups = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
-    Some(group_room(&groups, Path::new("/sys/fs/cgroup")).map_or(free, |g| g.min(free)))
+    Some(cap_room().map_or(free, |c| c.min(free)))
+}
+
+/// The room left under the memory cap this process runs under, in bytes; `None` without a cap.
+pub fn cap_room() -> Option<u64> {
+    group_room(&std::fs::read_to_string("/proc/self/cgroup").ok()?, Path::new("/sys/fs/cgroup"))
 }
 
 /// The least room left by the memory caps of this process's control group and every group above it; `None` without a

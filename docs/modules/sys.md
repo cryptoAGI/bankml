@@ -21,7 +21,8 @@ added in 0.1.8.
 pub struct Memory { pub total: u64, pub available: u64, pub swap_total: u64, pub swap_free: u64 }
 
 pub fn memory() -> Option<Memory>
-pub fn room() -> Option<u64>                 // what this process can still take, a control group's cap included
+pub fn room() -> Option<u64>                 // what this process can still take
+pub fn cap_room() -> Option<u64>             // the room left under a control group's memory cap; None without one
 pub fn cores() -> usize
 pub fn rss(pid: u32) -> Option<u64>
 pub fn cpu_ticks(pid: u32) -> Option<u64>
@@ -42,7 +43,8 @@ pub fn gpu_json(g: &Gpu) -> String
 | function | source | notes |
 |---|---|---|
 | `memory` | `/proc/meminfo`: MemTotal, MemAvailable, SwapTotal, SwapFree | bytes; swap fields default to 0 |
-| `room` | `memory`'s MemAvailable, or less where a control group caps it: `/proc/self/cgroup`, then `memory.max`, `memory.high`, `memory.current` and `memory.stat` of the group and every group above it (v1: `memory.limit_in_bytes`, `memory.usage_in_bytes`) | bytes this process can still take; file pages not used lately count as free. Decides the lookup kernel's second copy, the prompt cache's default size and an integrated card's share (0.4.9) |
+| `room` | the smaller of `memory`'s MemAvailable and `cap_room` | decides the prompt cache's default size and an integrated card's share (0.4.9) |
+| `cap_room` | `/proc/self/cgroup`, then `memory.max`, `memory.high`, `memory.current` and `memory.stat` of the group and every group above it (v1: `memory.limit_in_bytes`, `memory.usage_in_bytes`) | bytes this process can still take; file pages not used lately count as free. With MemAvailable it decides the lookup kernel's second copy (0.4.9) |
 | `cores` | `std::thread::available_parallelism` | 1 if unknown |
 | `rss` | `/proc/<pid>/status` VmRSS | bytes |
 | `cpu_ticks` | `/proc/<pid>/stat` utime + stime | fields counted after the last `)`, so a command name with spaces or parentheses is safe |
