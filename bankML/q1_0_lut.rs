@@ -217,25 +217,10 @@ pub fn mat_vec_parts_par(pool: &Pool, a: &Q8Act, parts: &mut [Part]) {
     });
 }
 
-/// Bytes a tile of [`mat_mul_par`] may take, once for the columns' tables and once for the packed rows.
-const TILE: usize = 128 << 10;
-
 /// `out[c·rows + r]` = row r · column c, as `q1_0::mat_mul_act_par`, with its bits.
 pub fn mat_mul_par(pool: &Pool, w: &[u8], p: &Packed, rows: usize, cols: &[Q8Act], out: &mut [f32]) {
-    // a few columns' tables stay in the cache while several groups of rows go by
-    let (groups, wide) = ((TILE / (p.nb * BLOCK)).max(1), (TILE / (p.nb * TABLE)).max(1));
-    // enough jobs for every worker, however small the matrix
-    let groups = groups.min(rows.div_ceil(ROWS).div_ceil(4 * pool.threads()));
-    mat_mul_tiled(pool, w, p, rows, cols, out, groups, wide)
-}
-
-/// [`mat_mul_par`] with `groups` groups of rows a job and `wide` columns a tile. The order of the groups is all that
-/// changes, never the order inside a sum, so any tile gives the same bits.
-#[allow(clippy::too_many_arguments)]
-fn mat_mul_tiled(pool: &Pool, w: &[u8], p: &Packed, rows: usize, cols: &[Q8Act], out: &mut [f32], groups: usize, wide: usize) {
     let rb = p.nb * Q1_0_BYTES;
     assert!(cols.iter().all(|c| c.n() / QK1_0 == p.nb) && w.len() >= rows * rb && out.len() >= rows * cols.len() && p.rows() <= rows);
-    let step = groups.max(1) * ROWS;
     let (made, next, base) = (AtomicUsize::new(0), AtomicUsize::new(0), out.as_mut_ptr() as usize);
     pool.run(&|_| {
         // the tables first, shared out too
@@ -243,19 +228,14 @@ fn mat_mul_tiled(pool: &Pool, w: &[u8], p: &Packed, rows: usize, cols: &[Q8Act],
             c.tables();
         }
         loop {
-            let from = next.fetch_add(step, Ordering::Relaxed);
-            if from >= rows {
+            let r = next.fetch_add(ROWS, Ordering::Relaxed);
+            if r >= rows {
                 break;
             }
-            for (tile, some) in cols.chunks(wide.max(1)).enumerate() {
-                for r in (from..rows.min(from + step)).step_by(ROWS) {
-                    for (c, a) in some.iter().enumerate() {
-                        let c = tile * wide.max(1) + c;
-                        // SAFETY: this job alone covers rows from..from + step of every column, inside `out`
-                        let o = unsafe { std::slice::from_raw_parts_mut((base as *mut f32).add(c * rows + r), ROWS.min(rows - r)) };
-                        p.rows_into(w, r, a, a.tables(), o);
-                    }
-                }
+            for (c, a) in cols.iter().enumerate() {
+                // SAFETY: this job alone covers rows r..r + 32 of every column, inside `out`
+                let o = unsafe { std::slice::from_raw_parts_mut((base as *mut f32).add(c * rows + r), ROWS.min(rows - r)) };
+                p.rows_into(w, r, a, a.tables(), o);
             }
         }
     });
@@ -416,11 +396,6 @@ mod tests {
                 mat_mul_par(&pool, &w0, &p0, rows, &cols, &mut a);
                 crate::q1_0::mat_mul_act(&w0, rows, &cols, &mut want);
                 assert!(a.iter().zip(&want).all(|(x, y)| x.to_bits() == y.to_bits()), "{rows} rows, five columns");
-                for (groups, wide) in [(1, 1), (1, 5), (2, 2), (3, 4), (99, 99)] {
-                    a.fill(f32::NAN);
-                    mat_mul_tiled(&pool, &w0, &p0, rows, &cols, &mut a, groups, wide);
-                    assert!(a.iter().zip(&want).all(|(x, y)| x.to_bits() == y.to_bits()), "{rows} rows, tiles of {groups} by {wide}");
-                }
             }
         }
     }
@@ -447,34 +422,6 @@ mod tests {
             assert!(x.iter().zip(&y).all(|(a, b)| a.to_bits() == b.to_bits()));
             let ns = |s: f64| s * 1e9 / (rows * n / 32 * 64) as f64;
             eprintln!("{rows}x{n}, 64 columns: panels {:.2}, lookup {:.2} ns per 32 weights, tables included: {:.2}x", ns(best[0]), ns(best[1]), best[0] / best[1]);
-        }
-    }
-
-    /// Which tile is fastest for a prompt of 64 columns; `(1, 64)` is 0.4.7's order. `BANKML_THREADS`, default 1.
-    #[test]
-    #[ignore = "timing; --release"]
-    fn bench_q1_0_lut_tiles() {
-        let th = std::env::var("BANKML_THREADS").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
-        let (mut r, pool) = (Rng(5), Pool::new(th));
-        for (rows, n) in [(4096, 4096), (12288, 4096), (4096, 12288)] {
-            let w = weights(&mut r, rows * n / 128);
-            let xs: Vec<Vec<f32>> = (0..64).map(|_| (0..n).map(|_| r.f()).collect()).collect();
-            let p = Packed::new(&pool, &w, rows, n).unwrap();
-            let tiles = [(1, 64), (1, 4), (4, 2), (4, 4), (4, 8), (8, 2), (8, 4), (8, 8), (16, 4), (16, 8)];
-            let (mut y, mut best, mut first) = (vec![0.0f32; rows * 64], [f64::MAX; 10], None);
-            for _ in 0..5 {
-                for (b, &(g, c)) in best.iter_mut().zip(&tiles) {
-                    let cols: Vec<Q8Act> = xs.iter().map(|x| Q8Act::quantize(x)).collect();
-                    let t0 = std::time::Instant::now();
-                    mat_mul_tiled(&pool, &w, &p, rows, &cols, &mut y, g, c);
-                    *b = b.min(t0.elapsed().as_secs_f64());
-                    let bits: Vec<u32> = y.iter().map(|v| v.to_bits()).collect();
-                    assert_eq!(first.get_or_insert_with(|| bits.clone()), &bits);
-                }
-            }
-            for (b, (g, c)) in best.iter().zip(&tiles) {
-                eprintln!("{rows}x{n}, {th} threads, {g} groups by {c} columns: {:.1} ms, {:.2}x", b * 1e3, best[0] / b);
-            }
         }
     }
 
