@@ -243,7 +243,7 @@ impl Worker {
             return false;
         }
         if self.integrated {
-            let avail = crate::sys::memory().map(|m| m.available).unwrap_or(0);
+            let avail = crate::sys::room().unwrap_or(0);
             return held as f64 <= self.limit * (self.gpu.allocated() + avail) as f64;
         }
         true

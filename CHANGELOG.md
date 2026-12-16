@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### 0.4.9: a container's memory cap counts
+- **bankML reads the memory cap it runs under.** In a container or a systemd unit with a limit, it took the whole machine's free
+  memory for its own. Now the cap of its control group, and of every group above it, counts ([how](docs/modules/sys.md)).
+- **What it decides:** whether the 1-bit weights are held a second time for the lookup kernel, the default size of the prompt cache,
+  and how much an integrated graphics card may hold. `BANKML_PACK` and `BANKML_CACHE_RAM` still override it.
+
 ## 0.4.8 — 2026-12-16 — what the graphics card and the kernel really did, on every answer
 
 - **The release gate passed, every stage** ([record](testing/results/0.4.8.txt)). Its first start stopped after a minute because the disk had

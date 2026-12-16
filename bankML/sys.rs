@@ -37,6 +37,46 @@ pub fn memory() -> Option<Memory> {
     })
 }
 
+/// The memory this process can still take, in bytes: what the machine has available, or less where a control group
+/// (a container, a systemd unit) caps it.
+pub fn room() -> Option<u64> {
+    let free = memory()?.available;
+    let groups = std::fs::read_to_string("/proc/self/cgroup").unwrap_or_default();
+    Some(group_room(&groups, Path::new("/sys/fs/cgroup")).map_or(free, |g| g.min(free)))
+}
+
+/// The least room left by the memory caps of this process's control group and every group above it; `None` without a
+/// cap. `groups` is `/proc/self/cgroup`, `root` where the hierarchies are mounted (cgroup v2, or v1's `memory`).
+///
+/// In a container the path may be the host's and not exist here; its own cap is then at the mount's root, which the
+/// walk reaches. Room is the cap less what is in use, where file pages not used lately count as free.
+fn group_room(groups: &str, root: &Path) -> Option<u64> {
+    let number = |p: &Path| std::fs::read_to_string(p).ok()?.trim().parse::<u64>().ok();
+    let room = |dir: &Path, caps: &[&str], used: &str, idle: &str| {
+        let cap = caps.iter().filter_map(|c| number(&dir.join(c))).min()?;
+        let stat = std::fs::read_to_string(dir.join("memory.stat")).unwrap_or_default();
+        let idle = stat.lines().find_map(|l| l.strip_prefix(idle)?.strip_prefix(' ')?.trim().parse::<u64>().ok()).unwrap_or(0);
+        Some(cap.saturating_sub(number(&dir.join(used))?.saturating_sub(idle)))
+    };
+    groups.lines().filter_map(|l| {
+        let mut f = l.splitn(3, ':').skip(1);
+        let (kind, path) = (f.next()?, f.next()?);
+        let v1 = kind.split(',').any(|k| k == "memory");
+        if !v1 && !kind.is_empty() {
+            return None;
+        }
+        let top = if v1 { root.join("memory") } else { root.to_path_buf() };
+        Path::new(path.trim_start_matches('/')).ancestors().filter_map(|a| {
+            let dir = top.join(a);
+            if v1 {
+                room(&dir, &["memory.limit_in_bytes"], "memory.usage_in_bytes", "total_inactive_file")
+            } else {
+                room(&dir, &["memory.max", "memory.high"], "memory.current", "inactive_file")
+            }
+        }).min()
+    }).min()
+}
+
 /// The CPU's name and the current clock of each logical CPU in MHz.
 ///
 /// x86 names itself in `/proc/cpuinfo` (`model name`) and lists `cpu MHz`; ARM usually does neither (found by the
@@ -292,6 +332,32 @@ mod tests {
         let me = std::process::id();
         assert!(rss(me).unwrap() > 0 && cpu_ticks(me).is_some() && alive(me));
         assert!(ticks_per_second() >= 1);
+    }
+
+    #[test]
+    fn a_control_groups_cap_is_the_room() {
+        let root = std::env::temp_dir().join(format!("bankml-cgroup-{}", std::process::id()));
+        let put = |dir: &str, files: &[(&str, &str)]| {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+            files.iter().for_each(|(f, t)| std::fs::write(root.join(dir).join(f), t).unwrap());
+        };
+        put("a/b", &[("memory.max", "max\n"), ("memory.high", "max\n"), ("memory.current", "50\n")]);
+        assert_eq!(group_room("0::/a/b\n", &root), None);
+        // the cap of a group above holds; its idle file pages count as free
+        put("a", &[("memory.max", "1000\n"), ("memory.current", "700\n"), ("memory.stat", "anon 1\ninactive_file 200\n")]);
+        assert_eq!(group_room("0::/a/b\n", &root), Some(500));
+        // `memory.high` holds where it is lower, and use above a cap leaves no room
+        put("a/b", &[("memory.high", "40\n")]);
+        assert_eq!(group_room("0::/a/b\n", &root), Some(0));
+        // a container that sees the host's path: its own cap is at the mount's root
+        put("", &[("memory.max", "900\n"), ("memory.current", "100\n")]);
+        assert_eq!(group_room("0::/docker/not-here\n", &root), Some(800));
+        // cgroup v1, beside a controller that says nothing of memory
+        put("memory/c", &[("memory.limit_in_bytes", "600\n"), ("memory.usage_in_bytes", "300\n"), ("memory.stat", "total_inactive_file 100\n")]);
+        assert_eq!(group_room("5:cpu,cpuacct:/c\n4:memory:/c\n", &root), Some(400));
+        assert_eq!(group_room("", &root), None);
+        std::fs::remove_dir_all(&root).unwrap();
+        assert!(room().unwrap() <= memory().unwrap().total);
     }
 
     #[test]

@@ -30,7 +30,7 @@ struct Slot {
 
 /// The host prompt cache's byte limit: `BANKML_CACHE_RAM` in MiB, as `--cache-ram` (0 off, -1 no limit).
 ///
-/// Unset, it is llama-server's 8192 MiB capped at a quarter of the memory available at load.
+/// Unset, it is llama-server's 8192 MiB capped at a quarter of the room in memory at load, a container's cap included.
 fn cache_ram_limit() -> Option<usize> {
     const MIB: usize = 1 << 20;
     match std::env::var("BANKML_CACHE_RAM").ok().and_then(|v| v.trim().parse::<i64>().ok()) {
@@ -38,7 +38,7 @@ fn cache_ram_limit() -> Option<usize> {
         Some(n) if n < 0 => Some(0),
         Some(n) => Some(n as usize * MIB),
         None => {
-            let quarter = crate::sys::memory().map(|m| (m.available / 4) as usize).unwrap_or(usize::MAX);
+            let quarter = crate::sys::room().map(|r| (r / 4) as usize).unwrap_or(usize::MAX);
             // 8192 MiB does not fit a 32-bit usize (WebAssembly): there the cap is the address space
             Some(usize::try_from(8192u64 << 20).unwrap_or(usize::MAX).min(quarter).max(MIB))
         }
