@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.4.8 — 2026-12-16 — what the graphics card and the kernel really did, on every answer
 
-### 0.4.8 (2026-12-16): what the graphics card really did
+- **The release gate passed, every stage** ([record](testing/results/0.4.8.txt)). Its first start stopped after a minute because the disk had
+  less than the 1.5 GB the model-import test asks for; with space freed, the whole gate was run again from the beginning.
 - **Each answer says who computed it.** A record of `GET /bankml/metrics` gains `gpu_share` (the part of the generation's weight products
   a card computed), `gpu_ms` (an upper bound on its time) and `kernel` (`lookup` or `rows`) ([how](docs/modules/metrics.md)).
 - **`BANKML_GPU_FORCE=on`** makes the card take its share of every product, so it can be measured; `testing/power_study.py` uses it as
