@@ -5,7 +5,11 @@ release's [gate record](../testing/results/).
 
 ## The recent ones in short
 
-**Latest release: [v0.4.8](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.8)** (2026-12-16, [record](../testing/results/0.4.8.txt)):
+**Latest release: [v0.4.9](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9)** (2026-12-16, [record](../testing/results/0.4.9.txt)):
+**a container's or a systemd unit's memory cap counts.** In 1,000 MB, 0.4.8 was killed before Bonsai-8B answered; 0.4.9 answers, slowly
+([check](../testing/partial/0.4.9-memory-cap.txt)). Where there is room, answers are as fast as before ([CHANGELOG](../CHANGELOG.md)).
+
+**Before it: [v0.4.8](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.8)** (2026-12-16, [record](../testing/results/0.4.8.txt)):
 **each answer says what the graphics card and the kernel really did**, and `BANKML_GPU_FORCE=on` makes the card work so it can be
 measured. Answers are as fast as 0.4.7's. On the test laptop the card slowed Bonsai-1.7B down when made to help
 ([check](../testing/partial/0.4.8-gpu-check.txt)). The README fits on one page ([CHANGELOG](../CHANGELOG.md)).
@@ -50,7 +54,7 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 
 ## State by version
 
-**[v0.4.8](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.8) is the latest release** (gate passed, every stage), on
+**[v0.4.9](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9) is the latest release** (gate passed, every stage), on
 [v0.4.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.0), the milestone: native serving complete. What comes next is in [TODO.md](TODO.md).
 
 | release | state | what it brings |
@@ -59,7 +63,7 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 | **0.3.8** | **released** 2026-10-06 | llama-server's behaviour at the context limit; slots saved and restored; a host prompt cache, so conversations taking turns keep their context; logprobs, streamed or not; the plain-language [why-bankml.md](why-bankml.md) |
 | **0.4.0** | **released** 2026-10-07 — the milestone | native serving complete: everything Savante and mindX ask of llama-server, with bankML's own engine chosen by default for 1-bit and ternary models ([TODO.md](TODO.md)); with it: a q8_0 conversation memory with llama.cpp's Hadamard rotation (53 % of the f16 cache, 6 / 6 answers identical); the grammar mask 13× faster at the median; a code audit and full docs pass; [thesis.md](thesis.md). Left: 1-bit decode measured against llama-server, pinned and idle |
 | **0.4.2** | **released** 2026-10-08 | with 0.4.1 (never tagged): logprobs on Ollama's API and `logprobs_sha256` on receipts; `max_tokens: 0` as llama-server; a request whose client has gone stops; GPU objects released on drop; ternary on the GPU bit-exact; CI on aarch64; the console and Savante in one theme with a dark-mode switch; Savante's calculator; `install.sh restart` |
-| **0.4.9** | oracles passed, not released | a container's or a systemd unit's memory cap counts when the second copy of the 1-bit weights, the prompt cache and an integrated card's share are decided |
+| **0.4.9** | **released** 2026-12-16 | a container's or a systemd unit's memory cap counts when the second copy of the 1-bit weights, the prompt cache and an integrated card's share are decided |
 | **0.4.8** | **released** 2026-12-16 | each answer says what the graphics card computed and which kernel ran; a mode that makes the card work, to measure it; the README on one page |
 | **0.4.7** | **released** 2026-12-15 | the 1-bit kernel by table lookup: answers 2.2–2.5× faster than 0.4.6, prompts 1.7×, ggml's bits; a second copy of the 1-bit weights in memory |
 | **0.4.6** | released with 0.4.7 | joules per prompt token and per answer token, energy on every receipt, [`testing/power_study.py`](../testing/power_study.py); the q8_0 quantizer on AVX2 |
@@ -71,11 +75,12 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 
 Every release passed the full gate (build, tests, clippy, every suite, every oracle, the A/Bs and the decode budgets)
 before it was tagged; its record is `testing/results/<version>.txt`, and the details are in
-**[CHANGELOG.md](../CHANGELOG.md)**. The latest release is 0.4.8, after 0.4.0, the milestone. What comes next is
+**[CHANGELOG.md](../CHANGELOG.md)**. The latest release is 0.4.9, after 0.4.0, the milestone. What comes next is
 in the changelog's *Unreleased* sections until its gate passes and it is tagged.
 
 | version | what it brought |
 |---|---|
+| [0.4.9](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9) | **A container's memory cap counts** — the second copy of the 1-bit weights, the prompt cache's default size and an integrated card's share are decided by the room under the control group's cap (cgroup v2 and v1), not by the whole machine's free memory; checked under systemd caps beside 0.4.8 |
 | [0.4.8](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.8) | **What the graphics card and the kernel really did** — `gpu_share`, `gpu_ms` and `kernel` on each answer's record; `BANKML_GPU_FORCE=on` and a third mode in the power study; the receipt says what the card is offered, not what it did; 17 / 17 llama.cpp b11192 oracles, two again with the card made to compute; the README on one page and a map of the docs |
 | [0.4.7](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.7) | **The 1-bit kernel by table lookup** (with 0.4.5 and 0.4.6, never tagged) — answers 2.2–2.5× faster than 0.4.6 and prompts 1.7×, measured on one laptop; 17 / 17 llama.cpp b11192 oracles with it on; energy split into prompt and answer and carried by the receipt; the q8_0 quantizer on AVX2 (13×); prompts read with integer sums; `.history` and `.memory` published to PostgreSQL incrementally, every vector naming its weights |
 | [0.4.4](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.4) | **`.memory` versions, with gitmind** — every add, remove and restore of `.memory` a commit in a private repository of its own (`<state>/memgit/`), never in an agent's own repository (the THOT rung's locator); restore any version from the `.memory` tab, forward only; gitmind 0.1.0 vendored in [`sAGI/gitmind/`](../sAGI/gitmind/), its ledger recording each change, with no backup sources; `BANKML_MEMORY_GIT=0` turns it off |

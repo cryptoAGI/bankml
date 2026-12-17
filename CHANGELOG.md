@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.9 — 2026-12-16 — a container's memory cap counts
 
-### 0.4.9: a container's memory cap counts
+- **The release gate passed, every stage** ([record](testing/results/0.4.9.txt)).
 - **bankML reads the memory cap it runs under.** In a container or a systemd unit with a limit, it took the whole machine's free
   memory for its own. Now the cap of its control group, and of every group above it, counts ([how](docs/modules/sys.md)).
 - **What it decides:** whether the 1-bit weights are held a second time for the lookup kernel, the default size of the prompt cache,
@@ -12,7 +12,7 @@
 - **What it costs:** the rule keeps a margin, so under a tight cap 0.4.9 can choose the slower kernel where the second copy would just
   have fitted (Bonsai-1.7B in 450 MB: 9 tokens/s against 19). `BANKML_PACK=on` takes it anyway.
 - **Checked:** 115 unit and 8 command-line tests; the 17 chosen llama.cpp b11192 oracles with the lookup kernel on, and two of them again
-  with the graphics card made to compute ([record](testing/partial/0.4.9-oracles.txt)). The release gate has not run. Where there is room,
+  with the graphics card made to compute ([record](testing/partial/0.4.9-oracles.txt)). Where there is room,
   answers are as fast as 0.4.8's.
 
 ## 0.4.8 — 2026-12-16 — what the graphics card and the kernel really did, on every answer
