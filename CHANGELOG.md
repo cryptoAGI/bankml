@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### For 0.4.91: a Power card
+- **What an answer cost, in its parts.** bankml serve's page and the console's Admin and Engine tabs show one Power card: watts now, the
+  last answer's joules for reading and writing apart with their average watts, the energy per token against your usual, a bar for each of
+  the last 32 answers, and the sum ([what it shows](docs/modules/metrics.md#the-power-card)). The line under each answer carries its joules.
+- **A missing reading says why**, and how to allow it: `/bankml/usage` adds `package_sensor`, `power_source` and `battery_percent`.
+- **Checked so far:** the card's arithmetic and words (`testing/test_power_card.mjs`). The engine part is not compiled yet, and the oracles and
+  the release gate have not run.
+
 ### After 0.4.9: the mindX server and the Hugging Face Space (2026-12-16)
 - **mindX's server runs 0.4.9**, with the same answer and at the same speed as 0.4.7; its 3,970 MB limit counts now and leaves room for the
   lookup kernel ([record](testing/partial/0.4.9-mindx-server.txt)).

@@ -467,7 +467,8 @@ bankML's own interface, deliberately unlike Savante's — a quiet page, light or
   measurement, and "not measured" where it was not.
 - **Admin**: three sliders — CPU threads, the RAM budget (weights plus KV cache, which sets the context) and the GPU
   limit (0 = off) — applied as one verified restart of the engine, rolled back if it fails; and D3 charts of what bankML
-  measures: tokens per second, TTFT, CPU, memory, GPU busy against its limit, power.
+  measures: tokens per second, TTFT, CPU, memory, GPU busy against its limit, power. Since 0.4.91 a Power card
+  ([what it shows](modules/metrics.md#the-power-card)) gives each answer's energy, reading and writing apart.
 - **Receipts**: every answer's receipt, newest first — each re-checked in the browser and opening to the answer and
   the receipt's JSON; refusals included. Below, the commitments an iNFT publication of the session carries (ERC-721
   shape): the engine, the model and its sha256, the persona and its doctrine root, the token totals, and an RFC 6962

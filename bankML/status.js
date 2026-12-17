@@ -29,6 +29,78 @@
     return box;
   }
 
+  // ── power: what the engine measured, worked out but never estimated ──────────────────────────────────────────
+  const ok = (v) => typeof v === "number" && Number.isFinite(v);
+  const median = (a) => { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+  const over = (j, ms) => (ok(j) && ok(ms) && ms > 0 ? j / (ms / 1e3) : null);
+  const joules = (j) => (!ok(j) ? "not measured" : j >= 3600 ? (j / 3600).toFixed(2) + " Wh" : j.toFixed(j < 10 ? 2 : j < 100 ? 1 : 0) + " J");
+  const SENSOR = {
+    locked: "the processor's energy counter is there, but only root may read it: run ./install.sh power once",
+    none: "this machine has no processor energy counter that Linux can read (a virtual machine usually has none)",
+  };
+
+  /** From `usage` and `metrics`: the last answer's energy and watts in its two parts, and how it compares. */
+  function powerOf(u, m) {
+    const all = (m.records || []).filter((r) => ok(r.energy_j)), r = all[all.length - 1] || null;
+    const sum = (k) => { const v = all.map((x) => x[k]).filter(ok); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+    // like with like: earlier answers of the same model, by the writing alone (a long prompt would hide it)
+    const before = r ? all.slice(0, -1).filter((x) => x.model === r.model && ok(x.joules_per_eval_token)).map((x) => x.joules_per_eval_token) : [];
+    const usual = before.length >= 3 ? median(before) : null;
+    return {
+      last: r, answers: all, count: all.length, total: sum("energy_j"), reading: sum("prompt_j"), writing: sum("eval_j"), usual,
+      readWatts: r && over(r.prompt_j, r.prompt_ms), writeWatts: r && over(r.eval_j, r.eval_ms),
+      change: r && ok(usual) && usual > 0 && ok(r.joules_per_eval_token) ? r.joules_per_eval_token / usual - 1 : null,
+    };
+  }
+  function supply(u) {
+    const charge = ok(u.battery_percent) ? ", battery at " + u.battery_percent + " %" : "";
+    return u.power_source === "mains" ? "plugged in" + charge : u.power_source === "battery" ? "on battery" + charge : "not reported";
+  }
+  function powerRows(u, m) {
+    const p = powerOf(u, m), r = p.last || {};
+    const whole = ok(u.battery_watts) ? num(u.battery_watts, 1, " W") : u.power_source === "mains" ? "measured only on battery" : "not measured";
+    const rows = [["processor chip now", num(u.package_watts, 1, " W")]];
+    if (ok(u.core_watts)) rows.push(["of it, the CPU cores", num(u.core_watts, 1, " W")]);
+    rows.push(["whole computer now", whole], ["power supply", supply(u)], ["last answer", joules(r.energy_j)]);
+    const part = (j, w, t) => (ok(j) ? joules(j) + (ok(w) ? " at " + w.toFixed(1) + " W" : "") + (ok(t) ? " · " + t.toFixed(2) + " J per token" : "") : "not measured");
+    rows.push(["reading the prompt", part(r.prompt_j, p.readWatts, r.joules_per_prompt_token)], ["writing the answer", part(r.eval_j, p.writeWatts, r.joules_per_eval_token)]);
+    rows.push(["against the usual", p.change === null ? "needs 3 earlier answers of this model" :
+      (Math.abs(p.change) < 0.005 ? "the same" : Math.abs(100 * p.change).toFixed(0) + " % " + (p.change > 0 ? "more" : "less")) + " per token written (median " + p.usual.toFixed(2) + " J)"]);
+    rows.push(["tokens written per Wh", ok(r.joules_per_eval_token) && r.joules_per_eval_token > 0 ? Math.round(3600 / r.joules_per_eval_token).toLocaleString("en-US") : "not measured"]);
+    rows.push(["all " + p.count + " answers measured", p.count ? joules(p.total) : "none yet"]);
+    return rows;
+  }
+  /** One bar for each of the last answers: the energy of reading below, of writing above. */
+  function energyBars(m) {
+    const rs = powerOf({}, m).answers.filter((r) => ok(r.prompt_j) && ok(r.eval_j)).slice(-32);
+    if (!rs.length) return null;
+    const box = el("div", "bs-energy"), bars = el("div", "bs-bars"), top = Math.max(1e-9, ...rs.map((r) => r.prompt_j + r.eval_j));
+    bars.setAttribute("role", "img");
+    bars.setAttribute("aria-label", "energy of the last " + rs.length + " answers, at most " + joules(top) + "; the last one " + joules(rs[rs.length - 1].energy_j));
+    for (const r of rs) {
+      const b = el("span", "bs-bar");
+      b.title = new Date(r.at * 1000).toTimeString().slice(0, 8) + " · " + joules(r.prompt_j) + " reading " + r.prompt_tokens + " tokens (" + r.cached_tokens + " cached) · " + joules(r.eval_j) + " writing " + r.completion_tokens;
+      for (const [cls, j] of [["bs-write", r.eval_j], ["bs-read", r.prompt_j]]) { const f = el("span", cls); f.style.height = ((100 * j) / top).toFixed(2) + "%"; b.append(f); }
+      bars.append(b);
+    }
+    const key = el("div", "bs-key");
+    key.append(el("span", "bs-k-read", "reading"), el("span", "bs-k-write", "writing"), el("span", null, "last " + rs.length + " answers · tallest " + joules(top)));
+    box.append(bars, key);
+    return box;
+  }
+  /** The power card, for this page and the console's Admin tab. */
+  function power(u, m) {
+    const more = el("div");
+    const bars = energyBars(m);
+    if (bars) more.append(bars);
+    const why = !ok(u.package_watts) && SENSOR[u.package_sensor];
+    more.append(el("p", "bs-note", why ? "Not measured: " + why + "." :
+      "The chip's counter includes everything running on this processor and its built-in GPU, not bankML alone; the screen, memory and disk are outside it."));
+    const c = card("Power", powerRows(u, m), more);
+    c.classList.add("bs-power");
+    return c;
+  }
+
   function render(root, s) {
     root.textContent = "";
     const u = s.usage || {}, m = s.metrics || {}, v = s.verified || {};
@@ -52,8 +124,9 @@
     grid.append(card("CPU", [
       ["processor", cpu.model || "not measured"], ["logical CPUs", String(cpu.logical || "—")],
       ["clock now", mhz.length ? mhz.map((x) => Math.round(x)).join(" · ") + " MHz" : "not measured"],
-      ["bankML uses", num(u.cpu_percent, 0, " % of one core")], ["package power", num(u.package_watts, 1, " W")],
+      ["bankML uses", num(u.cpu_percent, 0, " % of one core")],
     ]));
+    grid.append(power(u, m));
     grid.append(card("Memory", [
       ["total", gb(u.mem_total_bytes)], ["available", gb(u.mem_available_bytes)], ["bankML holds (RSS)", gb(u.rss_bytes)],
       ["swap used", u.swap_total_bytes ? gb(u.swap_total_bytes - u.swap_free_bytes) + " of " + gb(u.swap_total_bytes) : "no swap"],
@@ -78,7 +151,7 @@
     grid.append(card("Answers measured", [
       ["answers", String(recs.length)], ["tokens read", num(m.prompt_tokens, 0)], ["tokens written", num(m.completion_tokens, 0)],
       ["last: time to first token", num(last.ttft_ms, 0, " ms")], ["last: prompt", num(last.prompt_tps, 2, " tok/s")],
-      ["last: generation", num(last.eval_tps, 2, " tok/s")], ["energy per token", num(m.joules_per_token, 3, " J")],
+      ["last: generation", num(last.eval_tps, 2, " tok/s")],
     ]));
     root.append(grid);
     const lh = el("h3", "bs-loghead", "Engine log — newest last");
@@ -88,5 +161,5 @@
     root.append(el("p", "bs-foot", "GET /bankml/status · every reading measured now, \"not measured\" when it was not · " + new Date((s.at || 0) * 1000).toLocaleTimeString()));
   }
 
-  global.BankmlStatus = { render };
+  global.BankmlStatus = { render, power, powerOf, powerRows, joules };
 })(typeof window !== "undefined" ? window : this);

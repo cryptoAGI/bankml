@@ -21,6 +21,7 @@ jobs:
       - run: python3 testing/guard_agree.py target/release/bankml
       - run: python3 -B testing/test_ui.py
       - run: python3 -B testing/test_console.py
+      - run: node testing/test_power_card.mjs
       - run: node testing/test_substrate.mjs
       - run: python3 -B testing/test_selfsearch.py
       - run: python3 -B testing/test_connectors.py

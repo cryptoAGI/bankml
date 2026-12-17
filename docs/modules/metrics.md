@@ -45,11 +45,26 @@ pub fn push(r: Record); pub fn records() -> Vec<Record>; pub fn json() -> String
 curl -s 127.0.0.1:18093/bankml/metrics | python3 -m json.tool | head
 ```
 
+### The power card
+
+Since 0.4.91 bankml serve's own page, and the console's Engine and Admin tabs, draw these fields as one Power card
+([`bankML/status.js`](../../bankML/status.js), `powerOf` and `powerRows`):
+
+- the processor chip's watts now; the whole computer's watts when it runs on its battery; what feeds it;
+- the last answer's joules, and for reading and writing apart: joules, average watts (`prompt_j` / `prompt_ms`, `eval_j` / `eval_ms`) and
+  joules per token;
+- writing energy per token against the median of the earlier answers of the same model, once there are three; tokens written per Wh;
+- a bar for each of the last 32 answers, reading below and writing above, and the sum over every answer kept.
+
+When the chip's counter cannot be read the card says why, and how to allow it. In the console's Ask tab the line under an answer
+carries its joules.
+
 ## How it is verified
 
 Unit tests: `rates_and_energy_are_measured_or_null` (the rates, J/token, and `null` when not measured) and
 `the_ring_keeps_the_last_ones`. Live (0.3.7, Bonsai-1.7B): a non-streamed answer's receipt carries `ttft_ms` (it was
-`null` before), and the record matches the answer's `timings`.
+`null` before), and the record matches the answer's `timings`. The card's arithmetic and words:
+[`testing/test_power_card.mjs`](../../testing/test_power_card.mjs).
 
 ## Advantages and efficiency
 

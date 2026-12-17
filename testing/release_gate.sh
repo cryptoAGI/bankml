@@ -22,6 +22,7 @@ out=testing/results/$v.txt
   python3 testing/test_gguf_guard.py | tail -1
   python3 -B testing/test_ui.py | tail -1 | sed 's/^/ui data layer: /'
   python3 -B testing/test_console.py | tail -1 | sed 's/^/console: /'
+  node testing/test_power_card.mjs | tail -1 | sed 's/^/power card: /'
   node testing/test_substrate.mjs | tail -1 | sed 's/^/bankML.substrate: /'
   python3 -B testing/test_selfsearch.py | tail -1 | sed 's/^/self-search: /'
   python3 -B testing/test_calc.py | tail -1 | sed 's/^/calculator: /'

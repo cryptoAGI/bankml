@@ -101,6 +101,9 @@ second however many clients poll, so a poll never holds a connection for the sam
 - Since 0.4.6 `Energy::now` / `until` read the package and its cores' domain together, and `usage_json` adds `core_watts` and
   `battery_watts`. `core_watts` is `null` on AMD, where Linux reads the first core's counter alone. The battery reads only while the machine runs on it. An integrated GPU has no counter of its own: package
   less cores holds it together with the memory controller.
+- Since 0.4.91 `usage_json` also says why a power reading is missing: `package_sensor` is `ok`, `locked` (only root may read the
+  counter: run `./install.sh power`) or `none`; `power_source` is `mains`, `battery` or `null`, and `battery_percent` the charge. A mouse's
+  or headset's battery is left out.
 - The energy is the CPU package's (RAPL domain 0), not the process's; it reads only after `./install.sh power`
   (opt-in, the only step that uses sudo), because the kernel keeps the counter root-only since PLATYPUS
   (CVE-2020-8694). GPU readings come only from drivers that expose amdgpu's sysfs files.

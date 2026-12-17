@@ -79,7 +79,8 @@ $("form").addEventListener("submit", async (ev) => {
             rc.append(el("span", ok ? "ok" : "bad", ok ? "✓ receipt" : "≠ answer and receipt differ"),
               el("span", null, `model ${short(d.receipt.model_sha256)}`), el("span", null, `answer ${short(d.receipt.response_sha256)}`),
               el("span", null, `${d.receipt.prompt_tokens} + ${d.receipt.completion_tokens} tokens`),
-              el("span", null, `first token ${fmt(m.ttft_ms, 0, " ms")}`), el("span", null, `${fmt(m.eval_tps, 1, " tok/s")}`));
+              el("span", null, `first token ${fmt(m.ttft_ms, 0, " ms")}`), el("span", null, `${fmt(m.eval_tps, 1, " tok/s")}`),
+              el("span", null, d.receipt.energy_j == null ? "energy not measured" : `${BankmlStatus.joules(d.receipt.energy_j)}${m.joules_per_eval_token == null ? "" : ` · ${fmt(m.joules_per_eval_token, 2, " J")} per token written`}`));
           }
           history.push({ role: "user", content: q }, { role: "assistant", content: text });
           history = history.slice(-40);  // the console trims it four exchanges at a time (console.py `window`), keeping the cache
@@ -245,7 +246,7 @@ async function poll() {
   fact(now, "memory held", fmt(u.rss_bytes / GB, 2, " GB"));
   fact(now, "memory available", fmt(u.mem_available_bytes / GB, 2, " GB"));
   fact(now, "GPU", lim ? `${(100 * lim.limit).toFixed(0)} % limit · ${(lim.allocated_bytes / MB).toFixed(0)} MB` : "no card in use");
-  fact(now, "power · per token", `${fmt(u.package_watts, 1, " W")} · ${fmt(m.joules_per_token, 3, " J")}`);
+  $("power").replaceChildren(BankmlStatus.power(u, m));
   if (!$("admin").classList.contains("active")) return;
   const t = Date.now() / 1000, push = (k, val) => { series[k].push(val); if (series[k].length > KEEP) series[k].shift(); };
   push("t", t); push("cpu", u.cpu_percent ?? null); push("rss", u.rss_bytes != null ? u.rss_bytes / GB : null);
