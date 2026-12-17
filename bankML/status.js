@@ -39,15 +39,17 @@
     none: "this machine has no processor energy counter that Linux can read (a virtual machine usually has none)",
   };
 
+  // one token asked for is the console preparing the engine (its warmer), not an answer somebody read
+  const isAnswer = (r) => !(r.completion_tokens <= 1 && r.finish === "length");
   /** From `usage` and `metrics`: the last answer's energy and watts in its two parts, and how it compares. */
   function powerOf(u, m) {
-    const all = (m.records || []).filter((r) => ok(r.energy_j)), r = all[all.length - 1] || null;
-    const sum = (k) => { const v = all.map((x) => x[k]).filter(ok); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
+    const every = (m.records || []).filter((r) => ok(r.energy_j)), all = every.filter(isAnswer), r = all[all.length - 1] || null;
+    const sum = (k) => { const v = every.map((x) => x[k]).filter(ok); return v.length ? v.reduce((a, b) => a + b, 0) : null; };
     // like with like: earlier answers of the same model, by the writing alone (a long prompt would hide it)
     const before = r ? all.slice(0, -1).filter((x) => x.model === r.model && ok(x.joules_per_eval_token)).map((x) => x.joules_per_eval_token) : [];
     const usual = before.length >= 3 ? median(before) : null;
     return {
-      last: r, answers: all, count: all.length, total: sum("energy_j"), reading: sum("prompt_j"), writing: sum("eval_j"), usual,
+      last: r, answers: all, count: all.length, other: every.length - all.length, total: sum("energy_j"), reading: sum("prompt_j"), writing: sum("eval_j"), usual,
       readWatts: r && over(r.prompt_j, r.prompt_ms), writeWatts: r && over(r.eval_j, r.eval_ms),
       change: r && ok(usual) && usual > 0 && ok(r.joules_per_eval_token) ? r.joules_per_eval_token / usual - 1 : null,
     };
@@ -67,7 +69,7 @@
     rows.push(["against the usual", p.change === null ? "needs 3 earlier answers of this model" :
       (Math.abs(p.change) < 0.005 ? "the same" : Math.abs(100 * p.change).toFixed(0) + " % " + (p.change > 0 ? "more" : "less")) + " per token written (median " + p.usual.toFixed(2) + " J)"]);
     rows.push(["tokens written per Wh", ok(r.joules_per_eval_token) && r.joules_per_eval_token > 0 ? Math.round(3600 / r.joules_per_eval_token).toLocaleString("en-US") : "not measured"]);
-    rows.push(["all " + p.count + " answers measured", p.count ? joules(p.total) : "none yet"]);
+    rows.push(["all " + p.count + " answers measured" + (p.other ? ", and " + p.other + " warm-up" + (p.other > 1 ? "s" : "") : ""), ok(p.total) ? joules(p.total) : "none yet"]);
     return rows;
   }
   /** One bar for each of the last answers: the energy of reading below, of writing above. */
@@ -147,7 +149,7 @@
     gpuRows.push(["bankML holds", gb(lim.allocated_bytes)]);
     grid.append(card("GPU", gpuRows));
     const recs = m.records || [];
-    const last = recs[recs.length - 1] || {};
+    const last = recs.filter(isAnswer).slice(-1)[0] || {};
     grid.append(card("Answers measured", [
       ["answers", String(recs.length)], ["tokens read", num(m.prompt_tokens, 0)], ["tokens written", num(m.completion_tokens, 0)],
       ["last: time to first token", num(last.ttft_ms, 0, " ms")], ["last: prompt", num(last.prompt_tps, 2, " tok/s")],
@@ -161,5 +163,5 @@
     root.append(el("p", "bs-foot", "GET /bankml/status · every reading measured now, \"not measured\" when it was not · " + new Date((s.at || 0) * 1000).toLocaleTimeString()));
   }
 
-  global.BankmlStatus = { render, power, powerOf, powerRows, joules };
+  global.BankmlStatus = { render, isAnswer, power, powerOf, powerRows, joules };
 })(typeof window !== "undefined" ? window : this);

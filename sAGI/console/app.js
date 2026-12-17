@@ -239,7 +239,7 @@ async function poll() {
   }
   $("job").textContent = s.job.busy ? s.job.what : (s.job.error ? "failed: " + s.job.error : (s.job.done ? "done — the engine restarted, verified" : ""));
   const now = $("now"); now.textContent = "";
-  const last = (m.records || []).slice(-1)[0] || {};
+  const last = (m.records || []).filter(BankmlStatus.isAnswer).slice(-1)[0] || {};
   fact(now, "tokens in · out", `${m.prompt_tokens ?? 0} · ${m.completion_tokens ?? 0}`);
   fact(now, "first token, last answer", fmt(last.ttft_ms, 0, " ms"));
   fact(now, "prompt · generation", `${fmt(last.prompt_tps, 1)} · ${fmt(last.eval_tps, 1)} tok/s`);
@@ -253,7 +253,7 @@ async function poll() {
   push("t", t); push("cpu", u.cpu_percent ?? null); push("rss", u.rss_bytes != null ? u.rss_bytes / GB : null);
   push("avail", u.mem_available_bytes != null ? u.mem_available_bytes / GB : null); push("gbusy", g.busy_percent ?? null); push("watts", u.package_watts ?? null);
   const pts = (k) => series.t.map((x, i) => ({ x, y: series[k][i] }));
-  const recs = (m.records || []).slice(-60);
+  const recs = (m.records || []).filter(BankmlStatus.isAnswer).slice(-60);
   chart("c-tps", [{ cls: "l1", data: recs.map((r) => ({ x: r.at, y: r.eval_tps })) }, { cls: "l2", data: recs.map((r) => ({ x: r.at, y: r.prompt_tps })) }], { empty: "no answers yet" });
   chart("c-ttft", [{ cls: "l1", data: recs.map((r) => ({ x: r.at, y: r.ttft_ms })) }], { empty: "no answers yet" });
   chart("c-cpu", [{ cls: "l1", data: pts("cpu") }]);

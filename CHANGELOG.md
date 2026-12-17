@@ -7,8 +7,20 @@
   last answer's joules for reading and writing apart with their average watts, the energy per token against your usual, a bar for each of
   the last 32 answers, and the sum ([what it shows](docs/modules/metrics.md#the-power-card)). The line under each answer carries its joules.
 - **A missing reading says why**, and how to allow it: `/bankml/usage` adds `package_sensor`, `power_source` and `battery_percent`.
+- **Fixed:** after an answer the console warms the engine with a one-token request, and its Now panel showed that as the last answer.
 - **Buttons go down when pressed**, in the bankML console, Savante and its view page; with reduced motion set they only darken.
-- **Checked so far:** clippy, 116 unit and 8 command-line tests, the card's arithmetic and words (`testing/test_power_card.mjs`).
+- **Checked:** clippy, 116 unit and 8 command-line tests, the card's arithmetic and words (`testing/test_power_card.mjs`); the 17 chosen
+  llama.cpp b11192 oracles with the lookup kernel on, and two again with the graphics chip made to compute ([record](testing/partial/0.4.91-oracles.txt));
+  the graphics chip bit-exact against the processor on every row it was given ([record](testing/partial/0.4.91-gpu.txt)); the card and the
+  buttons in a browser, with the graphics chip doing 13.6 % of the writing ([record](testing/partial/0.4.91-ui.txt)).
+- **Not fixed:** in some layouts of the console's input field another button lies over Send (also in 0.4.9); Enter sends.
+
+### After 0.4.9: the power study (2026-12-16)
+- **What an answer costs** with Bonsai-8B on the test laptop, one thread, plugged in: 1.66 J per token written at 4.11 tokens/s (0.4.6: 4.54 J at 1.32, on a
+  warmer and busier laptop).
+- **Making the graphics chip help is not worth it there:** 1 % faster writing for 17 % more energy per token. Left to choose, bankML gives it
+  0.1 % of the work ([figures](docs/PERFORMANCE.md#energy-and-the-graphics-chip-049), [record](testing/partial/0.4.9-power-study.txt)).
+- The study was run twice: other work on the laptop had disturbed two of the first nine runs. Both are in the record.
 
 ### After 0.4.9: the mindX server and the Hugging Face Space (2026-12-16)
 - **mindX's server runs 0.4.9**, with the same answer and at the same speed as 0.4.7; its 3,970 MB limit counts now and leaves room for the

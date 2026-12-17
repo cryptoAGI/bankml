@@ -56,6 +56,8 @@ Since 0.4.91 bankml serve's own page, and the console's Engine and Admin tabs, d
 - writing energy per token against the median of the earlier answers of the same model, once there are three; tokens written per Wh;
 - a bar for each of the last 32 answers, reading below and writing above, and the sum over every answer kept.
 
+A one-token request that stops at its limit is the console warming the engine: it counts in the sum, never as the last answer.
+
 When the chip's counter cannot be read the card says why, and how to allow it. In the console's Ask tab the line under an answer
 carries its joules.
 

@@ -1,0 +1,25 @@
+# bankml 0.4.91: the Power card and pressed buttons, in a browser — 2026-12-17T04:46:16Z
+# headless Brave at 1366x850 (dark) and 390x844 (light); bankml serve --native, Bonsai-1.7B, BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1, the RAPL counter readable; the console on its own port with a throwaway state directory
+## five answers of up to 40 tokens and the console's one-token warm-up, from GET /bankml/metrics
+tokens read (cached) · written · finish · writing tok/s · J reading · J writing · J per token written · part done by the GPU · kernel
+720 (0) · 1 · length · 15.33 · 250.628 · 0.403 · 0.4032 · 13.6 % · lookup warm-up
+16 (1) · 40 · stop · 13.77 · 4.461 · 22.043 · 0.5511 · 13.6 % · lookup
+20 (3) · 31 · stop · 14.93 · 4.279 · 17.054 · 0.5501 · 13.6 % · lookup
+21 (3) · 30 · stop · 14.91 · 4.541 · 16.388 · 0.5463 · 13.6 % · lookup
+18 (3) · 25 · stop · 15.26 · 3.717 · 13.635 · 0.5454 · 13.6 % · lookup
+18 (3) · 37 · stop · 15.02 · 3.786 · 20.182 · 0.5455 · 13.6 % · lookup
+## the card on serve's own page, as read from the page
+processor chip now 1.3 W · whole computer now: measured only on battery · power supply: plugged in, battery at 100 %
+last answer 24.0 J · reading the prompt 3.79 J at 9.6 W · 0.25 J per token · writing the answer 20.2 J at 8.2 W · 0.55 J per token
+against the usual: the same per token written (median 0.55 J) · tokens written per Wh 6,599 · all 5 answers measured, and 1 warm-up: 361 J
+bars for the last 5 answers, tallest 26.5 J; no horizontal overflow at either size; no page errors
+## found and fixed on the way
+the warm-up (1 token, finish "length") had been taken for the last answer, by the card and by the console's older Now panel
+## the console
+Ask: the line under an answer read "715 J · 1.28 J per token written" (a first answer that read 1,643 tokens of persona cold)
+Admin: the card below Resources and Now, the same figures as serve's page
+## buttons, computed style before, while held down, after (translate / scale / filter)
+console tab button: none / none / none → 0px 2px / 0.97 / brightness(0.9) → none / none / none
+the input field's action and windows buttons: the same
+the input field's Send: not checked. In some of the field's layouts another of its buttons lies over Send (seen on main too, at 0.4.9);
+Enter sends. The field is a build from ultimate-bankml-ui, not changed here.

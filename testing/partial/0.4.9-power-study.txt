@@ -1,0 +1,52 @@
+# bankml 0.4.9 power study — 2026-12-16 (local), released binary sha256 87bb4220…, on mains: the processor chip with its built-in GPU, not the whole laptop
+# the second run, with nothing else running; the first is below it, because two of its nine runs were disturbed by other work on the laptop
+# Bonsai-8B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 1 thread(s), 3 rounds, 64 tokens greedy; load ['1.00', '1.02', '0.58']
+round 1      cpu: read 54 at 4.45 tok/s, wrote 64 at 4.11 tok/s; package 6.69 W (idle 0.92), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 37→74 °C
+round 1      gpu: read 54 at 4.53 tok/s, wrote 64 at 4.10 tok/s; package 6.71 W (idle 0.91), cores not measured W, battery not measured W; card 0.1 % of the work; kernel lookup; 41→74 °C
+round 1 gpu made: read 54 at 4.51 tok/s, wrote 64 at 4.17 tok/s; package 7.40 W (idle 0.87), cores not measured W, battery not measured W; card 17.6 % of the work; kernel lookup; 40→71 °C
+round 2      gpu: read 54 at 4.53 tok/s, wrote 64 at 4.09 tok/s; package 6.68 W (idle 0.87), cores not measured W, battery not measured W; card 0.1 % of the work; kernel lookup; 44→74 °C
+round 2 gpu made: read 54 at 4.51 tok/s, wrote 64 at 4.17 tok/s; package 7.42 W (idle 0.87), cores not measured W, battery not measured W; card 17.7 % of the work; kernel lookup; 43→70 °C
+round 2      cpu: read 54 at 4.43 tok/s, wrote 64 at 4.12 tok/s; package 6.69 W (idle 0.90), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 45→75 °C
+round 3 gpu made: read 54 at 4.51 tok/s, wrote 64 at 4.17 tok/s; package 7.39 W (idle 0.92), cores not measured W, battery not measured W; card 17.6 % of the work; kernel lookup; 40→71 °C
+round 3      cpu: read 54 at 4.41 tok/s, wrote 64 at 4.10 tok/s; package 6.66 W (idle 0.89), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 44→74 °C
+round 3      gpu: read 54 at 4.52 tok/s, wrote 64 at 4.09 tok/s; package 6.70 W (idle 0.89), cores not measured W, battery not measured W; card 0.1 % of the work; kernel lookup; 42→75 °C
+
+| median | cpu | gpu | gpu made |
+|---|---:|---:|---:|
+| prompt, tokens/s | 4.43 | 4.53 | 4.51 |
+| answer, tokens/s | 4.11 | 4.09 | 4.17 |
+| package, W | 6.69 | 6.70 | 7.40 |
+| CPU cores, W | not measured | not measured | not measured |
+| GPU, % of the generation's work | not measured | 0.1 | 17.6 |
+| J per prompt token | 1.46 | 1.44 | 1.44 |
+| J per answer token | 1.66 | 1.67 | 1.94 |
+| J per prompt token, above idle | 1.26 | 1.24 | 1.25 |
+| J per answer token, above idle | 1.44 | 1.45 | 1.73 |
+| whole computer, W (battery) | not measured | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured | not measured |
+
+## the first run, disturbed (round 2 gpu began at 3.17 W idle; round 3 cpu wrote 8 % slower)
+# Bonsai-8B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 1 thread(s), 3 rounds, 64 tokens greedy; load ['0.11', '0.08', '0.03']
+round 1      cpu: read 54 at 4.41 tok/s, wrote 64 at 4.08 tok/s; package 7.03 W (idle 1.48), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 30→65 °C
+round 1      gpu: read 54 at 4.52 tok/s, wrote 64 at 4.13 tok/s; package 6.99 W (idle 1.32), cores not measured W, battery not measured W; card 0.1 % of the work; kernel lookup; 38→68 °C
+round 1 gpu made: read 54 at 4.52 tok/s, wrote 64 at 4.18 tok/s; package 7.46 W (idle 0.90), cores not measured W, battery not measured W; card 17.8 % of the work; kernel lookup; 39→72 °C
+round 2      gpu: read 54 at 4.25 tok/s, wrote 64 at 4.08 tok/s; package 7.20 W (idle 3.17), cores not measured W, battery not measured W; card 1.3 % of the work; kernel lookup; 58→73 °C
+round 2 gpu made: read 54 at 4.53 tok/s, wrote 64 at 4.16 tok/s; package 7.47 W (idle 0.94), cores not measured W, battery not measured W; card 17.8 % of the work; kernel lookup; 38→68 °C
+round 2      cpu: read 54 at 4.42 tok/s, wrote 64 at 4.11 tok/s; package 6.72 W (idle 0.93), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 43→71 °C
+round 3 gpu made: read 54 at 4.53 tok/s, wrote 64 at 4.14 tok/s; package 7.45 W (idle 0.94), cores not measured W, battery not measured W; card 17.4 % of the work; kernel lookup; 42→68 °C
+round 3      cpu: read 54 at 3.92 tok/s, wrote 64 at 3.77 tok/s; package 6.85 W (idle 0.95), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 42→72 °C
+round 3      gpu: read 54 at 4.45 tok/s, wrote 64 at 4.11 tok/s; package 6.84 W (idle 1.24), cores not measured W, battery not measured W; card 0.1 % of the work; kernel lookup; 43→73 °C
+
+| median | cpu | gpu | gpu made |
+|---|---:|---:|---:|
+| prompt, tokens/s | 4.41 | 4.45 | 4.53 |
+| answer, tokens/s | 4.08 | 4.11 | 4.16 |
+| package, W | 6.85 | 6.99 | 7.46 |
+| CPU cores, W | not measured | not measured | not measured |
+| GPU, % of the generation's work | not measured | 0.1 | 17.8 |
+| J per prompt token | 1.54 | 1.55 | 1.45 |
+| J per answer token | 1.76 | 1.69 | 1.96 |
+| J per prompt token, above idle | 1.27 | 1.25 | 1.25 |
+| J per answer token, above idle | 1.45 | 1.37 | 1.74 |
+| whole computer, W (battery) | not measured | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured | not measured |

@@ -1,0 +1,100 @@
+# bankml 0.4.91: the 1-bit oracles with the lookup kernel (BANKML_PACK=on) — 2026-12-17T04:17:31Z
+# not the release gate: the oracles that run through bankML's Q1_0 path, against llama.cpp b11192; code 9a06308
+# 1.99.0 (b940084d7 2026-09-28) · AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx
+## oracle_ggml_b11192_real_bonsai_1_7b
+oracle: 197 tensors / 1719904256 weights dequantized bit-exact; 788 q8_0 rows byte-exact; 788 vec_dot and vec_dot_act bit-exact vs ggml AVX2; generic port == ggml generic in 788/788
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 9.08s
+## oracle_ggml_b11192_real_bonsai_8b_q1_0
+oracle: 254 tensors / 8188239872 weights dequantized bit-exact; 762 q8_0 rows byte-exact; 762 vec_dot and vec_dot_act bit-exact vs ggml AVX2; generic port == ggml generic in 762/762
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 37.23s
+## oracle_forward_model_bonsai_1_7b
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 13% of each 1-bit matrix's rows, kept where timing shows it faster
+forward oracle: Bonsai-1.7B-Q1_0: whole model 840 of 840 rows (28 layers' l_out, result_norm, logits × 28 tokens; greedy token 28 of 28) bit-exact against the shipped ggml b11192 — 1.5 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 1.92s
+## oracle_llama_server_bonsai_1_7b
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 13% of each 1-bit matrix's rows, kept where timing shows it faster
+greedy oracle: Bonsai-1.7B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (170 tokens, ends of turn included) — 12 s, 4 threads
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+sample oracle: Bonsai-1.7B-Q1_0: 40 of 40 seeded continuations identical to llama-server b11192's (1148 tokens; top-k, top-p, min-p, temperature, the mt19937 draw)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 60.86s
+## oracle_forward_embed_norm
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+forward oracle: inp_embd 300 of 300 rows and attn_norm-0 300 of 300 rows bit-exact against the shipped ggml b11192
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 0.42s
+## oracle_forward_qkv_rope
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+forward oracle: layer-0 Qcur/Kcur/Vcur 140 of 140 rows (28 tokens at positions 0–27 and 7–63214, YaRN attn_factor 1) bit-exact against the shipped ggml b11192
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 0.42s
+## oracle_forward_attention
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+forward oracle: layer-0 kqv_out/attn_out/ffn_inp/l_out 112 of 112 rows (28 tokens, causal, f16 K/V) bit-exact against the shipped ggml b11192
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 0.51s
+## oracle_forward_attention_tiled
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+forward oracle: tiled flash attention 150 of 150 rows bit-exact against the shipped ggml b11192 (the reference kernel would match 1)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 0.59s
+## oracle_forward_attention_split
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+forward oracle: split-KV flash attention 14 of 14 decode rows (257–1,000 cells, 3 and 4 threads) bit-exact against the shipped ggml b11192
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 0.50s
+## oracle_forward_model
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+forward oracle: Bonsai-8B-Q1_0: whole model 1064 of 1064 rows (36 layers' l_out, result_norm, logits × 28 tokens; greedy token 28 of 28) bit-exact against the shipped ggml b11192 — 5.5 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 5.97s
+## oracle_greedy_llama_server
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 13% of each 1-bit matrix's rows, kept where timing shows it faster
+greedy oracle: Bonsai-8B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (164 tokens, ends of turn included) — 47 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 47.94s
+## oracle_sample_llama_server
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 13% of each 1-bit matrix's rows, kept where timing shows it faster
+sample oracle: Bonsai-8B-Q1_0: 40 of 40 seeded continuations identical to llama-server b11192's (1175 tokens; top-k, top-p, min-p, temperature, the mt19937 draw)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 204.79s
+## cache_prompt_false_is_an_empty_slot
+cache_prompt: false after a warm-up = an empty slot (32 tokens, cache_n 0); true reuses 36 of 37
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 4.17s
+## oracle_native_serve
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+native serve oracle: Bonsai-8B-Q1_0: 9 of 9 conversation turns identical to llama-server b11192's /v1/chat/completions (text, token counts, prompt-cache reuse) — 82 s
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 82.65s
+## oracle_json_mode
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+json oracle (Bonsai-8B-Q1_0): 23 of 23 constrained answers token-identical to llama-server b11192 (860 tokens, 152 redrawn under the mask; grammar 0.83 ms per token) — 232 s
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 232.68s
+## oracle_greedy_llama_server_long
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+greedy oracle: long-Bonsai-8B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (117 tokens, ends of turn included) — 113 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 113.04s
+## oracle_greedy_llama_server_deep
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+greedy oracle: deep-Bonsai-8B-Q1_0: 3 of 3 chat prompts generate llama-server b11192's tokens exactly (600 tokens, ends of turn included) — 144 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 144.73s
+## oracle_llama_server_bonsai_1_7b (the GPU made to take its share)
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+greedy oracle: Bonsai-1.7B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (170 tokens, ends of turn included) — 17 s, 4 threads
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+sample oracle: Bonsai-1.7B-Q1_0: 40 of 40 seeded continuations identical to llama-server b11192's (1148 tokens; top-k, top-p, min-p, temperature, the mt19937 draw)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 96.91s
+## oracle_greedy_llama_server (the GPU made to take its share)
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 14% of each 1-bit matrix's rows, kept where timing shows it faster
+greedy oracle: Bonsai-8B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (164 tokens, ends of turn included) — 54 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 180 filtered out; finished in 54.57s
+# done 2026-12-17T04:35:52Z: 0 failed

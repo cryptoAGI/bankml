@@ -23,6 +23,8 @@ check("two earlier answers are too few to compare", row({}, { records: [rec(), r
 check("plugged in, the whole computer is not measured", row({ power_source: "mains", battery_percent: 100, battery_watts: null }, m, "whole computer now") === "measured only on battery", null);
 check("on battery it is", row({ power_source: "battery", battery_watts: 11.2 }, m, "whole computer now") === "11.2 W", null);
 check("an engine before 0.4.91 sends no supply", row({}, m, "power supply") === "not reported", null);
+const warm = { records: [rec(), rec({ completion_tokens: 1, finish: "length", energy_j: 5, joules_per_eval_token: 0.1 })] }, w = S.powerOf({}, warm);
+check("the console's one-token warm-up is in the sum, never the last answer", w.last.energy_j === 30 && w.count === 1 && w.other === 1 && w.total === 35, w);
 check("large sums are in Wh", S.joules(7200) === "2.00 Wh" && S.joules(0.5) === "0.50 J", S.joules(7200));
 console.log(bad ? bad + " failed" : "all ok");
 process.exit(bad ? 1 : 0);

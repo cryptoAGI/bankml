@@ -213,4 +213,4 @@ button.ghost { background: none; border: 1px solid var(--line); border-radius: 1
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 
 /* Admin: the power card, drawn by serve's renderer (engine.js, engine.css) */
-#power { margin: 0 0 20px; }
+#power { margin: 20px 0; }

@@ -440,6 +440,27 @@ in the same binary (`BANKML_PACK=off` and `on`), every answer identical ([record
 The first answer after a load also repacks the weights; the server's one-token start-up request took 4 s with it. The gate's
 `decode_budget_q1_0` (0.87–1.01× ggml's in [0.4.7's record](../testing/results/0.4.7.txt)) still times the earlier kernel.
 
+## Energy and the graphics chip (0.4.9)
+
+Bonsai-8B on a Ryzen 3 3200U laptop with its built-in Radeon Vega 3: one thread, 54 prompt tokens and 64 generated, medians of 3 rounds in
+rotating order, the same text in all nine runs. The laptop was plugged in, so the figures are the processor chip's (its GPU included), not the whole
+computer's. One laptop, one model.
+
+| | CPU only | GPU allowed | GPU made to help |
+|---|---:|---:|---:|
+| part of the writing done by the GPU | none | 0.1 % | 17.6 % |
+| reading, tokens/s | 4.43 | 4.53 | 4.51 |
+| writing, tokens/s | 4.11 | 4.09 | 4.17 |
+| chip power, W | 6.69 | 6.70 | 7.40 |
+| J per token read | 1.46 | 1.44 | 1.44 |
+| J per token written | 1.66 | 1.67 | 1.94 |
+| J per token written, above idle | 1.44 | 1.45 | 1.73 |
+
+The GPU made to help writes 1 % faster and costs 17 % more energy per token, so bankML is right to leave it almost idle here. The same study on
+[0.4.6](../testing/partial/0.4.6-power-study.txt) gave 4.54 J per token written at 1.32 tokens/s, also plugged in: the lookup kernel of 0.4.7 is the
+main change between them, but that study began warmer (51 °C) and at twice the idle power, so part of the gap is the laptop's state. [Record](../testing/partial/0.4.9-power-study.txt), [every reading](../testing/partial/0.4.9-power-study.json), made with
+[`testing/power_study.py`](../testing/power_study.py).
+
 ## The speed cards (0.2.2 gate)
 
 Drawn from the gate's record by [`tools/cards.py`](../tools/cards.py); they were on the front page until 0.4.8.
