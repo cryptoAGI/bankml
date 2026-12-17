@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### After 0.4.9: the mindX server and the Hugging Face Space (2026-12-16)
+- **mindX's server runs 0.4.9**, with the same answer and at the same speed as 0.4.7; its 3,970 MB limit counts now and leaves room for the
+  lookup kernel ([record](testing/partial/0.4.9-mindx-server.txt)).
+- **The Space is at 0.4.9.** Connected to your own bankML, the diagnostics say how much of the last answer the graphics card wrote and
+  which 1-bit kernel ran; in Brave, the page says that localhost access must be allowed first. bankML in the browser is 0.4.9:
+  9 of 9 answers identical to llama-server b11192's record ([record](testing/partial/0.4.9-space.txt)).
+
 ## 0.4.9 — 2026-12-16 — a container's memory cap counts
 
 - **The release gate passed, every stage** ([record](testing/results/0.4.9.txt)).

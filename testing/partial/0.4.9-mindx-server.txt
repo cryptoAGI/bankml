@@ -1,0 +1,17 @@
+# bankml 0.4.9 on mindX's production server, against 0.4.7 in the same place — 2026-12-17 00:16 UTC
+# AMD EPYC 7543P (Zen 3) virtual machine, 1 thread on the processor reserved for bankML, --ctx 4096, GPU none, Bonsai-8B-Q1_0
+# (sha256 284a335a…), service memory limit 3,970 MB. The server was in normal use; bankML was idle.
+# One fixed question, 54 prompt tokens and 64 written, temperature 0, cache_prompt false, 3 runs each, 0.4.7 first; a restart between.
+# Binary: the release gate's (engine code 97b107c), sha256 87bb4220d930407380808edb46009e117336695bb4caf87163ebe66ddcc9312d
+
+version  run  wall s  reading tok/s  writing tok/s  kernel          sha256 of the answer
+0.4.7    1    17.28   6.93           6.76           (not reported)  6fd01f48ca7e255b
+0.4.7    2    15.11   9.35           6.87           (not reported)  6fd01f48ca7e255b
+0.4.7    3    15.71   8.92           6.65           (not reported)  6fd01f48ca7e255b
+0.4.9    1    15.64   8.52           6.90           lookup          6fd01f48ca7e255b
+0.4.9    2    17.59   6.53           6.88           lookup          6fd01f48ca7e255b
+0.4.9    3    15.52   9.43           6.56           lookup          6fd01f48ca7e255b
+
+median   reading 8.92 and 8.52, writing 6.76 and 6.88 tok/s, wall 15.7 and 15.6 s: no difference beyond the runs' own spread
+The memory cap counts here since 0.4.9, and leaves room: the lookup kernel is kept. Resident 2.2 GB (1.12 GB of its own, 1.09 GB the
+mapped file), no swap; the cap was never reached. Energy is not readable on this machine.

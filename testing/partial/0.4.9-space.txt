@@ -1,0 +1,13 @@
+# The Hugging Face Space's files at 0.4.9 — 2026-12-16, Ryzen 3 3200U
+# tools/browseml.sh oracle (bankML 0.4.9 in WebAssembly under Node, one thread, Bonsai-1.7B-Q1_0)
+browseML oracle (Bonsai-1.7B-Q1_0): 9 of 9 answers identical to llama-server b11192's record
+645bd3e1986fad94d14c4199e35388b3618a25f02b5be8b47ff2410c5bd26050  browseml-mt-relaxed.wasm
+c050759b995e3f5bb51eeb557e32c6434384ff9f5b40714ebcf9fd087aafe6cc  browseml-mt.wasm
+d517826cc720e45fabb6b4b5c582837a1b3dc4719c91843fdcf5913b5b142222  browseml.wasm
+
+# The page in Brave 158 (headless), 1366x850 and 390x844, from a local copy with the Space's isolation headers, against bankml serve
+# 0.4.9 (the released binary, Bonsai-1.7B-Q1_0): per size 3 questions asked ("Ask again" the third), 3 answered, the first receipt
+# matching the text received, no page errors, nothing wider than the screen at phone size
+# the new rows read: "its part of the last answer: none: the processor computed it", "1-bit kernel, last answer: table lookup (the fast one)"
+# not tested: the new rows while a graphics card computes a part (the engine's field was read directly: 0.1465 with the card made to
+# help), Firefox and Safari, a Hugging Face sign-in, the free CPU Space, a model download inside the page

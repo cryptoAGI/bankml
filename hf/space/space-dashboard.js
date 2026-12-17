@@ -72,7 +72,10 @@ function ownRows() {
       ["processor use", measured(u.cpu_percent, 0, " % of one core")],
       ["memory it holds", num(u.rss_bytes) === null ? "not measured" : MB(u.rss_bytes)],
       ["memory still free", num(u.mem_available_bytes) === null ? "not measured" : MB(u.mem_available_bytes)],
-      ["graphics card", gpus.length ? gpus.map((g) => `${g.driver || "card"}${num(g.busy_percent) === null ? "" : `, ${g.busy_percent} % busy now`}`).join("; ") + " (its share of an answer is not reported)" : "none reported"],
+      ["graphics card", gpus.length ? gpus.map((g) => g.driver || "card").join("; ") : "none reported"],
+      // counted in the engine since 0.4.8; an older bankML does not send the fields at all
+      ["its part of the last answer", !("gpu_share" in a) ? (recs.length ? "not reported (bankML 0.4.8 or newer reports it)" : "not measured") : num(a.gpu_share) === null ? "none: the processor computed it" : `${(100 * a.gpu_share).toFixed(1)} % of the writing`],
+      ["1-bit kernel, last answer", a.kernel === "lookup" ? "table lookup (the fast one)" : a.kernel === "rows" ? "row by row (no room for the fast one, or turned off)" : "not reported"],
     ],
     measuresEnergy: num(u.package_watts) !== null || num(m.energy_j) !== null,
   };

@@ -456,7 +456,7 @@
         <ul>
           <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
           <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
-          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; v0.4.7 is the latest, and writes 1-bit answers 2.2–2.5× faster than 0.4.6. <a href="#faq-release">What's new</a></li>
+          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; v0.4.9 is the latest; since 0.4.7, 1-bit answers come 2.2–2.5× faster than in 0.4.6. <a href="#faq-release">What's new</a></li>
         </ul>
         <p class="hl-hint">Double-click a window's header to fill the screen; ❏ in the field closes, tiles or cascades them all.
           Everything else is in the FAQ below.</p>
@@ -530,8 +530,24 @@
           <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results">gate records</a>.</p></details>
       
         <h3 class="faq-group">More about bankML</h3>
-        <details><summary>What's new — updated 15 December 2026</summary><div class="faq-body"><p>bankML 0.4.7 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The release, in full</a>.</p></div></details>
-        <details id="faq-release"><summary>Latest release: v0.4.7</summary><div class="faq-body"><p>Released 15 December 2026 with 0.4.5 and 0.4.6, which were never tagged.</p>
+        <details><summary>What's new — updated 16 December 2026</summary><div class="faq-body"><p>bankML 0.4.9 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The release, in full</a>.</p></div></details>
+        <details id="faq-release"><summary>Latest release: v0.4.9</summary><div class="faq-body"><p>Released 16 December 2026, the day of 0.4.8. Neither is faster than 0.4.7: one fixes
+      what bankML may take of the memory, the other shows more of what it did.</p>
+      <ul>
+        <li><strong>0.4.9: a container's memory limit counts.</strong> bankML took the whole machine's free memory for its own, even inside a
+          container with a limit. With the 8B in 1,000 MB, 0.4.8 was stopped before it answered; 0.4.9 answers, slowly. Under a tight
+          limit it can choose the slower kernel where the fast one would just have fitted.</li>
+        <li><strong>0.4.8: who computed the answer.</strong> Each answer's record says how much of the writing the graphics card did and which
+          kernel ran. Connected to your own bankML, this page shows both. Made to help, our test laptop's small graphics card slowed the 1.7B
+          down, from about 22 to 13 tokens per second.</li>
+        <li><strong>In this browser</strong> bankML is 0.4.9 too, with the earlier kernel: the fast one needs processor instructions (AVX2) that a
+          web page cannot use.</li>
+      </ul>
+      <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9">the release</a> ·
+        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.4.9.txt">the gate record</a> ·
+        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/partial/0.4.9-memory-cap.txt">the memory test</a></p>
+      <h4>v0.4.7</h4>
+      <p>Released 15 December 2026 with 0.4.5 and 0.4.6, which were never tagged.</p>
       <ul>
         <li><strong>1-bit answers 2.2–2.5× faster, the same bits.</strong> Four weights times four values have only 16 possible sums, so they
           are looked up instead of added. Bonsai-8B on one thread of our test laptop: 1.31 → 3.09 tokens per second.</li>
@@ -540,8 +556,6 @@
           reports reading and writing apart, and each receipt carries its answer's energy.</li>
         <li><strong>What it costs:</strong> a second copy of the 1-bit weights in memory, about 1.1 GB for the 8B.
           <code>BANKML_PACK=off</code> turns it off.</li>
-        <li><strong>Not in the browser:</strong> the new kernel needs processor instructions (AVX2) that a web page cannot use. bankML in
-          this browser is 0.4.7 with the earlier kernel.</li>
       </ul>
       <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.7">the release</a> ·
         <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.4.7.txt">the gate record</a> ·
@@ -768,6 +782,8 @@
           ternary models.</li>
         <li><strong>0.4.7</strong> (released 15 December 2026): 1-bit answers 2.2–2.5× faster than 0.4.6, the same bits, and energy measured
           for reading and writing apart.</li>
+        <li><strong>0.4.8 and 0.4.9</strong> (released 16 December 2026): each answer says what the graphics card and the kernel did, and a
+          container's memory limit counts.</li>
         <li><strong>0.4.x:</strong> stop the work of a request whose client has gone, and a one-line measured self for the
           console, so long conversations keep their cache.</li>
         <li><strong>0.5.0, hardware:</strong> ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and more
