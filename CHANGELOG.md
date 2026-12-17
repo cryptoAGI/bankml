@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### For 0.4.92: Send is never covered
+
+- **On a phone**, the input field's action bar has a row of its own under the mode, windows and Send buttons, its
+  buttons sharing the field's width (about 36 px each at 390 px). Before, two of its buttons lay over Send and the
+  last one ran past the edge.
+- **On any screen**, the field keeps all of itself in view. A place saved on a wider window, a window made narrower,
+  or a phone turned on its side brings it back in. Before, it kept only 60 px in view, so below about 1000 px Send
+  could be off the screen.
+- At any width the bar wraps rather than run past its room, and Send sits above its neighbours.
+- **Source:** ultimate-bankml-ui branch `console-send` (14eca07, on `console-mount` 70a18a6), rebuilt into
+  [`sAGI/console/uif/`](sAGI/console/uif/README.md).
+- **Checked** in headless Brave at 1366, 900, 768, 390 and 360 px and a phone on its side, each in a fresh browser,
+  and with a window shrunk live from 1366 to 500 px: Send was the top element at its centre every time, and a mouse
+  click and a touch tap on it both sent the question (`POST /api/ask`). Console tests and the power card test: all ok.
+- **Not changed:** on a phone on its side (844 px), the console's header puts the Ask tab over the bankML name.
+
 ### For 0.4.91: a Power card
 - **What an answer cost, in its parts.** bankml serve's page and the console's Admin and Engine tabs show one Power card: watts now, the
   last answer's joules for reading and writing apart with their average watts, the energy per token against your usual, a bar for each of
@@ -13,7 +29,7 @@
   llama.cpp b11192 oracles with the lookup kernel on, and two again with the graphics chip made to compute ([record](testing/partial/0.4.91-oracles.txt));
   the graphics chip bit-exact against the processor on every row it was given ([record](testing/partial/0.4.91-gpu.txt)); the card and the
   buttons in a browser, with the graphics chip doing 13.6 % of the writing ([record](testing/partial/0.4.91-ui.txt)).
-- **Not fixed:** in some layouts of the console's input field another button lies over Send (also in 0.4.9); Enter sends.
+- **Not fixed:** in some layouts of the console's input field another button lies over Send (also in 0.4.9); Enter sends. Fixed for 0.4.92, below.
 
 ### After 0.4.9: the power study (2026-12-16)
 - **What an answer costs** with Bonsai-8B on the test laptop, one thread, plugged in: 1.66 J per token written at 4.11 tokens/s (0.4.6: 4.54 J at 1.32, on a
