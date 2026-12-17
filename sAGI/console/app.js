@@ -38,6 +38,7 @@ function show(tab) {
 document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
 
 // ── Ask ─────────────────────────────────────────────────────────────────────────────────────────────────────────
+document.addEventListener("touchstart", () => {}, { passive: true });  // without a touch listener iOS never shows a button pressed
 const grow = () => { const q = $("q"); q.style.height = "auto"; q.style.height = Math.min(q.scrollHeight, innerHeight * 0.4) + "px"; };
 $("q").addEventListener("input", grow);
 $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("form").requestSubmit(); } });

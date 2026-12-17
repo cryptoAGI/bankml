@@ -253,3 +253,8 @@ body.dark .sv-health .ok { color: #4ade80; } body.dark .sv-health .bad { color: 
    health line, the aivatar) refresh in the background and already show something true, so on a busy machine they
    stay legible instead of washing out (the portrait sat at 20 % while a release gate kept every core busy). */
 #bk-side .pending { opacity: 1 !important; }
+
+/* a button goes down under the finger and comes back up: `translate` and `scale` add to a `transform` already in use */
+button { transition: translate .12s ease-out, scale .12s ease-out, box-shadow .12s ease-out, filter .12s ease-out; }
+button:not(:disabled):active { translate: 0 2px; scale: .97; filter: brightness(.9); box-shadow: 0 2px 5px rgba(0,0,0,.35) inset !important; transition-duration: 0s !important; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:not(:disabled):active { translate: none; scale: none; } }
