@@ -18,7 +18,9 @@
   click and a touch tap on it both sent the question (`POST /api/ask`). Console tests and the power card test: all ok.
 - **Not changed:** on a phone on its side (844 px), the console's header puts the Ask tab over the bankML name.
 
-### For 0.4.91: a Power card
+## 0.4.91 — 2026-12-17 — a Power card: what each answer cost
+
+- **The release gate passed, every stage** ([record](testing/results/0.4.91.txt)).
 - **What an answer cost, in its parts.** bankml serve's page and the console's Admin and Engine tabs show one Power card: watts now, the
   last answer's joules for reading and writing apart with their average watts, the energy per token against your usual, a bar for each of
   the last 32 answers, and the sum ([what it shows](docs/modules/metrics.md#the-power-card)). The line under each answer carries its joules.
@@ -28,8 +30,14 @@
 - **Checked:** clippy, 116 unit and 8 command-line tests, the card's arithmetic and words (`testing/test_power_card.mjs`); the 17 chosen
   llama.cpp b11192 oracles with the lookup kernel on, and two again with the graphics chip made to compute ([record](testing/partial/0.4.91-oracles.txt));
   the graphics chip bit-exact against the processor on every row it was given ([record](testing/partial/0.4.91-gpu.txt)); the card and the
+<<<<<<< HEAD
   buttons in a browser, with the graphics chip doing 13.6 % of the writing ([record](testing/partial/0.4.91-ui.txt)).
 - **Not fixed:** in some layouts of the console's input field another button lies over Send (also in 0.4.9); Enter sends. Fixed for 0.4.92, below.
+=======
+  buttons in a browser, with the graphics chip doing 13.6 % of the writing ([record](testing/partial/0.4.91-ui.txt)). The release gate,
+  all 71 stages ([record](testing/results/0.4.91.txt)).
+- **Not fixed:** in some layouts of the console's input field another button lies over Send (also in 0.4.9); Enter sends. Fixed for 0.4.92 (branch `r0492`).
+>>>>>>> main
 
 ### After 0.4.9: the power study (2026-12-16)
 - **What an answer costs** with Bonsai-8B on the test laptop, one thread, plugged in: 1.66 J per token written at 4.11 tokens/s (0.4.6: 4.54 J at 1.32, on a
