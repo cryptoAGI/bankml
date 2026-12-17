@@ -2,7 +2,7 @@
 
 What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded
 as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records,
-is in [CHANGELOG.md](../CHANGELOG.md); v0.4.0, the milestone, is the latest public release (it took in what was 0.3.9). **The current plan is [0.4.0](#040--native-serve-complete-everything-savante-and-mindx-ask-of-llama-server).**
+is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.4.91; v0.4.0 was the milestone. **The current plan is [0.5.0](#050--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
 The argument for the method is [thesis.md](thesis.md). Sources:
 **R** = [research.md](research.md) (the field, 2026-09-29) · **K** = the clean-room study of KoboldCpp (docs only) ·
 **V** = the vLLM code review (main @ `36768d1`, Apache-2.0) · **Rs** = the Rust 1.95 study (the `rust` skill) ·
@@ -234,7 +234,7 @@ choosing native for both the 1-bit and the ternary files; and the milestone's re
   share one quantized activation across Q/K/V and gate/up, and compute logits only where sampled.
 - [x] The engine setting's `auto` picks native for both the 1-bit and the ternary files (**0.4.0**, `AUTO_NATIVE_Q1` in
   [`sAGI/models.py`](../sAGI/models.py), set by the item above).
-- [ ] **The milestone gate**: [`testing/release_gate.sh`](../testing/release_gate.sh) for 0.4.0, every oracle above in it, recorded in
+- [x] **The milestone gate** (**0.4.0**, released 2026-10-07): [`testing/release_gate.sh`](../testing/release_gate.sh) for 0.4.0, every oracle above in it, recorded in
   [`testing/results/0.4.0.txt`](../testing/results/0.4.0.txt).
 
 ### 0.4.x — found while measuring 0.4.0

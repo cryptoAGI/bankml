@@ -21,11 +21,11 @@ reference has no vectorised x86 kernel for ternary weights, and it closed that g
 **Does the code conclude the thesis?** Not yet, and the thesis says when it will: at 1.0, when its six conditions
 hold ([TODO.md](TODO.md#the-road-from-030-to-100)).
 
-| 1.0 condition | where it stands at 0.4.2 |
+| 1.0 condition | where it stands at 0.4.91 ([report](report-0.4.91.md)) |
 |---|---|
 | llama.cpp only as the oracle, never at run time | **partly.** The native engine is the default for 1-bit and ternary files, but [`install.sh`](../install.sh) still fetches llama-server b11192 |
 | every architecture × format has its oracles and passes them | **met for what is supported:** Qwen3 and Llama × Q1_0, Q2_0_g64 and F16 |
-| at least the reference's speed on every format, on named machines | **partly.** Ternary is well ahead and 1-bit is level or ahead. F16 decode is about 0.93×, and everything was measured on one laptop |
+| at least the reference's speed on every format, on named machines | **partly.** Ternary is well ahead and 1-bit is level or ahead. F16 decode is about 0.93×, and everything was measured on one laptop and one server core |
 | stable interfaces under semver | **not yet** (0.x) |
 | signed receipts and a verifier anyone can run | **not yet.** Receipts are unsigned |
 | Savante and mindX run on bankML by default | **largely.** It has been mindX's default engine on its VPS since 0.3.6 |
