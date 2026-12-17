@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### After 0.4.9: the power study (2026-12-16)
+- **What an answer costs** with Bonsai-8B on the test laptop, one thread, plugged in: 1.66 J per token written at 4.11 tokens/s (0.4.6: 4.54 J at 1.32, on a
+  warmer and busier laptop).
+- **Making the graphics chip help is not worth it there:** 1 % faster writing for 17 % more energy per token. Left to choose, bankML gives it
+  0.1 % of the work ([figures](docs/PERFORMANCE.md#energy-and-the-graphics-chip-049), [record](testing/partial/0.4.9-power-study.txt)).
+- The study was run twice: other work on the laptop had disturbed two of the first nine runs. Both are in the record.
+
 ### After 0.4.9: the mindX server and the Hugging Face Space (2026-12-16)
 - **mindX's server runs 0.4.9**, with the same answer and at the same speed as 0.4.7; its 3,970 MB limit counts now and leaves room for the
   lookup kernel ([record](testing/partial/0.4.9-mindx-server.txt)).
