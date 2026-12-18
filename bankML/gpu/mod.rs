@@ -12,6 +12,7 @@ pub mod compute;
 pub mod hf;
 pub mod kernels;
 pub mod spirv;
+pub mod vendor;
 pub mod vulkan;
 pub mod worker;
 
@@ -164,6 +165,24 @@ fn sysfs_cards() -> Vec<(u32, u32, Sysfs)> {
     out
 }
 
+/// Whether this card's vendor, and this card's model, have passed `bankml gpu --verify` before (vendor.rs).
+fn vendor_standing(d: &Device) -> String {
+    match d.kind {
+        Kind::Cpu => return "a software renderer: never used".into(),
+        Kind::Remote => return match vendor::profile(d.vendor) {
+            Some(p) if p.verified.is_empty() => format!("rented; {} has no verified card yet: tools/hf_gpu_job.py runs --verify on one", p.name),
+            _ => "rented; tools/hf_gpu_job.py runs --verify on it".into(),
+        },
+        _ => {}
+    }
+    match (vendor::verified(d), vendor::profile(d.vendor)) {
+        (Some(v), _) => format!("this model passed --verify (since {}; {})", v.since, v.record),
+        (None, Some(p)) if !p.verified.is_empty() => format!("{} is verified on other cards; this one must pass --verify", p.name),
+        (None, Some(p)) => format!("{}: no card verified yet", p.name),
+        (None, None) => "no profile for this vendor; it must pass --verify".into(),
+    }
+}
+
 /// A JSON report of what was found and what will be used (`bankml gpu`); with `remote`, the rented hardware too.
 pub fn report_json(remote: bool) -> String {
     let (mut devs, mut notes) = discover();
@@ -184,10 +203,10 @@ pub fn report_json(remote: bool) -> String {
             esc(&s.card), esc(&s.pci), esc(&s.driver), opt(s.vram_total), opt(s.gtt_total),
             s.numa_node.map(|n| n.to_string()).unwrap_or_else(|| "null".into()))).unwrap_or_else(|| "null".into());
         format!("{{\"backend\": \"{}\", \"index\": {}, \"name\": \"{}\", \"vendor\": \"{} (0x{:04x})\", \"device\": \"0x{:04x}\", \"kind\": \"{}\", \"api\": \"{}\", \
-                 \"device_local_bytes\": {}, \"host_visible_device_local\": {}, \"compute_queues\": {}, \"count\": {}, \"usd_per_hour\": {}, \"usable\": {}, \"sysfs\": {}}}",
+                 \"device_local_bytes\": {}, \"host_visible_device_local\": {}, \"compute_queues\": {}, \"count\": {}, \"usd_per_hour\": {}, \"usable\": {}, \"vendor_standing\": \"{}\", \"sysfs\": {}}}",
                 d.backend, d.index, esc(&d.name), d.vendor_name(), d.vendor, d.device, d.kind.name(), esc(&d.api), d.device_local_bytes,
                 d.host_visible_device_local, d.compute_queues, d.count, d.usd_per_hour.map(|p| format!("{p:.2}")).unwrap_or_else(|| "null".into()),
-                d.usable(), sys)
+                d.usable(), esc(&vendor_standing(d)), sys)
     };
     format!("{{\"devices\": [{}], \"selected\": [{}], \"notes\": [{}], \"kernels\": \"Q1_0 on a verified card (a calibrated share of each 1-bit matrix's rows, `bankml gpu --verify`); Q2_0 and F16 on the CPU\"}}",
             devs.iter().map(one).collect::<Vec<_>>().join(", "),

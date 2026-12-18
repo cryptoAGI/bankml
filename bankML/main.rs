@@ -155,7 +155,11 @@ fn main() {
         }
         (Some("gpu"), _) => {
             // Every GPU found (Vulkan merged with sysfs) and the selection.
-            if flag("--verify") {
+            if flag("--vendors") {
+                // What bankML knows of each vendor's Vulkan stack, and which have a recorded pass (gpu/vendor.rs)
+                print!("{}", bankml::gpu::vendor::report());
+                0
+            } else if flag("--verify") {
                 // On-card oracle: each selected card must reproduce the CPU kernels' bits.
                 let sel = bankml::gpu::selected(&bankml::gpu::discover().0);
                 if sel.is_empty() {
