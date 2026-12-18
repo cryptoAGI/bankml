@@ -79,7 +79,7 @@ Released with 0.4.92, which was never tagged.
   strings; the class table against the functions it replaces on every Unicode scalar value); clippy, 118 unit and 8
   command-line tests; 30 llama.cpp b11192 oracles, those that tokenize and the 1-bit ones with the lookup kernel on, and
   two again with the graphics chip made to compute: 32 of 32 ([record](testing/partial/0.4.93-oracles.txt)). The release
-  gate has not run.
+  gate, all 71 stages ([record](testing/results/0.4.93.txt)).
 
 ### For 0.4.92: Send is never covered
 
@@ -96,7 +96,7 @@ Released with 0.4.92, which was never tagged.
   and with a window shrunk live from 1366 to 500 px: Send was the top element at its centre every time, and a mouse
   click and a touch tap on it both sent the question (`POST /api/ask`). Console tests and the power card test: all ok.
 - **Checked for the release:** clippy, 116 unit and 8 command-line tests; the 17 chosen llama.cpp b11192 oracles with the lookup
-  kernel on, and two again with the graphics chip made to compute: 19 of 19 ([record](testing/partial/0.4.92-oracles.txt)). The release gate has not run.
+  kernel on, and two again with the graphics chip made to compute: 19 of 19 ([record](testing/partial/0.4.92-oracles.txt)). Gated with 0.4.93.
 - **Not changed:** on a phone on its side (844 px), the console's header puts the Ask tab over the bankML name.
 
 ## 0.4.91 — 2026-12-17 — a Power card: what each answer cost
