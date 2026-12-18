@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### For 0.4.94: the F16 GPU kernel, bit-exact on the card; the road to 0.5.0 tracked (2026-12-18)
+
+- **`f16_mat_vec`** (`bankML/gpu/kernels.rs`): the F16 matrix–vector product on the card, in `ggml_vec_dot_f16`'s
+  float order (four 8-lane accumulators, the same reduction tree). Its products are exact in f32, so the driver fusing
+  or not fusing a multiply-add cannot change a bit; f16 is widened with integer operations, so a card that flushes f16
+  subnormals cannot either. `pack_f16`, `F16_BINDINGS`; the SPIR-V assembler gains `OpBitwiseOr` and `OpConvertUToF`.
+- **`bankml gpu --verify` checks it** (`verify_f16`), after the 1-bit and ternary kernels: on the Vega 3, 56,360 of
+  56,360 rows bit-exact over SmolLM2-135M's shapes (the tied 49,152×576 head included), 4096×4096, and weights with
+  subnormals, ±0 and the largest f16. Not yet used for answers (19 ms for the head, uncoalesced): step 3b in
+  [docs/v5.md](docs/v5.md).
+- **Tests:** `f16_verify_data_is_order_sensitive` (a plain left-to-right sum differs from ggml's order on more than half
+  the rows, so the check can tell orders apart) and `f16_kernel_assembles`. Clippy rc 0; 120 unit and 8 CLI tests;
+  the three GPU tests on the card ([testing/partial/0.4.94-gpu.txt](testing/partial/0.4.94-gpu.txt)). The CPU paths
+  are unchanged, so the token oracles were not rerun.
+- **[docs/v5.md](docs/v5.md)**: the road to 0.5.0 step by step, GPU first (steps 3–5 on the laptop; the vendor matrix
+  and several cards wait for the owner's go-ahead and budget).
+- **The Space's links work inside Hugging Face's frame.** The Savante tab, and every other link to another site, opened
+  in the frame, which huggingface.co and github.com refuse (`X-Frame-Options: DENY`): a dead end. They open in the whole
+  tab now (`hf/space/bankml-chat.js`; checked framed: 87 of 87 outside links, and a click on Savante moves the tab to
+  the Savante Space). Savante's page links back: its canon (cryptoAGI/savante dbb62ac, verifier APPROVE) carries the
+  Spaces strip, mirrored to PYTHAI/savante and Gregory-L/Savante.
+
 ### The Hugging Face Space, reworked (2026-12-18)
 
 - **The ground is DeltaVerse's triad genesis**, looping: a point, a second, a third, the triangle, its subdivision, the

@@ -1,0 +1,38 @@
+bankML 0.4.94: the F16 GPU kernel, bit-exact on the card (2026-12-18)
+machine: AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx, 6.8.0-155-generic; commit base a94a6ca
+
+$ bankml gpu --verify
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact (2.49 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (2.66 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec 1024×12288: 1024 of 1024 rows bit-exact (3.24 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (2.53 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (3.99 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec8 1000×512: 1000 of 1000 rows bit-exact (0.34 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec8 4096×4096: 4096 of 4096 rows bit-exact (4.49 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec8 1024×12288: 1024 of 1024 rows bit-exact (3.12 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec8 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (2.36 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q1_0_mat_vec8 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (4.00 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q2_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact (1.13 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q2_0_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (3.24 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q2_0_mat_vec 1024×12288: 1024 of 1024 rows bit-exact (2.90 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q2_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (3.52 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): q2_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (3.95 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 1000×512 (subnormals, zeros, the largest f16): 1000 of 1000 rows bit-exact (0.70 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 1536×576: 1536 of 1536 rows bit-exact (3.55 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 576×1536: 576 of 576 rows bit-exact (1.23 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 49152×576: 49152 of 49152 rows bit-exact (19.21 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (15.42 ms)
+exit 0
+
+$ cargo test --release f16_ (CPU: the data tells the orders apart; the kernel assembles)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 182 filtered out; finished in 0.07s
+
+$ cargo test --release gpu -- --ignored (on the card)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 5.24s
+
+$ cargo test --release (all)
+test result: ok. 120 passed; 0 failed; 66 ignored; 0 measured; 0 filtered out; finished in 4.36s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+$ cargo clippy --release --all-targets -- -D warnings
+rc 0

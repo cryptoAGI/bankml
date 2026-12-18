@@ -49,6 +49,7 @@ Every page, and what it is for. New here? Read [why bankML](why-bankml.md), then
 | [status.md](status.md) | what is proven, every limit, the conditions for 1.0, and the work phase by phase |
 | [releases.md](releases.md) | what each version brought, newest first |
 | [report-0.4.91.md](report-0.4.91.md) | 0.4.91 in summary: what it brought, how it was checked, its limitations, a review of the roadmap and the approach to 0.5.0 |
+| [v5.md](v5.md) | the road to 0.5.0 (hardware), step by step: what is done, what is next, what waits for rented cards |
 | [TODO.md](TODO.md) | what comes next, and what was rejected and why |
 | [BUILD_HISTORY.md](BUILD_HISTORY.md) | how each phase was built, with its evidence |
 | [cards/](cards/) | the speed and proof cards, drawn from gate records by [`tools/cards.py`](../tools/cards.py) |

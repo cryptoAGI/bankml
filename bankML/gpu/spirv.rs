@@ -37,6 +37,7 @@ pub mod op {
     pub const MEMBER_DECORATE: u16 = 72;
     pub const COMPOSITE_EXTRACT: u16 = 81;
     pub const CONVERT_S_TO_F: u16 = 111;
+    pub const CONVERT_U_TO_F: u16 = 112;
     pub const S_NEGATE: u16 = 126;
     pub const BITCAST: u16 = 124;
     pub const I_ADD: u16 = 128;
@@ -55,6 +56,7 @@ pub mod op {
     pub const SHIFT_RIGHT_LOGICAL: u16 = 194;
     pub const SHIFT_RIGHT_ARITHMETIC: u16 = 195;
     pub const SHIFT_LEFT_LOGICAL: u16 = 196;
+    pub const BITWISE_OR: u16 = 197;
     pub const BITWISE_AND: u16 = 199;
     pub const BIT_FIELD_S_EXTRACT: u16 = 202;
     pub const CONTROL_BARRIER: u16 = 224;

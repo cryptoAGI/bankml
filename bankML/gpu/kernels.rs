@@ -641,10 +641,272 @@ pub fn pack_act(a: &crate::q1_0::Q8Act) -> (Vec<f32>, Vec<i32>) {
     (a.d().to_vec(), q)
 }
 
+/// The F16 kernel's bindings: weights (u32 words, two f16 each, little end first), activation (f32), output (f32).
+pub const F16_BINDINGS: u32 = 3;
+
+/// The F16 matrix–vector kernel (0.4.94, for 0.5.0), one invocation per output row; dispatch `ceil(rows / 64)`.
+///
+/// It performs [`crate::f16::vec_dot_ref`]'s float operations in its order, for rows of a multiple of 32: four 8-lane
+/// accumulators stepping 32 weights at a time, reduced `(a0 + a2) + (a1 + a3)`, then low half + high half, then
+/// `(t0 + t1) + (t2 + t3)`. With no tail the reference's f64 step is the identity. Both factors are f16 (11
+/// significant bits), so each product is exact in f32 and a multiply then an add is the fused multiply-add's bits,
+/// fused by the driver or not: the hazard RADV taught (`fma_exact`) does not arise here.
+///
+/// The f16 weights are widened with integer operations, not the driver's half-float unpack, so a card that flushes
+/// f16 subnormals cannot change a bit; the activation arrives already widened (exact, on the CPU). Push constants:
+/// rows, and 32-weight steps per row.
+pub fn f16_mat_vec() -> Vec<u32> {
+    let mut m = Module::new();
+    m.capability(1); // Shader
+    m.ext_import("GLSL.std.450");
+    m.memory_model_glsl450();
+    let void = m.ty(op::TYPE_VOID, &[]);
+    let fn_ty = m.ty(op::TYPE_FUNCTION, &[void]);
+    let tbool = m.ty(op::TYPE_BOOL, &[]);
+    let u32t = m.ty(op::TYPE_INT, &[32, 0]);
+    let f32t = m.ty(op::TYPE_FLOAT, &[32]);
+    let v3u = m.ty(op::TYPE_VECTOR, &[u32t, 3]);
+    let buffer_ty = |m: &mut Module, elem: u32| {
+        let arr = m.ty(op::TYPE_RUNTIME_ARRAY, &[elem]);
+        m.decorate(arr, &[dec::ARRAY_STRIDE, 4]);
+        let st = m.ty(op::TYPE_STRUCT, &[arr]);
+        m.decorate(st, &[dec::BLOCK]);
+        m.member_decorate(st, 0, &[dec::OFFSET, 0]);
+        let p = m.ty(op::TYPE_POINTER, &[sc::STORAGE_BUFFER, st]);
+        let pe = m.ty(op::TYPE_POINTER, &[sc::STORAGE_BUFFER, elem]);
+        (p, pe)
+    };
+    let (p_sf, pe_f) = buffer_ty(&mut m, f32t);
+    let (p_su, pe_u) = buffer_ty(&mut m, u32t);
+    let bind = |m: &mut Module, p: u32, b: u32| {
+        let v = m.global(p, sc::STORAGE_BUFFER);
+        m.decorate(v, &[dec::DESCRIPTOR_SET, 0]);
+        m.decorate(v, &[dec::BINDING, b]);
+        v
+    };
+    let (wts, act, outb) = (bind(&mut m, p_su, 0), bind(&mut m, p_sf, 1), bind(&mut m, p_sf, 2));
+    let pc_st = m.ty(op::TYPE_STRUCT, &[u32t, u32t]);
+    m.decorate(pc_st, &[dec::BLOCK]);
+    m.member_decorate(pc_st, 0, &[dec::OFFSET, 0]);
+    m.member_decorate(pc_st, 1, &[dec::OFFSET, 4]);
+    let p_pc = m.ty(op::TYPE_POINTER, &[sc::PUSH_CONSTANT, pc_st]);
+    let pe_pcu = m.ty(op::TYPE_POINTER, &[sc::PUSH_CONSTANT, u32t]);
+    let pc = m.global(p_pc, sc::PUSH_CONSTANT);
+    let p_in = m.ty(op::TYPE_POINTER, &[sc::INPUT, v3u]);
+    let gid = m.global(p_in, sc::INPUT);
+    m.decorate(gid, &[dec::BUILTIN, BUILTIN_GLOBAL_INVOCATION_ID]);
+    let pf_f = m.ty(op::TYPE_POINTER, &[sc::FUNCTION, f32t]);
+    let pf_u = m.ty(op::TYPE_POINTER, &[sc::FUNCTION, u32t]);
+    let cu: Vec<u32> = (0..33).map(|v| m.const_u32(u32t, v)).collect();
+    let cf0 = m.const_u32(f32t, 0);
+    let (c_ffff, c_8000, c_1f, c_3ff, c_112, c_inf) =
+        (m.const_u32(u32t, 0xFFFF), m.const_u32(u32t, 0x8000), m.const_u32(u32t, 0x1F), m.const_u32(u32t, 0x3FF), m.const_u32(u32t, 112), m.const_u32(u32t, 0x7F80_0000));
+    let c_2m24 = m.const_u32(f32t, 0x3380_0000); // 2⁻²⁴, an f16 subnormal's unit
+
+    // f16 bits (in the low 16 of a u32) to the f32 of the same value, exactly: normal, subnormal or zero, inf or NaN
+    let widen = |m: &mut Module, h: u32| {
+        let s0 = m.op(op::BITWISE_AND, u32t, &[h, c_8000]);
+        let sign = m.op(op::SHIFT_LEFT_LOGICAL, u32t, &[s0, cu[16]]);
+        let e0 = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[h, cu[10]]);
+        let e = m.op(op::BITWISE_AND, u32t, &[e0, c_1f]);
+        let man = m.op(op::BITWISE_AND, u32t, &[h, c_3ff]);
+        let m13 = m.op(op::SHIFT_LEFT_LOGICAL, u32t, &[man, cu[13]]);
+        let eb = m.op(op::I_ADD, u32t, &[e, c_112]);
+        let e23 = m.op(op::SHIFT_LEFT_LOGICAL, u32t, &[eb, cu[23]]);
+        let n0 = m.op(op::BITWISE_OR, u32t, &[sign, e23]);
+        let normal = m.op(op::BITWISE_OR, u32t, &[n0, m13]);
+        let i0 = m.op(op::BITWISE_OR, u32t, &[sign, c_inf]);
+        let infnan = m.op(op::BITWISE_OR, u32t, &[i0, m13]);
+        // a subnormal is its mantissa times 2⁻²⁴: an integer below 1024 and a power of two, so exact in f32
+        let mf = m.op(op::CONVERT_U_TO_F, f32t, &[man]);
+        let sub = m.op(op::F_MUL, f32t, &[mf, c_2m24]);
+        let subb = m.op(op::BITCAST, u32t, &[sub]);
+        let subnormal = m.op(op::BITWISE_OR, u32t, &[subb, sign]);
+        let is0 = m.op(op::I_EQUAL, tbool, &[e, cu[0]]);
+        let is31 = m.op(op::I_EQUAL, tbool, &[e, c_1f]);
+        let a = m.op(op::SELECT, u32t, &[is31, infnan, normal]);
+        let b = m.op(op::SELECT, u32t, &[is0, subnormal, a]);
+        m.op(op::BITCAST, f32t, &[b])
+    };
+
+    let func = m.id();
+    m.entry_point_compute(func, "main", &[gid], [LOCAL_SIZE, 1, 1]);
+    m.stmt(op::FUNCTION, &[void, func, 0, fn_ty]);
+    let (l_entry, l_work, l_head, l_check, l_body, l_cont, l_merge, l_end) = (m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id());
+    m.label(l_entry);
+    // the 32 lanes: accumulator j·8 + l is ggml's acc[j], lane l
+    let acc: Vec<u32> = (0..32).map(|_| m.op(op::VARIABLE, pf_f, &[sc::FUNCTION])).collect();
+    let svar = m.op(op::VARIABLE, pf_u, &[sc::FUNCTION]);
+    let g = m.op(op::LOAD, v3u, &[gid]);
+    let r = m.op(op::COMPOSITE_EXTRACT, u32t, &[g, 0]);
+    let prow = m.op(op::ACCESS_CHAIN, pe_pcu, &[pc, cu[0]]);
+    let rows = m.op(op::LOAD, u32t, &[prow]);
+    let pst = m.op(op::ACCESS_CHAIN, pe_pcu, &[pc, cu[1]]);
+    let steps = m.op(op::LOAD, u32t, &[pst]);
+    let inrange = m.op(op::U_LESS_THAN, tbool, &[r, rows]);
+    m.stmt(op::SELECTION_MERGE, &[l_end, 0]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[inrange, l_work, l_end]);
+
+    m.label(l_work);
+    for &a in &acc {
+        m.stmt(op::STORE, &[a, cf0]);
+    }
+    m.stmt(op::STORE, &[svar, cu[0]]);
+    let wpr = m.op(op::I_MUL, u32t, &[steps, cu[16]]);
+    let row0 = m.op(op::I_MUL, u32t, &[r, wpr]);
+    m.stmt(op::BRANCH, &[l_head]);
+
+    m.label(l_head);
+    m.stmt(op::LOOP_MERGE, &[l_merge, l_cont, 0]);
+    m.stmt(op::BRANCH, &[l_check]);
+
+    m.label(l_check);
+    let sv = m.op(op::LOAD, u32t, &[svar]);
+    let more = m.op(op::U_LESS_THAN, tbool, &[sv, steps]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[more, l_body, l_merge]);
+
+    m.label(l_body);
+    let s16 = m.op(op::I_MUL, u32t, &[sv, cu[16]]);
+    let wbase = m.op(op::I_ADD, u32t, &[row0, s16]);
+    let abase = m.op(op::I_MUL, u32t, &[sv, cu[32]]);
+    for q in 0..16usize {
+        let wi = m.op(op::I_ADD, u32t, &[wbase, cu[q]]);
+        let pw = m.op(op::ACCESS_CHAIN, pe_u, &[wts, cu[0], wi]);
+        let word = m.op(op::LOAD, u32t, &[pw]);
+        let lo = m.op(op::BITWISE_AND, u32t, &[word, c_ffff]);
+        let hi = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[word, cu[16]]);
+        for (half, h) in [(0usize, lo), (1, hi)] {
+            let k = 2 * q + half;
+            let wv = widen(&mut m, h);
+            let ai = m.op(op::I_ADD, u32t, &[abase, cu[k]]);
+            let pa = m.op(op::ACCESS_CHAIN, pe_f, &[act, cu[0], ai]);
+            let av = m.op(op::LOAD, f32t, &[pa]);
+            // exact product, one rounding in the add: fma's bits
+            let prod = m.op(op::F_MUL, f32t, &[wv, av]);
+            let a = m.op(op::LOAD, f32t, &[acc[k]]);
+            let n = m.op(op::F_ADD, f32t, &[a, prod]);
+            m.stmt(op::STORE, &[acc[k], n]);
+        }
+    }
+    m.stmt(op::BRANCH, &[l_cont]);
+
+    m.label(l_cont);
+    let sv2 = m.op(op::LOAD, u32t, &[svar]);
+    let inc = m.op(op::I_ADD, u32t, &[sv2, cu[1]]);
+    m.stmt(op::STORE, &[svar, inc]);
+    m.stmt(op::BRANCH, &[l_head]);
+
+    m.label(l_merge);
+    let a: Vec<u32> = acc.iter().map(|&v| m.op(op::LOAD, f32t, &[v])).collect();
+    // (acc0 + acc2) + (acc1 + acc3) per lane, low half + high half, then (t0 + t1) + (t2 + t3)
+    let rl: Vec<u32> = (0..8)
+        .map(|l| {
+            let x = m.op(op::F_ADD, f32t, &[a[l], a[16 + l]]);
+            let y = m.op(op::F_ADD, f32t, &[a[8 + l], a[24 + l]]);
+            m.op(op::F_ADD, f32t, &[x, y])
+        })
+        .collect();
+    let t: Vec<u32> = (0..4).map(|l| m.op(op::F_ADD, f32t, &[rl[l], rl[l + 4]])).collect();
+    let t01 = m.op(op::F_ADD, f32t, &[t[0], t[1]]);
+    let t23 = m.op(op::F_ADD, f32t, &[t[2], t[3]]);
+    let total = m.op(op::F_ADD, f32t, &[t01, t23]);
+    let po = m.op(op::ACCESS_CHAIN, pe_f, &[outb, cu[0], r]);
+    m.stmt(op::STORE, &[po, total]);
+    m.stmt(op::BRANCH, &[l_end]);
+
+    m.label(l_end);
+    m.stmt(op::RETURN, &[]);
+    m.stmt(op::FUNCTION_END, &[]);
+    m.words()
+}
+
+/// F16 rows repacked for [`f16_mat_vec`]: two f16 to a u32 word, the first in the low half (the file's own byte order).
+pub fn pack_f16(w: &[u8]) -> Vec<u32> {
+    w.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect()
+}
+
+/// The F16 kernel against the CPU's definition (`f16::vec_dot_ref`, bit-identical to ggml's `ggml_vec_dot_f16`) on
+/// SmolLM2-135M's shapes (the tied output head included) and a square one. The first shape's weights carry the edges:
+/// subnormals, both zeros, and the largest finite f16.
+pub fn verify_f16(gpu: &super::compute::Gpu) -> Result<Vec<String>, String> {
+    use crate::q1_0::{f16_to_f32, f32_to_f16};
+    let mut rng = 0x2545_f491_4f6c_dd1du64;
+    let mut next = || {
+        rng ^= rng << 13;
+        rng ^= rng >> 7;
+        rng ^= rng << 17;
+        rng
+    };
+    let mut lines = Vec::new();
+    let pipe = gpu.pipeline(&f16_mat_vec(), F16_BINDINGS, 8)?;
+    for &(rows, n, edges) in &[(1000usize, 512usize, true), (1536, 576, false), (576, 1536, false), (49152, 576, false), (4096, 4096, false)] {
+        let w: Vec<u16> = (0..rows * n)
+            .map(|_| {
+                let v = next();
+                if edges && v % 8 == 0 {
+                    // a subnormal, ±0, or the largest finite value, either sign
+                    [(v >> 8) as u16 & 0x03FF, 0, 0x7BFF][(v >> 20) as usize % 3] | if v & 0x10000 != 0 { 0x8000 } else { 0 }
+                } else {
+                    f32_to_f16(((v % 20001) as f32 - 10000.0) * 1e-5 * (1.0 + (v >> 40 & 7) as f32))
+                }
+            })
+            .collect();
+        let y: Vec<u16> = (0..n).map(|i| f32_to_f16(((next() % 20001) as f32 - 10000.0) * 1e-4 * (0.05 + (i * 2654435761 % 97) as f32 * 0.02))).collect();
+        let wb: Vec<u8> = w.iter().flat_map(|h| h.to_le_bytes()).collect();
+        let cpu: Vec<f32> = (0..rows).map(|i| crate::f16::vec_dot_ref(&wb[i * n * 2..(i + 1) * n * 2], &y)).collect();
+        let yf: Vec<f32> = y.iter().map(|&h| f16_to_f32(h)).collect();
+        let bufs = [gpu.upload(&pack_f16(&wb))?, gpu.upload(&yf)?, gpu.buffer(rows * 4)?];
+        let t = std::time::Instant::now();
+        gpu.run(&pipe, &bufs.iter().collect::<Vec<_>>(), &[rows as u32, (n / 32) as u32], (rows as u32).div_ceil(LOCAL_SIZE))?;
+        let dt = t.elapsed().as_secs_f64() * 1e3;
+        let got = gpu.read_f32(&bufs[2], rows);
+        drop(bufs);
+        if let Some(i) = got.iter().zip(&cpu).position(|(g, c)| g.to_bits() != c.to_bits()) {
+            return Err(format!("f16_mat_vec {rows}×{n}: row {i} differs from the CPU definition (gpu {:e}, cpu {:e})", got[i], cpu[i]));
+        }
+        lines.push(format!("f16_mat_vec {rows}×{n}{}: {rows} of {rows} rows bit-exact ({dt:.2} ms)", if edges { " (subnormals, zeros, the largest f16)" } else { "" }));
+    }
+    Ok(lines)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::q1_0::{mat_vec, Q8Act};
+
+    /// `verify_f16` can tell an order apart (0.4.94): on its kind of data, a plain left-to-right fused sum differs
+    /// from ggml's 32-lane order on most rows, so a kernel that added in any other order would not pass on the card.
+    #[test]
+    fn f16_verify_data_is_order_sensitive() {
+        use crate::q1_0::{f16_to_f32, f32_to_f16};
+        let (rows, n) = (256usize, 4096usize);
+        let mut rng = 0x2545_f491_4f6c_dd1du64;
+        let mut next = || {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+        let w: Vec<u8> = (0..rows * n).flat_map(|_| { let v = next(); f32_to_f16(((v % 20001) as f32 - 10000.0) * 1e-5 * (1.0 + (v >> 40 & 7) as f32)).to_le_bytes() }).collect();
+        let y: Vec<u16> = (0..n).map(|i| f32_to_f16(((next() % 20001) as f32 - 10000.0) * 1e-4 * (0.05 + (i * 2654435761 % 97) as f32 * 0.02))).collect();
+        let differ = (0..rows)
+            .filter(|&r| {
+                let x = &w[r * n * 2..(r + 1) * n * 2];
+                let plain = (0..n).fold(0.0f32, |a, k| f16_to_f32(u16::from_le_bytes([x[2 * k], x[2 * k + 1]])).mul_add(f16_to_f32(y[k]), a));
+                plain.to_bits() != crate::f16::vec_dot_ref(x, &y).to_bits()
+            })
+            .count();
+        assert!(differ > rows / 2, "only {differ} of {rows} rows tell the orders apart");
+    }
+
+    /// The F16 kernel assembles (0.4.94): a SPIR-V header, and the words the pipeline is made from.
+    #[test]
+    fn f16_kernel_assembles() {
+        let w = f16_mat_vec();
+        assert_eq!(w[0], 0x0723_0203);
+        assert!(w.len() > 1000);
+        assert_eq!(pack_f16(&[1, 2, 3, 4, 5, 6, 7, 8]), vec![0x0403_0201, 0x0807_0605]);
+    }
 
     /// Every device object is released on drop (0.5.0): opening the card, making buffers and the kernel's pipeline,
     /// running it and dropping all of it, thirty times, leaves the driver's own memory counters (sysfs VRAM + GTT) where

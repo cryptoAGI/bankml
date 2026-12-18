@@ -163,10 +163,11 @@ fn main() {
                 }
                 let mut bad = 0;
                 for d in &sel {
-                    // 1-bit, then (0.5.0) ternary: each kernel bit-exact against the CPU's, or the card is not used
+                    // 1-bit, ternary, then (0.4.94) F16: each kernel bit-exact against the CPU's, or the card is not used
                     let verified = bankml::gpu::compute::Gpu::open(d.index).and_then(|g| {
                         let mut lines = bankml::gpu::kernels::verify_q1_0(&g)?;
                         lines.extend(bankml::gpu::kernels::verify_q2_0(&g)?);
+                        lines.extend(bankml::gpu::kernels::verify_f16(&g)?);
                         Ok(lines)
                     });
                     match verified {

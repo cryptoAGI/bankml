@@ -932,6 +932,15 @@ let markQueued = false;
 new MutationObserver(() => { if (!markQueued) { markQueued = true; requestAnimationFrame(() => { markQueued = false; markWindows(); }); } })
   .observe(document.body, { subtree: true, childList: true, characterData: true });
 // the other Spaces: shown, as links, once the Space is public (Hub API); until then not shown at all
+// Hugging Face shows this page in a frame, and huggingface.co and github.com refuse to be framed (X-Frame-Options: DENY):
+// a link to another site that opened in the frame was a dead end ("refused to connect"). Every such link opens in the
+// whole tab instead; links within the page, and links that already choose a target, are left alone.
+const toTop = (a) => {
+  if (!a || a.target || !a.href) return;
+  try { if (new URL(a.href, location.href).origin !== location.origin) a.target = "_top"; } catch {}
+};
+document.querySelectorAll("a[href]").forEach(toTop);
+document.addEventListener("click", (e) => toTop(e.target.closest?.("a[href]")), true);
 document.querySelectorAll("a[data-space]").forEach(async (a) => {
   try {
     const r = await fetch(`https://huggingface.co/api/spaces/${a.dataset.space}`, { cache: "no-store" });

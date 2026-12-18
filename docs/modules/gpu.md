@@ -158,6 +158,20 @@ pub fn pack_act(a: &crate::q1_0::Q8Act) -> (Vec<f32>, Vec<i32>)
     stays on the CPU. No real activation has one.
   - Not yet used for inference: one invocation per row is slower than the CPU's ternary kernel (3.5–4.7 ms per
     4096×4096 or 2048×12288 product on the Vega 3). A layout with lanes per row, as `q1_0_mat_vec8`, comes next.
+- **The F16 kernel (0.4.94, `f16_mat_vec`, `pack_f16`, `verify_f16`).** One invocation per row, three bindings
+  (`F16_BINDINGS`): the weights as u32 words of two f16, the activation already widened to f32 (exact, on the CPU), the
+  output. Push constants: rows, 32-weight steps per row (rows of a multiple of 32; others stay on the CPU).
+  - Order: `f16::vec_dot_ref`'s. Four 8-lane accumulators step 32 weights at a time, then `(a0 + a2) + (a1 + a3)` per
+    lane, low half + high half, `(t0 + t1) + (t2 + t3)`. With no tail the reference's f64 step is the identity.
+  - Both factors are f16, so each product is exact in f32 and a multiply then an add is the FMA's bits, fused by the
+    driver or not. No `fma_exact` is needed.
+  - The f16 weights are widened with integer operations (normal, subnormal as mantissa × 2⁻²⁴, inf and NaN), not the
+    driver's half-float unpack, so a card that flushes f16 subnormals cannot change a bit.
+  - `verify_f16` compares every row with the CPU definition on SmolLM2-135M's shapes (576×1536, 1536×576, the tied
+    49,152×576 head), 4096×4096, and a 1000×512 shape whose weights carry subnormals, ±0 and the largest f16.
+    `bankml gpu --verify` runs it after the 1-bit and ternary verifies.
+  - Not yet used for answers: 19 ms for the head and 12–15 ms for 4096×4096 on the Vega 3, uncoalesced. Progress:
+    [v5.md](../v5.md).
 
 ### `compute.rs` — Vulkan compute
 
@@ -284,6 +298,8 @@ pub fn status_json() -> String        // GET /bankml/usage's "gpu_limiter"
 - **The forward pass with the card working.** Every token oracle runs through `Weights::mv`, so with a verified card
   present they all run with the GPU computing its share. In 0.2.14 the whole 1-bit model passed at 1,064 of 1,064
   rows with the Vega 3 on 26 % of every matrix, and the greedy and sampling checks went through the same path.
+- **`bankml gpu --verify` runs `verify_f16`** (0.4.94) on the F16 kernel; `f16_verify_data_is_order_sensitive` (CPU) shows
+  its data tells ggml's order from a plain one on most rows, and `f16_kernel_assembles` checks the module and `pack_f16`.
 - Unit tests: `software_renderers_are_never_selected_and_discrete_cards_come_first`, `discovery_never_panics`
   (`mod.rs`), `a_multi_card_flavor_is_one_device_with_its_count` (`hf.rs`), `header_and_string_words` (`spirv.rs`).
 
@@ -321,7 +337,8 @@ pub fn status_json() -> String        // GET /bankml/usage's "gpu_limiter"
 - **Speed-neutral on the APU.** On the Vega 3 the card is worth about one CPU core, and each of the 253 matrix calls
   per token pays one submit and wait, which cancels the gain (CHANGELOG 0.2.14). Per-shape calibration (0.3.7) keeps
   the card from costing decode, but does not make it faster there. One submission is in flight at a time.
-- **`Q1_0` only.** The worker is opened only for 1-bit models; there is no Q2_0 (ternary) or F16 GPU kernel yet.
+- **`Q1_0` only for answers.** The worker is opened only for 1-bit models. The ternary (0.4.1) and F16 (0.4.94) kernels are
+  bit-exact in `--verify` but not yet used for answers ([v5.md](../v5.md)).
 - **One card.** The worker uses the first selected card; several cards are not yet used together. The design for
   several cards gives each a share of every matrix's rows, which keeps each output element one card's exact dot
   product.

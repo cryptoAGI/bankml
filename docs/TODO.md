@@ -2,7 +2,7 @@
 
 What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded
 as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records,
-is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.4.91; v0.4.0 was the milestone. **The current plan is [0.5.0](#050--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
+is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.4.91; v0.4.0 was the milestone. **The current plan is [0.5.0](#050--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware), tracked step by step in [v5.md](v5.md).
 The argument for the method is [thesis.md](thesis.md). Sources:
 **R** = [research.md](research.md) (the field, 2026-09-29) · **K** = the clean-room study of KoboldCpp (docs only) ·
 **V** = the vLLM code review (main @ `36768d1`, Apache-2.0) · **Rs** = the Rust 1.95 study (the `rust` skill) ·
@@ -300,7 +300,7 @@ passes `bankml gpu --verify` bit-exact on layer-shaped data (RADV taught that a 
   budget**), Intel. Per-vendor float behaviour (fused or unfused `Fma`, denormals) is detected by the verify step, as
   `spirv.rs fma_exact` already does for RADV.
 - [ ] The F16 and Q2_0 (ternary) GPU kernels, bit-exact on the card, in `--verify`: the formats Qwen3.8 imprints and
-  the ternary line need. **Q2_0 done (0.4.1):** `q2_0_mat_vec`, bit-exact on every row of the 8B shapes and in `--verify`; not yet used for inference (a lanes-per-row layout, as `q1_0_mat_vec8`, has to beat the CPU's ternary kernel first). F16 to do.
+  the ternary line need. **Q2_0 done (0.4.1):** `q2_0_mat_vec`, bit-exact on every row of the 8B shapes and in `--verify`; not yet used for inference (a lanes-per-row layout, as `q1_0_mat_vec8`, has to beat the CPU's ternary kernel first). **F16 done (0.4.94):** `f16_mat_vec`, bit-exact on SmolLM2's shapes and on subnormals in `--verify`; not yet used for answers. Progress: [v5.md](v5.md).
 - [ ] Batched GPU submissions: Q/K/V and gate/up in one command buffer, one wait per group, persistent descriptor
   sets. Goal: a measured gain on the Vega 3.
 - [ ] Several cards: each takes a share of every matrix's rows, still one card's exact dot per element. Proven on a
