@@ -461,6 +461,21 @@ The GPU made to help writes 1 % faster and costs 17 % more energy per token, so 
 main change between them, but that study began warmer (51 °C) and at twice the idle power, so part of the gap is the laptop's state. [Record](../testing/partial/0.4.9-power-study.txt), [every reading](../testing/partial/0.4.9-power-study.json), made with
 [`testing/power_study.py`](../testing/power_study.py).
 
+## One GPU submission per matrix group (0.4.98, 2026-12-18)
+
+Laptop (Ryzen 3 3200U, Vega 3), Bonsai-1.7B, one thread, 64 greedy tokens, 3 rounds, median; the power study
+(`testing/power_study.py`), whose answers must be identical in every mode. Speed only: the energy meter was not
+readable from that session. Record: [0.4.98-paired.txt](../testing/partial/0.4.98-paired.txt).
+
+| answer tokens/s | CPU alone | card allowed | card made to help (18 % of rows) |
+|---|---:|---:|---:|
+| 0.4.97: one submission per matrix | 15.67 | 15.73 | 13.22 |
+| 0.4.98: one per Q/K/V and gate/up group | 15.58 | 15.43 | 14.76 |
+
+Batching cut the card's cost from 16 % to 5 % of the CPU-alone speed. On this integrated card helping still costs a
+little, so calibration leaves the card nearly idle by default (0.3 % of the work); a card with its own memory is where
+the group submission is meant to pay.
+
 ## The speed cards (0.2.2 gate)
 
 Drawn from the gate's record by [`tools/cards.py`](../tools/cards.py); they were on the front page until 0.4.8.

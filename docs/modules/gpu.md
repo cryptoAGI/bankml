@@ -378,7 +378,8 @@ pub fn status_json() -> String        // GET /bankml/usage's "gpu_limiter"
 
 - **Speed-neutral on the APU.** On the Vega 3 the card is worth about one CPU core, and each matrix call paid one
   submit and wait, which cancelled the gain (CHANGELOG 0.2.14). Since 0.4.98 Q/K/V and gate/up are one submission
-  each (`Worker::begin_group`), so a layer's seven calls are three; whether that gains is being measured. Per-shape calibration (0.3.7) keeps
+  each (`Worker::begin_group`), so a layer's seven calls are three: with the card made to help, answers 13.22 → 14.76
+  tokens/s on the 1.7B, still 5 % behind the CPU alone, so calibration keeps the card idle there by default. Per-shape calibration (0.3.7) keeps
   the card from costing decode, but does not make it faster there. One submission is in flight at a time.
 - **`Q1_0` only for answers.** The worker is opened only for 1-bit models. The ternary (0.4.1) and F16 (0.4.94) kernels are
   bit-exact in `--verify` but not yet used for answers ([v5.md](../v5.md)).

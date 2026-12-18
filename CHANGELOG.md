@@ -14,8 +14,12 @@
   the 8B and 1.7B forward passes, greedy and sampled generation against llama-server, and `bankml serve --native`
   ([testing/partial/0.4.98-oracles.txt](testing/partial/0.4.98-oracles.txt)). Clippy rc 0; 122 unit and 8 CLI
   tests; the on-card tests.
-- **Not yet measured:** whether it is faster or cheaper per token. The paired measurement (the power study's "card made
-  to help" mode, 0.4.97 against 0.4.98, speed and joules) comes next; the change stays only if it gains.
+- **Measured, and kept** ([testing/partial/0.4.98-paired.txt](testing/partial/0.4.98-paired.txt), the power study on
+  Bonsai-1.7B, one thread, 3 rounds, answers identical in every round): with the card made to help (18 % of the
+  rows), answers went from 13.22 to **14.76 tokens/s** (+11.6 %); the card's cost against the CPU alone fell from 16 %
+  to 5 %. With the card only allowed, calibration still keeps it nearly idle (0.3 %), and the CPU-alone and allowed
+  modes are unchanged within noise (15.4–15.7). Speed only: the energy meter was not readable from this session, so
+  the joules wait for a session that can read it.
 
 ### For 0.4.97: the ternary kernel, eight lanes to a row (2026-12-18)
 

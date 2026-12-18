@@ -1,0 +1,56 @@
+bankML 0.4.98: the paired measurement of one GPU submission per matrix group (2026-12-18)
+python3 testing/power_study.py Bonsai-1.7B-Q1_0 --rounds 3 --threads 1 --tokens 64 --idle 5 --bin <0.4.97 | 0.4.98>
+0.4.97 = 43d3009 (one submission per matrix), 0.4.98 = dfaf6e0 (one per Q/K/V and gate/up group); same machine, one after the other, plugged in.
+Speed only: the RAPL meter was not readable from this session (it needs the rapl group, given by ./install.sh power, in a new login), so no joules.
+The study refuses a round whose answers differ between modes: every round was accepted.
+
+#### 0497
+# Bonsai-1.7B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 1 thread(s), 3 rounds, 64 tokens greedy; load ['1.28', '2.65', '2.75']
+round 1      cpu: read 54 at 21.12 tok/s, wrote 64 at 15.52 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 82→90 °C
+round 1      gpu: read 54 at 21.16 tok/s, wrote 64 at 15.56 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 0.3 % of the work; kernel lookup; 85→91 °C
+round 1 gpu made: read 54 at 21.20 tok/s, wrote 64 at 13.22 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 18.3 % of the work; kernel lookup; 88→89 °C
+round 2      gpu: read 54 at 20.68 tok/s, wrote 64 at 15.73 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 0.3 % of the work; kernel lookup; 84→91 °C
+round 2 gpu made: read 54 at 21.17 tok/s, wrote 64 at 13.26 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 18.2 % of the work; kernel lookup; 78→89 °C
+round 2      cpu: read 54 at 21.15 tok/s, wrote 64 at 15.86 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 84→91 °C
+round 3 gpu made: read 54 at 21.21 tok/s, wrote 64 at 12.37 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 18.2 % of the work; kernel lookup; 79→89 °C
+round 3      cpu: read 54 at 21.21 tok/s, wrote 64 at 15.67 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 85→91 °C
+round 3      gpu: read 54 at 19.95 tok/s, wrote 64 at 15.88 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 0.3 % of the work; kernel lookup; 80→90 °C
+
+| median | cpu | gpu | gpu made |
+|---|---:|---:|---:|
+| prompt, tokens/s | 21.15 | 20.68 | 21.20 |
+| answer, tokens/s | 15.67 | 15.73 | 13.22 |
+| package, W | not measured | not measured | not measured |
+| CPU cores, W | not measured | not measured | not measured |
+| GPU, % of the generation's work | not measured | 0.3 | 18.2 |
+| J per prompt token | not measured | not measured | not measured |
+| J per answer token | not measured | not measured | not measured |
+| J per prompt token, above idle | not measured | not measured | not measured |
+| J per answer token, above idle | not measured | not measured | not measured |
+| whole computer, W (battery) | not measured | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured | not measured |
+#### 0498
+# Bonsai-1.7B-Q1_0 on AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx: 1 thread(s), 3 rounds, 64 tokens greedy; load ['0.80', '1.82', '2.41']
+round 1      cpu: read 54 at 21.11 tok/s, wrote 64 at 15.52 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 86→89 °C
+round 1      gpu: read 54 at 21.07 tok/s, wrote 64 at 15.43 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 0.3 % of the work; kernel lookup; 86→88 °C
+round 1 gpu made: read 54 at 21.36 tok/s, wrote 64 at 14.76 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 18.0 % of the work; kernel lookup; 84→89 °C
+round 2      gpu: read 54 at 21.11 tok/s, wrote 64 at 15.43 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 0.3 % of the work; kernel lookup; 85→90 °C
+round 2 gpu made: read 54 at 21.10 tok/s, wrote 64 at 14.11 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 21.7 % of the work; kernel lookup; 78→88 °C
+round 2      cpu: read 54 at 21.20 tok/s, wrote 64 at 15.58 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 83→90 °C
+round 3 gpu made: read 54 at 18.62 tok/s, wrote 64 at 14.77 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 18.0 % of the work; kernel lookup; 78→88 °C
+round 3      cpu: read 54 at 21.04 tok/s, wrote 64 at 15.68 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card not measured % of the work; kernel lookup; 84→88 °C
+round 3      gpu: read 54 at 21.15 tok/s, wrote 64 at 15.73 tok/s; package not measured W (idle not measured), cores not measured W, battery not measured W; card 0.3 % of the work; kernel lookup; 85→91 °C
+
+| median | cpu | gpu | gpu made |
+|---|---:|---:|---:|
+| prompt, tokens/s | 21.11 | 21.11 | 21.10 |
+| answer, tokens/s | 15.58 | 15.43 | 14.76 |
+| package, W | not measured | not measured | not measured |
+| CPU cores, W | not measured | not measured | not measured |
+| GPU, % of the generation's work | not measured | 0.3 | 18.0 |
+| J per prompt token | not measured | not measured | not measured |
+| J per answer token | not measured | not measured | not measured |
+| J per prompt token, above idle | not measured | not measured | not measured |
+| J per answer token, above idle | not measured | not measured | not measured |
+| whole computer, W (battery) | not measured | not measured | not measured |
+| whole computer, J per answer token, prompt included | not measured | not measured | not measured |
