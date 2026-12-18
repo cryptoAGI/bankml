@@ -301,7 +301,9 @@ passes `bankml gpu --verify` bit-exact on layer-shaped data (RADV taught that a 
   `spirv.rs fma_exact` already does for RADV.
 - [ ] The F16 and Q2_0 (ternary) GPU kernels, bit-exact on the card, in `--verify`: the formats Qwen3.8 imprints and
   the ternary line need. **Q2_0 done (0.4.1):** `q2_0_mat_vec`, bit-exact on every row of the 8B shapes and in `--verify`; not yet used for inference (a lanes-per-row layout, as `q1_0_mat_vec8`, has to beat the CPU's ternary kernel first). **F16 done (0.4.94):** `f16_mat_vec`, bit-exact on SmolLM2's shapes and on subnormals in `--verify`; not yet used for answers. Progress: [v5.md](v5.md).
-- [ ] Batched GPU submissions: Q/K/V and gate/up in one command buffer, one wait per group, persistent descriptor
+- [x] Batched GPU submissions (**0.4.98**: `Worker::begin_group`, one submission and one wait per group; with the card
+  made to help, 13.22 → 14.76 tokens/s on the 1.7B, still 5 % behind the CPU alone on the Vega 3; joules not yet
+  measured; persistent descriptor sets not done). As planned: Q/K/V and gate/up in one command buffer, one wait per group, persistent descriptor
   sets. Goal: a measured gain on the Vega 3.
 - [ ] Several cards: each takes a share of every matrix's rows, still one card's exact dot per element. Proven on a
   multi-card machine; a Hugging Face Job (`l4x4`, `a10g-largex2`) is the candidate, **only on the owner's go-ahead

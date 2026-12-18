@@ -46,10 +46,11 @@ hold ([TODO.md](TODO.md#the-road-from-030-to-100)).
 
 **Next steps** (from [TODO.md](TODO.md)):
 1. **0.4.x:**
-   - put the ternary kernel to work on the GPU (a share of each matrix, bit-exact);
+   - ~~the ternary kernel on the GPU~~: measured in 0.4.97, bit-exact but 4× slower than the CPU on the Vega 3, so
+     it waits for a card with its own memory ([v5.md](v5.md));
    - re-measure 1-bit decode on an idle machine.
 2. **0.5.0, hardware:**
-   - the F16 GPU kernel, and batched GPU submissions;
+   - the F16 GPU kernel (0.4.94, 0.4.96) and batched GPU submissions (0.4.98): done on the branch, not yet released;
    - a vendor matrix (AMD discrete, NVIDIA, Intel), each card proven by `--verify`;
    - AVX-512/VNNI kernels, NEON for ARM, and CI on x86 without AVX2.
 3. **0.6.0, more models:**
