@@ -1,0 +1,44 @@
+bankML 0.4.97: the ternary kernel, eight lanes to a row (2026-12-18)
+machine: AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx, 6.8.0-155-generic; base 2b275c2 (0.4.96)
+times are single runs, each beside the CPU's own parallel path (q2_0::mat_vec_par, 4 threads): indicative, not a benchmark
+
+$ bankml gpu --verify   (run 1; the ternary lines)
+lines bit-exact (all kernels): 32
+: q2_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact (0.48 ms; the CPU's 0.05 ms)
+: q2_0_mat_vec8 1000×512: 1000 of 1000 rows bit-exact (0.19 ms; the CPU's 0.05 ms)
+: q2_0_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (2.58 ms; the CPU's 0.62 ms)
+: q2_0_mat_vec8 4096×4096: 4096 of 4096 rows bit-exact (2.73 ms; the CPU's 0.62 ms)
+: q2_0_mat_vec 1024×12288: 1024 of 1024 rows bit-exact (2.80 ms; the CPU's 0.48 ms)
+: q2_0_mat_vec8 1024×12288: 1024 of 1024 rows bit-exact (2.19 ms; the CPU's 0.48 ms)
+: q2_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (2.59 ms; the CPU's 0.64 ms)
+: q2_0_mat_vec8 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (2.74 ms; the CPU's 0.64 ms)
+: q2_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (3.83 ms; the CPU's 0.94 ms)
+: q2_0_mat_vec8 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (5.34 ms; the CPU's 0.94 ms)
+: q2_0_mat_vec 12288×4096 (layer-shaped): 12288 of 12288 rows bit-exact (6.83 ms; the CPU's 2.24 ms)
+: q2_0_mat_vec8 12288×4096 (layer-shaped): 12288 of 12288 rows bit-exact (7.68 ms; the CPU's 2.24 ms)
+exit 0
+
+$ bankml gpu --verify   (run 2; the ternary lines)
+lines bit-exact (all kernels): 32
+: q2_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact (0.53 ms; the CPU's 0.06 ms)
+: q2_0_mat_vec8 1000×512: 1000 of 1000 rows bit-exact (0.23 ms; the CPU's 0.06 ms)
+: q2_0_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (2.69 ms; the CPU's 0.66 ms)
+: q2_0_mat_vec8 4096×4096: 4096 of 4096 rows bit-exact (2.77 ms; the CPU's 0.66 ms)
+: q2_0_mat_vec 1024×12288: 1024 of 1024 rows bit-exact (2.79 ms; the CPU's 0.45 ms)
+: q2_0_mat_vec8 1024×12288: 1024 of 1024 rows bit-exact (2.17 ms; the CPU's 0.45 ms)
+: q2_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (2.46 ms; the CPU's 0.61 ms)
+: q2_0_mat_vec8 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (3.69 ms; the CPU's 0.61 ms)
+: q2_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (3.78 ms; the CPU's 0.93 ms)
+: q2_0_mat_vec8 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (4.19 ms; the CPU's 0.93 ms)
+: q2_0_mat_vec 12288×4096 (layer-shaped): 12288 of 12288 rows bit-exact (6.44 ms; the CPU's 1.83 ms)
+: q2_0_mat_vec8 12288×4096 (layer-shaped): 12288 of 12288 rows bit-exact (7.71 ms; the CPU's 1.83 ms)
+exit 0
+
+$ cargo test --release (all)
+test result: ok. 122 passed; 0 failed; 66 ignored; 0 measured; 0 filtered out; finished in 2.98s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+$ cargo test --release gpu -- --ignored --test-threads=1 (on the card)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 185 filtered out; finished in 4.56s
+
+clippy --all-targets -D warnings: rc 0

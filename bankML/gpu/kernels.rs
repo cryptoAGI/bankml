@@ -422,7 +422,9 @@ pub fn verify_q2_0(gpu: &super::compute::Gpu) -> Result<Vec<String>, String> {
     };
     let mut lines = Vec::new();
     let pipe = gpu.pipeline(&q2_0_mat_vec(), Q1_0_BINDINGS, 8)?;
-    for &(rows, n, real) in &[(1000usize, 512usize, false), (4096, 4096, false), (1024, 12288, false), (4096, 4096, true), (2048, 12288, true)] {
+    let pipe8 = gpu.pipeline(&q2_0_mat_vec8(), Q1_0_BINDINGS, 8)?;
+    let pool = crate::par::Pool::new(std::thread::available_parallelism().map_or(1, |n| n.get()));
+    for &(rows, n, real) in &[(1000usize, 512usize, false), (4096, 4096, false), (1024, 12288, false), (4096, 4096, true), (2048, 12288, true), (12288, 4096, true)] {
         let nb = n / 64;
         let w: Vec<u8> = (0..rows * nb).flat_map(|_| {
             let mut b = [0u8; 18];
@@ -437,20 +439,36 @@ pub fn verify_q2_0(gpu: &super::compute::Gpu) -> Result<Vec<String>, String> {
         }).collect();
         let mut q8 = vec![0u8; n / 32 * 34];
         crate::q1_0::quantize_row_q8_0(&x, &mut q8);
+        let act = Q8Act2::from_q8_0(n, &q8);
         let mut cpu = vec![0.0f32; rows];
-        mat_vec(&w, rows, &Q8Act2::from_q8_0(n, &q8), &mut cpu);
+        mat_vec(&w, rows, &act, &mut cpu);
+        // the CPU's own parallel path, timed for the comparison (and checked: the same bits)
+        let mut fast = vec![0.0f32; rows];
+        let t = std::time::Instant::now();
+        crate::q2_0::mat_vec_par(&pool, &w, rows, &act, &mut fast);
+        let cpu_ms = t.elapsed().as_secs_f64() * 1e3;
+        if fast.iter().zip(&cpu).any(|(f, c)| f.to_bits() != c.to_bits()) {
+            return Err(format!("q2_0 {rows}×{n}: the CPU's parallel path differs from its kernel"));
+        }
         let (wd, wc) = pack_q2_0(&w, rows, n);
         let (ad, aq) = pack_act(&crate::q1_0::Q8Act::from_q8_0(n, &q8));
         let bufs = [gpu.upload(&wd)?, gpu.upload(&wc)?, gpu.upload(&ad)?, gpu.upload(&aq)?, gpu.buffer(rows * 4)?];
-        let t = std::time::Instant::now();
-        gpu.run(&pipe, &bufs.iter().collect::<Vec<_>>(), &[rows as u32, nb as u32], (rows as u32).div_ceil(LOCAL_SIZE))?;
-        let dt = t.elapsed().as_secs_f64() * 1e3;
-        let got = gpu.read_f32(&bufs[4], rows);
-        drop(bufs);
-        if let Some(i) = got.iter().zip(&cpu).position(|(g, c)| g.to_bits() != c.to_bits()) {
-            return Err(format!("q2_0_mat_vec {rows}×{n}: row {i} differs from the CPU kernel (gpu {:e}, cpu {:e})", got[i], cpu[i]));
+        let mut kernels = vec![("q2_0_mat_vec", &pipe, (rows as u32).div_ceil(LOCAL_SIZE))];
+        if nb % 8 == 0 {
+            kernels.push(("q2_0_mat_vec8", &pipe8, (rows as u32 * 8).div_ceil(LOCAL_SIZE)));
         }
-        lines.push(format!("q2_0_mat_vec {rows}×{n}{}: {rows} of {rows} rows bit-exact ({dt:.2} ms)", if real { " (layer-shaped)" } else { "" }));
+        for (kname, p, groups) in kernels {
+            gpu.write(&bufs[4], &vec![f32::NAN; rows]);
+            let t = std::time::Instant::now();
+            gpu.run(p, &bufs.iter().collect::<Vec<_>>(), &[rows as u32, nb as u32], groups)?;
+            let dt = t.elapsed().as_secs_f64() * 1e3;
+            let got = gpu.read_f32(&bufs[4], rows);
+            if let Some(i) = got.iter().zip(&cpu).position(|(g, c)| g.to_bits() != c.to_bits()) {
+                return Err(format!("{kname} {rows}×{n}: row {i} differs from the CPU kernel (gpu {:e}, cpu {:e})", got[i], cpu[i]));
+            }
+            lines.push(format!("{kname} {rows}×{n}{}: {rows} of {rows} rows bit-exact ({dt:.2} ms; the CPU's {cpu_ms:.2} ms)", if real { " (layer-shaped)" } else { "" }));
+        }
+        drop(bufs);
     }
     Ok(lines)
 }
@@ -618,6 +636,191 @@ pub fn q2_0_mat_vec() -> Vec<u32> {
     m.stmt(op::STORE, &[po, total]);
     m.stmt(op::BRANCH, &[l_end]);
 
+    m.label(l_end);
+    m.stmt(op::RETURN, &[]);
+    m.stmt(op::FUNCTION_END, &[]);
+    m.words()
+}
+
+/// The ternary kernel with eight invocations per row (0.4.97); dispatch `ceil(rows · 8 / 64)` workgroups, 8 rows each.
+///
+/// `q2_0::vec_dot_ref` is one chain over the blocks, `sumf = fma(d0, sumi, sumf)`, so it cannot be split into lanes
+/// as the 1-bit kernel is. But each block's `sumi` (two exact integer sums of 32 products, then
+/// `fma(d1₁, s₁, d1₀·s₀)`) depends on nothing else. Here, eight blocks at a time, invocation `lane` computes the
+/// `sumi` of block `8c + lane`; after a barrier lane 0 folds the eight into the chain in order. The integer work, nearly
+/// all of it, is spread over the lanes; the float operations and their order are the CPU's, so are the bits. Rows of a
+/// multiple of 8 blocks (512 weights); other rows use [`q2_0_mat_vec`]. Every invocation reaches every barrier: a row
+/// past the end reads the last row and writes nothing.
+pub fn q2_0_mat_vec8() -> Vec<u32> {
+    let mut m = Module::new();
+    m.capability(1);
+    m.ext_import("GLSL.std.450");
+    m.memory_model_glsl450();
+    let void = m.ty(op::TYPE_VOID, &[]);
+    let fn_ty = m.ty(op::TYPE_FUNCTION, &[void]);
+    let tbool = m.ty(op::TYPE_BOOL, &[]);
+    let u32t = m.ty(op::TYPE_INT, &[32, 0]);
+    let i32t = m.ty(op::TYPE_INT, &[32, 1]);
+    let f32t = m.ty(op::TYPE_FLOAT, &[32]);
+    let v3u = m.ty(op::TYPE_VECTOR, &[u32t, 3]);
+    let buffer_ty = |m: &mut Module, elem: u32| {
+        let arr = m.ty(op::TYPE_RUNTIME_ARRAY, &[elem]);
+        m.decorate(arr, &[dec::ARRAY_STRIDE, 4]);
+        let st = m.ty(op::TYPE_STRUCT, &[arr]);
+        m.decorate(st, &[dec::BLOCK]);
+        m.member_decorate(st, 0, &[dec::OFFSET, 0]);
+        (m.ty(op::TYPE_POINTER, &[sc::STORAGE_BUFFER, st]), m.ty(op::TYPE_POINTER, &[sc::STORAGE_BUFFER, elem]))
+    };
+    let (p_sf, pe_f) = buffer_ty(&mut m, f32t);
+    let (p_su, pe_u) = buffer_ty(&mut m, u32t);
+    let (p_si, pe_i) = buffer_ty(&mut m, i32t);
+    let bind = |m: &mut Module, p: u32, b: u32| {
+        let v = m.global(p, sc::STORAGE_BUFFER);
+        m.decorate(v, &[dec::DESCRIPTOR_SET, 0]);
+        m.decorate(v, &[dec::BINDING, b]);
+        v
+    };
+    let (wd, wcodes, ad, aq, outb) = (bind(&mut m, p_sf, 0), bind(&mut m, p_su, 1), bind(&mut m, p_sf, 2), bind(&mut m, p_si, 3), bind(&mut m, p_sf, 4));
+    let pc_st = m.ty(op::TYPE_STRUCT, &[u32t, u32t]);
+    m.decorate(pc_st, &[dec::BLOCK]);
+    m.member_decorate(pc_st, 0, &[dec::OFFSET, 0]);
+    m.member_decorate(pc_st, 1, &[dec::OFFSET, 4]);
+    let p_pc = m.ty(op::TYPE_POINTER, &[sc::PUSH_CONSTANT, pc_st]);
+    let pe_pcu = m.ty(op::TYPE_POINTER, &[sc::PUSH_CONSTANT, u32t]);
+    let pc = m.global(p_pc, sc::PUSH_CONSTANT);
+    let p_in3 = m.ty(op::TYPE_POINTER, &[sc::INPUT, v3u]);
+    let p_in1 = m.ty(op::TYPE_POINTER, &[sc::INPUT, u32t]);
+    let gid = m.global(p_in3, sc::INPUT);
+    m.decorate(gid, &[dec::BUILTIN, BUILTIN_GLOBAL_INVOCATION_ID]);
+    let lid = m.global(p_in1, sc::INPUT);
+    m.decorate(lid, &[dec::BUILTIN, BUILTIN_LOCAL_INVOCATION_INDEX]);
+    let cu: Vec<u32> = (0..40).map(|v| m.const_u32(u32t, v)).collect();
+    let c64 = m.const_u32(u32t, LOCAL_SIZE);
+    let c_sem = m.const_u32(u32t, 0x108); // AcquireRelease | WorkgroupMemory
+    let shared_ty = m.ty(op::TYPE_ARRAY, &[f32t, c64]);
+    let p_sh = m.ty(op::TYPE_POINTER, &[sc::WORKGROUP, shared_ty]);
+    let pe_sh = m.ty(op::TYPE_POINTER, &[sc::WORKGROUP, f32t]);
+    let shared = m.global(p_sh, sc::WORKGROUP);
+    let pf_f = m.ty(op::TYPE_POINTER, &[sc::FUNCTION, f32t]);
+    let pf_u = m.ty(op::TYPE_POINTER, &[sc::FUNCTION, u32t]);
+    let ci0 = m.const_u32(i32t, 0);
+    let ci1 = m.const_u32(i32t, 1);
+    let cf0 = m.const_u32(f32t, 0);
+    let c_mask = m.const_u32(u32t, 0xFFFF_F000);
+    let fty = (f32t, u32t, tbool);
+
+    let func = m.id();
+    m.entry_point_compute(func, "main", &[gid, lid], [LOCAL_SIZE, 1, 1]);
+    m.stmt(op::FUNCTION, &[void, func, 0, fn_ty]);
+    let (l_entry, l_head, l_check, l_body, l_fold, l_folded, l_cont, l_merge, l_write, l_end) =
+        (m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id());
+    m.label(l_entry);
+    let sumf = m.op(op::VARIABLE, pf_f, &[sc::FUNCTION]);
+    let cvar = m.op(op::VARIABLE, pf_u, &[sc::FUNCTION]);
+    let g = m.op(op::LOAD, v3u, &[gid]);
+    let gx = m.op(op::COMPOSITE_EXTRACT, u32t, &[g, 0]);
+    let r = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[gx, cu[3]]);
+    let lane = m.op(op::BITWISE_AND, u32t, &[gx, cu[7]]);
+    let li = m.op(op::LOAD, u32t, &[lid]);
+    let prow = m.op(op::ACCESS_CHAIN, pe_pcu, &[pc, cu[0]]);
+    let rows = m.op(op::LOAD, u32t, &[prow]);
+    let pnb = m.op(op::ACCESS_CHAIN, pe_pcu, &[pc, cu[1]]);
+    let nb = m.op(op::LOAD, u32t, &[pnb]);
+    let inrange = m.op(op::U_LESS_THAN, tbool, &[r, rows]);
+    let last = m.op(op::I_SUB, u32t, &[rows, cu[1]]);
+    let rc = m.op(op::SELECT, u32t, &[inrange, r, last]); // the row whose data is read
+    let chunks = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[nb, cu[3]]);
+    let rnb = m.op(op::I_MUL, u32t, &[rc, nb]);
+    let lane0 = m.op(op::I_EQUAL, tbool, &[lane, cu[0]]);
+    let li0 = m.op(op::I_SUB, u32t, &[li, lane]); // this row's first slot in workgroup memory
+    m.stmt(op::STORE, &[sumf, cf0]);
+    m.stmt(op::STORE, &[cvar, cu[0]]);
+    m.stmt(op::BRANCH, &[l_head]);
+
+    m.label(l_head);
+    m.stmt(op::LOOP_MERGE, &[l_merge, l_cont, 0]);
+    m.stmt(op::BRANCH, &[l_check]);
+    m.label(l_check);
+    let cv = m.op(op::LOAD, u32t, &[cvar]);
+    let more = m.op(op::U_LESS_THAN, tbool, &[cv, chunks]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[more, l_body, l_merge]);
+
+    m.label(l_body);
+    // this lane's block: 8c + lane, its sumi exactly as q2_0_mat_vec computes it
+    let c8 = m.op(op::I_MUL, u32t, &[cv, cu[8]]);
+    let iv = m.op(op::I_ADD, u32t, &[c8, lane]);
+    let blk = m.op(op::I_ADD, u32t, &[rnb, iv]);
+    let blk4 = m.op(op::I_MUL, u32t, &[blk, cu[4]]);
+    let iv2 = m.op(op::I_MUL, u32t, &[iv, cu[2]]);
+    let mut sumi = cf0;
+    for k in 0..2u32 {
+        let ab_i = m.op(op::I_ADD, u32t, &[iv2, cu[k as usize]]);
+        let pd = m.op(op::ACCESS_CHAIN, pe_f, &[ad, cu[0], ab_i]);
+        let d1 = m.op(op::LOAD, f32t, &[pd]);
+        let ab8 = m.op(op::I_MUL, u32t, &[ab_i, cu[8]]);
+        let mut sacc = ci0;
+        for w in 0..2u32 {
+            let wi = m.op(op::I_ADD, u32t, &[blk4, cu[(2 * k + w) as usize]]);
+            let pw = m.op(op::ACCESS_CHAIN, pe_u, &[wcodes, cu[0], wi]);
+            let cword = m.op(op::LOAD, u32t, &[pw]);
+            for qwi in 0..4u32 {
+                let qi = m.op(op::I_ADD, u32t, &[ab8, cu[(4 * w + qwi) as usize]]);
+                let pq = m.op(op::ACCESS_CHAIN, pe_i, &[aq, cu[0], qi]);
+                let qword = m.op(op::LOAD, i32t, &[pq]);
+                for e in 0..4u32 {
+                    let up = m.op(op::SHIFT_LEFT_LOGICAL, i32t, &[qword, cu[(24 - 8 * e) as usize]]);
+                    let q = m.op(op::SHIFT_RIGHT_ARITHMETIC, i32t, &[up, cu[24]]);
+                    let sh = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[cword, cu[(2 * (4 * qwi + e)) as usize]]);
+                    let code = m.op(op::BITWISE_AND, u32t, &[sh, cu[3]]);
+                    let codei = m.op(op::BITCAST, i32t, &[code]);
+                    let c = m.op(op::I_SUB, i32t, &[codei, ci1]);
+                    let term = m.op(op::I_MUL, i32t, &[c, q]);
+                    sacc = m.op(op::I_ADD, i32t, &[sacc, term]);
+                }
+            }
+        }
+        let sf = m.op(op::CONVERT_S_TO_F, f32t, &[sacc]);
+        sumi = if k == 0 { m.op(op::F_MUL, f32t, &[d1, sf]) } else { m.fma_exact(fty, d1, sf, sumi, c_mask, cu[1], cu[0], cf0) };
+    }
+    let ps = m.op(op::ACCESS_CHAIN, pe_sh, &[shared, li]);
+    m.stmt(op::STORE, &[ps, sumi]);
+    m.stmt(op::CONTROL_BARRIER, &[cu[2], cu[2], c_sem]);
+    m.stmt(op::SELECTION_MERGE, &[l_folded, 0]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[lane0, l_fold, l_folded]);
+    m.label(l_fold);
+    // lane 0 folds the eight blocks into the row's chain, in block order: sumf = fma(d0, sumi, sumf)
+    let mut acc = m.op(op::LOAD, f32t, &[sumf]);
+    let blk0 = m.op(op::I_ADD, u32t, &[rnb, c8]);
+    for j in 0..8usize {
+        let bj = m.op(op::I_ADD, u32t, &[blk0, cu[j]]);
+        let pd0 = m.op(op::ACCESS_CHAIN, pe_f, &[wd, cu[0], bj]);
+        let d0 = m.op(op::LOAD, f32t, &[pd0]);
+        let sj = m.op(op::I_ADD, u32t, &[li0, cu[j]]);
+        let psj = m.op(op::ACCESS_CHAIN, pe_sh, &[shared, sj]);
+        let si = m.op(op::LOAD, f32t, &[psj]);
+        acc = m.fma_exact(fty, d0, si, acc, c_mask, cu[1], cu[0], cf0);
+    }
+    m.stmt(op::STORE, &[sumf, acc]);
+    m.stmt(op::BRANCH, &[l_folded]);
+    m.label(l_folded);
+    // the slots are read before the next chunk writes them
+    m.stmt(op::CONTROL_BARRIER, &[cu[2], cu[2], c_sem]);
+    m.stmt(op::BRANCH, &[l_cont]);
+    m.label(l_cont);
+    let cv2 = m.op(op::LOAD, u32t, &[cvar]);
+    let inc = m.op(op::I_ADD, u32t, &[cv2, cu[1]]);
+    m.stmt(op::STORE, &[cvar, inc]);
+    m.stmt(op::BRANCH, &[l_head]);
+
+    m.label(l_merge);
+    let do_write = m.op(op::LOGICAL_AND, tbool, &[lane0, inrange]);
+    m.stmt(op::SELECTION_MERGE, &[l_end, 0]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[do_write, l_write, l_end]);
+    m.label(l_write);
+    let total = m.op(op::LOAD, f32t, &[sumf]);
+    let po = m.op(op::ACCESS_CHAIN, pe_f, &[outb, cu[0], r]);
+    m.stmt(op::STORE, &[po, total]);
+    m.stmt(op::BRANCH, &[l_end]);
     m.label(l_end);
     m.stmt(op::RETURN, &[]);
     m.stmt(op::FUNCTION_END, &[]);
@@ -1101,7 +1304,7 @@ mod tests {
     /// The F16 kernels assemble (0.4.94, 0.4.96): a SPIR-V header, and the words the pipeline is made from.
     #[test]
     fn f16_kernel_assembles() {
-        for w in [f16_mat_vec(), f16_mat_vec32()] {
+        for w in [f16_mat_vec(), f16_mat_vec32(), q2_0_mat_vec8()] {
             assert_eq!(w[0], 0x0723_0203);
             assert!(w.len() > 500);
         }

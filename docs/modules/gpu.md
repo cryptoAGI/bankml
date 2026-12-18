@@ -157,6 +157,13 @@ pub fn pack_act(a: &crate::q1_0::Q8Act) -> (Vec<f32>, Vec<i32>)
     verifies, and a card that fails either is not used.
   - Limit: an infinite activation scale becomes NaN through the exact FMA where the CPU gives `inf`, so such a product
     stays on the CPU. No real activation has one.
+  - **`q2_0_mat_vec8` (0.4.97)**: eight invocations per row. The CPU's chain over blocks (`sumf = fma(d0, sumi,
+    sumf)`) cannot be split, but each block's `sumi` can: eight blocks at a time, lane `l` computes block `8c + l`'s
+    two integer sums and its `sumi`, and after a barrier lane 0 folds the eight into the chain in order. Rows of a
+    multiple of 512 weights; every invocation reaches every barrier (a row past the end reads the last row and writes
+    nothing). Bit-exact on six shapes; on the Vega 3 it helps where rows are few (1024×12288: 2.8 → 2.2 ms) and not
+    where they are many, and neither ternary kernel beats the CPU's (0.6 ms for 4096×4096). `verify_q2_0` runs both
+    and prints each one's time beside `q2_0::mat_vec_par`'s.
   - Not yet used for inference: one invocation per row is slower than the CPU's ternary kernel (3.5–4.7 ms per
     4096×4096 or 2048×12288 product on the Vega 3). A layout with lanes per row, as `q1_0_mat_vec8`, comes next.
 - **The F16 kernel (0.4.94, `f16_mat_vec`, `pack_f16`, `verify_f16`).** One invocation per row, three bindings

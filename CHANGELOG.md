@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### For 0.4.97: the ternary kernel, eight lanes to a row (2026-12-18)
+
+- **`q2_0_mat_vec8`**: the CPU's ternary chain over blocks cannot be split into lanes, but each block's inner sum can.
+  Eight blocks at a time, each lane computes one block's integer sums and `sumi`; lane 0 folds the eight into the
+  chain in order after a barrier. The float operations and their order are the CPU's: bit-exact on all six verify
+  shapes, the 8B's 12288×4096 added.
+- **Measured honestly, it does not change where ternary runs.** On the Vega 3 the CPU's AVX2 ternary kernel is 3–5×
+  faster than either GPU kernel (4096×4096: 0.6 ms against 2.5–2.8 ms, in two runs). Eight lanes help where rows are
+  few (1024×12288: 2.8 → 2.2 ms), which is what a large discrete card sees; the kernel is kept, verified, for the
+  rentals. `bankml gpu --verify` now prints each ternary kernel's time beside the CPU's parallel path (itself checked
+  against the CPU kernel).
+- Checked: `--verify` exit 0, 32 of 32 kernel lines bit-exact, twice; clippy rc 0; 122 unit and 8 CLI tests; the
+  on-card tests ([testing/partial/0.4.97-gpu.txt](testing/partial/0.4.97-gpu.txt)).
+- [docs/v5.md](docs/v5.md): what the laptop has shown. Every kernel is bit-exact on the Vega 3 and none beats the CPU
+  at F16 or ternary; the GPU step that can still gain here is step 4, fewer submissions and waits.
+
 ### For 0.4.96: F16 on the card, 32 lanes to a row (2026-12-18)
 
 - **`f16_mat_vec32`**: ggml's 32 accumulators are independent chains, so each of 32 invocations runs one, over every
