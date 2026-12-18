@@ -30,6 +30,7 @@ never selected or started.
 bankml gpu              # every video card found (Vulkan, merged with /sys/class/drm) and which bankML will use, as JSON
 bankml gpu --remote     # the same, plus the GPUs Hugging Face rents (listed only)
 bankml gpu --verify     # the bit-exact kernel oracle on each selected card; exit code 2 if any card fails
+bankml gpu --vendors    # each vendor's Vulkan stack as bankML knows it, and which have a recorded pass
 ```
 
 `bankml gpu` prints `report_json(remote)`: a `devices` array, the `selected` cards, the `notes` (why a backend found
@@ -170,8 +171,14 @@ pub fn pack_act(a: &crate::q1_0::Q8Act) -> (Vec<f32>, Vec<i32>)
   - `verify_f16` compares every row with the CPU definition on SmolLM2-135M's shapes (576×1536, 1536×576, the tied
     49,152×576 head), 4096×4096, and a 1000×512 shape whose weights carry subnormals, ±0 and the largest f16.
     `bankml gpu --verify` runs it after the 1-bit and ternary verifies.
-  - Not yet used for answers: 19 ms for the head and 12–15 ms for 4096×4096 on the Vega 3, uncoalesced. Progress:
-    [v5.md](../v5.md).
+  - **`f16_mat_vec32` (0.4.96)**: the same arithmetic with 32 invocations per row, two rows to a workgroup. ggml's 32
+    accumulators are independent chains (accumulator `j·8 + l` over `k ≡ 8j + l mod 32`), so invocation `lane` runs
+    chain `lane` and neighbouring invocations read neighbouring weights. Lane 0 adds the 32 sums in ggml's tree after a
+    barrier. Bit-exact on every verify shape, 1.6–2.9× faster than `f16_mat_vec`.
+  - `verify_f16` runs both kernels and prints each one's time beside the CPU's own path (`f16::mat_vec_par`, all
+    threads, itself checked against the definition). On the Vega 3 the CPU still wins (4096×4096: 5.8 ms on the card,
+    2.9 ms on the CPU): F16 is bound by memory bandwidth, and this card shares the CPU's. Neither kernel is used for
+    answers yet. Progress: [v5.md](../v5.md).
 
 ### `compute.rs` — Vulkan compute
 
@@ -239,6 +246,24 @@ impl Worker {
 - Only the card's share of each matrix is copied to it, repacked exactly, on first use. Activations wider than
   16,384 are left to the CPU.
 - A failure to open or verify is logged (`bankml: GPU not used: …`) and the CPU path runs alone.
+
+### `vendor.rs` — what each vendor's stack is like, and who has earned trust (0.4.95)
+
+```rust
+pub const PROFILES: &[Profile]                            // AMD, NVIDIA, Intel, Arm, Qualcomm
+pub fn profile(vendor: u32) -> Option<&'static Profile>
+pub fn verified(d: &Device) -> Option<&'static Verified>  // this card's model passed --verify before, with its record
+pub fn report() -> String                                 // bankml gpu --vendors
+```
+
+One profile per PCI vendor: the Vulkan drivers that serve its cards on Linux, its wave width, the float behaviour the
+kernels guard against (fused multiply-adds: `fma_exact`, or products exact by construction as in the F16 kernel), how a
+container gets its driver, and the Hugging Face Jobs flavors with its cards. **A vendor is supported only when one of
+its cards has passed `bankml gpu --verify`, with the record in `testing/partial/`**: today AMD's Vega 3 under RADV.
+`only_a_recorded_pass_makes_a_vendor_supported` checks every verified entry's record exists. The worker never reads
+this table: a card gets work only after its own `--verify` on the machine. `bankml gpu` adds each device's
+`vendor_standing`; `bankml gpu --vendors` prints the profiles. The rented run that would verify NVIDIA is
+[huggingface.md](../huggingface.md#renting-a-card-to-verify-it-0495-ready-not-yet-run).
 
 ### `hf.rs` — Hugging Face's rented GPUs
 

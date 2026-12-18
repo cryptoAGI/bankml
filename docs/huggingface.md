@@ -75,5 +75,32 @@ The rules, stated in code and tested:
   integrated Radeon Vega 3.
 - Q2_0 (ternary) and F16 still run on the CPU. Their GPU kernels, and the vendor matrix (AMD discrete, NVIDIA,
   Intel), are in [TODO.md 0.5.0](TODO.md#050--hardware).
-- A Job recipe that runs `bankml` on a chosen flavor, with its oracle on the card, comes with the first rented run.
+- Since 0.4.94 the ternary and F16 kernels are bit-exact on the card in `--verify`; only the 1-bit one is used for answers.
+- The Job recipe is ready (0.4.95), not yet run: see below.
 - No money has been spent and none will be spent without the owner starting a Job.
+
+### Renting a card to verify it (0.4.95, ready, not yet run)
+
+Every GPU flavor Hugging Face Jobs rents is NVIDIA (2026-12-18: T4 at $0.40 an hour, L4 $0.80, A10G $1.00, up to 8×
+H200 at $40), and no NVIDIA card has passed `bankml gpu --verify`. The recipe that changes that:
+
+```sh
+python3 tools/hf_gpu_job.py                          # the plan only: flavor, price, the most it can cost; nothing rented
+python3 tools/hf_gpu_job.py --flavor t4-small --yes  # rent one T4 for at most 20 minutes (at most $0.13)
+```
+
+- [`tools/hf_gpu_job.py`](../tools/hf_gpu_job.py) reads the flavor's price from the public list, refuses a branch that
+  is not on GitHub (the card builds from there) and a flavor without a GPU, and without `--yes` prints the plan and
+  stops. With `--yes` it starts one Job (`ubuntu:24.04`, capped at `--minutes`, default 20, at most 120), follows its
+  log, cancels it on Ctrl-C, and writes the log to `testing/partial/<version>-hf-<flavor>.txt`. Its exit code is the
+  verify's.
+- [`hf/jobs/gpu-verify.sh`](../hf/jobs/gpu-verify.sh) runs in the Job: `nvidia-smi`, the driver's Vulkan libraries in
+  the container, the ICD file (written if the toolkit mounted the driver without one), `vulkaninfo --summary`, then a
+  build of bankML at the ref, `bankml gpu`, `bankml gpu --verify` and the on-card tests. It prints everything, so a Job
+  that cannot reach Vulkan still says why.
+- **The open question the first run answers:** whether Hugging Face's container runtime gives a Job the driver's Vulkan
+  library. The NVIDIA Container Toolkit mounts it only when `NVIDIA_DRIVER_CAPABILITIES` includes `graphics`; the
+  launcher asks for `all`. If the runtime ignores that, the run records it and the next step is decided from the record.
+- Rehearsed without a card: the script in `ubuntu:24.04` under podman on the laptop, which has no NVIDIA card, ran the
+  whole setup and build and stopped with exit 3, "no usable GPU" (the record of 0.4.95).
+- A vendor counts as supported only after such a record shows every kernel bit-exact ([`gpu/vendor.rs`](../bankML/gpu/vendor.rs)).

@@ -1,11 +1,11 @@
 {
  "context": "bankml.context/1",
  "persona": "bankml.persona",
- "version": "0.4.94",
- "commit": "a94a6ca",
+ "version": "0.4.96",
+ "commit": "39024be",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
- "summary": "bankML 0.4.94: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
+ "summary": "bankML 0.4.96: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
  "chunks": [
   {
    "id": "bankml",
@@ -103,7 +103,7 @@
    "source": "docs/modules/gpu.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/gpu.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/gpu.md",
-   "sha256": "1e1199cbb9b941a94a197147e66701e9685e79212f909867ca109d54cfecee14",
+   "sha256": "3c49a22a3aba2f57031a247954bf6df493da1e5c992e7283bbf303de00ee2e08",
    "text": "bankML/gpu/ finds every GPU on the machine, describes it, and puts a card to work only after it has proved that it gives the CPU kernels' bits. It is a registry of backends. Each backend is a module with one discovery function, and nothing is linked at build time: the Vulkan backend opens its driver library at run time with dlopen, so bankML builds and runs everywhere, and a machine without the library simply has no devices from that backend. A card must be a real GPU (integrated or discrete) with a compute queue. Software renderers such as Mesa's llvmpipe run on the CPU and are refused."
   },
   {

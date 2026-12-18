@@ -820,6 +820,191 @@ pub fn f16_mat_vec() -> Vec<u32> {
     m.words()
 }
 
+/// The F16 kernel with 32 invocations per row (0.4.96); dispatch `ceil(rows · 32 / 64)` workgroups, two rows each.
+///
+/// ggml's 32 accumulators are independent chains: accumulator `j·8 + l` sums the products at `k ≡ 8j + l (mod 32)`.
+/// Here invocation `lane` runs chain `lane` over weights `lane, lane + 32, …`, so neighbouring invocations read
+/// neighbouring weights (coalesced, where [`f16_mat_vec`] has each invocation walk its own row). The 32 sums meet in
+/// workgroup memory and lane 0 adds them in ggml's tree: the bits are [`f16_mat_vec`]'s and `f16::vec_dot_ref`'s.
+pub fn f16_mat_vec32() -> Vec<u32> {
+    let mut m = Module::new();
+    m.capability(1);
+    m.ext_import("GLSL.std.450");
+    m.memory_model_glsl450();
+    let void = m.ty(op::TYPE_VOID, &[]);
+    let fn_ty = m.ty(op::TYPE_FUNCTION, &[void]);
+    let tbool = m.ty(op::TYPE_BOOL, &[]);
+    let u32t = m.ty(op::TYPE_INT, &[32, 0]);
+    let f32t = m.ty(op::TYPE_FLOAT, &[32]);
+    let v3u = m.ty(op::TYPE_VECTOR, &[u32t, 3]);
+    let buffer_ty = |m: &mut Module, elem: u32| {
+        let arr = m.ty(op::TYPE_RUNTIME_ARRAY, &[elem]);
+        m.decorate(arr, &[dec::ARRAY_STRIDE, 4]);
+        let st = m.ty(op::TYPE_STRUCT, &[arr]);
+        m.decorate(st, &[dec::BLOCK]);
+        m.member_decorate(st, 0, &[dec::OFFSET, 0]);
+        (m.ty(op::TYPE_POINTER, &[sc::STORAGE_BUFFER, st]), m.ty(op::TYPE_POINTER, &[sc::STORAGE_BUFFER, elem]))
+    };
+    let (p_sf, pe_f) = buffer_ty(&mut m, f32t);
+    let (p_su, pe_u) = buffer_ty(&mut m, u32t);
+    let bind = |m: &mut Module, p: u32, b: u32| {
+        let v = m.global(p, sc::STORAGE_BUFFER);
+        m.decorate(v, &[dec::DESCRIPTOR_SET, 0]);
+        m.decorate(v, &[dec::BINDING, b]);
+        v
+    };
+    let (wts, act, outb) = (bind(&mut m, p_su, 0), bind(&mut m, p_sf, 1), bind(&mut m, p_sf, 2));
+    let pc_st = m.ty(op::TYPE_STRUCT, &[u32t, u32t]);
+    m.decorate(pc_st, &[dec::BLOCK]);
+    m.member_decorate(pc_st, 0, &[dec::OFFSET, 0]);
+    m.member_decorate(pc_st, 1, &[dec::OFFSET, 4]);
+    let p_pc = m.ty(op::TYPE_POINTER, &[sc::PUSH_CONSTANT, pc_st]);
+    let pe_pcu = m.ty(op::TYPE_POINTER, &[sc::PUSH_CONSTANT, u32t]);
+    let pc = m.global(p_pc, sc::PUSH_CONSTANT);
+    let p_in3 = m.ty(op::TYPE_POINTER, &[sc::INPUT, v3u]);
+    let p_in1 = m.ty(op::TYPE_POINTER, &[sc::INPUT, u32t]);
+    let gid = m.global(p_in3, sc::INPUT);
+    m.decorate(gid, &[dec::BUILTIN, BUILTIN_GLOBAL_INVOCATION_ID]);
+    let lid = m.global(p_in1, sc::INPUT);
+    m.decorate(lid, &[dec::BUILTIN, BUILTIN_LOCAL_INVOCATION_INDEX]);
+    let cu: Vec<u32> = (0..33).map(|v| m.const_u32(u32t, v)).collect();
+    let c64 = m.const_u32(u32t, LOCAL_SIZE);
+    let c_sem = m.const_u32(u32t, 0x108); // AcquireRelease | WorkgroupMemory
+    let shared_ty = m.ty(op::TYPE_ARRAY, &[f32t, c64]);
+    let p_sh = m.ty(op::TYPE_POINTER, &[sc::WORKGROUP, shared_ty]);
+    let pe_sh = m.ty(op::TYPE_POINTER, &[sc::WORKGROUP, f32t]);
+    let shared = m.global(p_sh, sc::WORKGROUP);
+    let pf_f = m.ty(op::TYPE_POINTER, &[sc::FUNCTION, f32t]);
+    let pf_u = m.ty(op::TYPE_POINTER, &[sc::FUNCTION, u32t]);
+    let cf0 = m.const_u32(f32t, 0);
+    let (c_ffff, c_8000, c_1f, c_3ff, c_112, c_inf) =
+        (m.const_u32(u32t, 0xFFFF), m.const_u32(u32t, 0x8000), m.const_u32(u32t, 0x1F), m.const_u32(u32t, 0x3FF), m.const_u32(u32t, 112), m.const_u32(u32t, 0x7F80_0000));
+    let c_2m24 = m.const_u32(f32t, 0x3380_0000);
+
+    let func = m.id();
+    m.entry_point_compute(func, "main", &[gid, lid], [LOCAL_SIZE, 1, 1]);
+    m.stmt(op::FUNCTION, &[void, func, 0, fn_ty]);
+    let (l_entry, l_work, l_head, l_check, l_body, l_cont, l_merge, l_after, l_sum, l_end) =
+        (m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id(), m.id());
+    m.label(l_entry);
+    let acc = m.op(op::VARIABLE, pf_f, &[sc::FUNCTION]);
+    let svar = m.op(op::VARIABLE, pf_u, &[sc::FUNCTION]);
+    let g = m.op(op::LOAD, v3u, &[gid]);
+    let gx = m.op(op::COMPOSITE_EXTRACT, u32t, &[g, 0]);
+    let r = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[gx, cu[5]]);
+    let lane = m.op(op::BITWISE_AND, u32t, &[gx, cu[31]]);
+    let half = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[lane, cu[1]]);
+    let odd = m.op(op::BITWISE_AND, u32t, &[lane, cu[1]]);
+    let shift = m.op(op::I_MUL, u32t, &[odd, cu[16]]);
+    let li = m.op(op::LOAD, u32t, &[lid]);
+    let prow = m.op(op::ACCESS_CHAIN, pe_pcu, &[pc, cu[0]]);
+    let rows = m.op(op::LOAD, u32t, &[prow]);
+    let pst = m.op(op::ACCESS_CHAIN, pe_pcu, &[pc, cu[1]]);
+    let steps = m.op(op::LOAD, u32t, &[pst]);
+    let inrange = m.op(op::U_LESS_THAN, tbool, &[r, rows]);
+    m.stmt(op::STORE, &[acc, cf0]);
+    m.stmt(op::SELECTION_MERGE, &[l_after, 0]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[inrange, l_work, l_after]);
+
+    m.label(l_work);
+    m.stmt(op::STORE, &[svar, cu[0]]);
+    let wpr = m.op(op::I_MUL, u32t, &[steps, cu[16]]);
+    let row0 = m.op(op::I_MUL, u32t, &[r, wpr]);
+    let wfirst = m.op(op::I_ADD, u32t, &[row0, half]);
+    m.stmt(op::BRANCH, &[l_head]);
+    m.label(l_head);
+    m.stmt(op::LOOP_MERGE, &[l_merge, l_cont, 0]);
+    m.stmt(op::BRANCH, &[l_check]);
+    m.label(l_check);
+    let sv = m.op(op::LOAD, u32t, &[svar]);
+    let more = m.op(op::U_LESS_THAN, tbool, &[sv, steps]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[more, l_body, l_merge]);
+
+    m.label(l_body);
+    // weight 32·s + lane: word row0 + 16·s + lane/2, its low half for an even lane, its high half for an odd one
+    let s16 = m.op(op::I_MUL, u32t, &[sv, cu[16]]);
+    let wi = m.op(op::I_ADD, u32t, &[wfirst, s16]);
+    let pw = m.op(op::ACCESS_CHAIN, pe_u, &[wts, cu[0], wi]);
+    let word = m.op(op::LOAD, u32t, &[pw]);
+    let sh = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[word, shift]);
+    let h = m.op(op::BITWISE_AND, u32t, &[sh, c_ffff]);
+    // f16 to f32 exactly, as in f16_mat_vec
+    let s0 = m.op(op::BITWISE_AND, u32t, &[h, c_8000]);
+    let sign = m.op(op::SHIFT_LEFT_LOGICAL, u32t, &[s0, cu[16]]);
+    let e0 = m.op(op::SHIFT_RIGHT_LOGICAL, u32t, &[h, cu[10]]);
+    let e = m.op(op::BITWISE_AND, u32t, &[e0, c_1f]);
+    let man = m.op(op::BITWISE_AND, u32t, &[h, c_3ff]);
+    let m13 = m.op(op::SHIFT_LEFT_LOGICAL, u32t, &[man, cu[13]]);
+    let eb = m.op(op::I_ADD, u32t, &[e, c_112]);
+    let e23 = m.op(op::SHIFT_LEFT_LOGICAL, u32t, &[eb, cu[23]]);
+    let n0 = m.op(op::BITWISE_OR, u32t, &[sign, e23]);
+    let normal = m.op(op::BITWISE_OR, u32t, &[n0, m13]);
+    let i0 = m.op(op::BITWISE_OR, u32t, &[sign, c_inf]);
+    let infnan = m.op(op::BITWISE_OR, u32t, &[i0, m13]);
+    let mf = m.op(op::CONVERT_U_TO_F, f32t, &[man]);
+    let sub = m.op(op::F_MUL, f32t, &[mf, c_2m24]);
+    let subb = m.op(op::BITCAST, u32t, &[sub]);
+    let subnormal = m.op(op::BITWISE_OR, u32t, &[subb, sign]);
+    let is0 = m.op(op::I_EQUAL, tbool, &[e, cu[0]]);
+    let is31 = m.op(op::I_EQUAL, tbool, &[e, c_1f]);
+    let a1 = m.op(op::SELECT, u32t, &[is31, infnan, normal]);
+    let b1 = m.op(op::SELECT, u32t, &[is0, subnormal, a1]);
+    let wv = m.op(op::BITCAST, f32t, &[b1]);
+    let s32 = m.op(op::I_MUL, u32t, &[sv, cu[32]]);
+    let ai = m.op(op::I_ADD, u32t, &[s32, lane]);
+    let pa = m.op(op::ACCESS_CHAIN, pe_f, &[act, cu[0], ai]);
+    let av = m.op(op::LOAD, f32t, &[pa]);
+    let prod = m.op(op::F_MUL, f32t, &[wv, av]); // exact: two f16 factors
+    let a = m.op(op::LOAD, f32t, &[acc]);
+    let n = m.op(op::F_ADD, f32t, &[a, prod]);
+    m.stmt(op::STORE, &[acc, n]);
+    m.stmt(op::BRANCH, &[l_cont]);
+    m.label(l_cont);
+    let sv2 = m.op(op::LOAD, u32t, &[svar]);
+    let inc = m.op(op::I_ADD, u32t, &[sv2, cu[1]]);
+    m.stmt(op::STORE, &[svar, inc]);
+    m.stmt(op::BRANCH, &[l_head]);
+    m.label(l_merge);
+    m.stmt(op::BRANCH, &[l_after]);
+
+    // every invocation reaches the barrier; lane 0 of each row adds the 32 chains in ggml's tree
+    m.label(l_after);
+    let mine = m.op(op::LOAD, f32t, &[acc]);
+    let ps = m.op(op::ACCESS_CHAIN, pe_sh, &[shared, li]);
+    m.stmt(op::STORE, &[ps, mine]);
+    m.stmt(op::CONTROL_BARRIER, &[cu[2], cu[2], c_sem]);
+    let lane0 = m.op(op::I_EQUAL, tbool, &[lane, cu[0]]);
+    let do_sum = m.op(op::LOGICAL_AND, tbool, &[lane0, inrange]);
+    m.stmt(op::SELECTION_MERGE, &[l_end, 0]);
+    m.stmt(op::BRANCH_CONDITIONAL, &[do_sum, l_sum, l_end]);
+    m.label(l_sum);
+    let v: Vec<u32> = (0..32usize)
+        .map(|j| {
+            let ij = m.op(op::I_ADD, u32t, &[li, cu[j]]);
+            let pj = m.op(op::ACCESS_CHAIN, pe_sh, &[shared, ij]);
+            m.op(op::LOAD, f32t, &[pj])
+        })
+        .collect();
+    let rl: Vec<u32> = (0..8)
+        .map(|l| {
+            let x = m.op(op::F_ADD, f32t, &[v[l], v[16 + l]]);
+            let y = m.op(op::F_ADD, f32t, &[v[8 + l], v[24 + l]]);
+            m.op(op::F_ADD, f32t, &[x, y])
+        })
+        .collect();
+    let t: Vec<u32> = (0..4).map(|l| m.op(op::F_ADD, f32t, &[rl[l], rl[l + 4]])).collect();
+    let t01 = m.op(op::F_ADD, f32t, &[t[0], t[1]]);
+    let t23 = m.op(op::F_ADD, f32t, &[t[2], t[3]]);
+    let total = m.op(op::F_ADD, f32t, &[t01, t23]);
+    let po = m.op(op::ACCESS_CHAIN, pe_f, &[outb, cu[0], r]);
+    m.stmt(op::STORE, &[po, total]);
+    m.stmt(op::BRANCH, &[l_end]);
+    m.label(l_end);
+    m.stmt(op::RETURN, &[]);
+    m.stmt(op::FUNCTION_END, &[]);
+    m.words()
+}
+
 /// F16 rows repacked for [`f16_mat_vec`]: two f16 to a u32 word, the first in the low half (the file's own byte order).
 pub fn pack_f16(w: &[u8]) -> Vec<u32> {
     w.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect()
@@ -839,6 +1024,8 @@ pub fn verify_f16(gpu: &super::compute::Gpu) -> Result<Vec<String>, String> {
     };
     let mut lines = Vec::new();
     let pipe = gpu.pipeline(&f16_mat_vec(), F16_BINDINGS, 8)?;
+    let pipe32 = gpu.pipeline(&f16_mat_vec32(), F16_BINDINGS, 8)?;
+    let pool = crate::par::Pool::new(std::thread::available_parallelism().map_or(1, |n| n.get()));
     for &(rows, n, edges) in &[(1000usize, 512usize, true), (1536, 576, false), (576, 1536, false), (49152, 576, false), (4096, 4096, false)] {
         let w: Vec<u16> = (0..rows * n)
             .map(|_| {
@@ -855,16 +1042,28 @@ pub fn verify_f16(gpu: &super::compute::Gpu) -> Result<Vec<String>, String> {
         let wb: Vec<u8> = w.iter().flat_map(|h| h.to_le_bytes()).collect();
         let cpu: Vec<f32> = (0..rows).map(|i| crate::f16::vec_dot_ref(&wb[i * n * 2..(i + 1) * n * 2], &y)).collect();
         let yf: Vec<f32> = y.iter().map(|&h| f16_to_f32(h)).collect();
-        let bufs = [gpu.upload(&pack_f16(&wb))?, gpu.upload(&yf)?, gpu.buffer(rows * 4)?];
+        // the CPU's own path (all threads), for the comparison the worker will make
+        let mut fast = vec![0.0f32; rows];
         let t = std::time::Instant::now();
-        gpu.run(&pipe, &bufs.iter().collect::<Vec<_>>(), &[rows as u32, (n / 32) as u32], (rows as u32).div_ceil(LOCAL_SIZE))?;
-        let dt = t.elapsed().as_secs_f64() * 1e3;
-        let got = gpu.read_f32(&bufs[2], rows);
-        drop(bufs);
-        if let Some(i) = got.iter().zip(&cpu).position(|(g, c)| g.to_bits() != c.to_bits()) {
-            return Err(format!("f16_mat_vec {rows}×{n}: row {i} differs from the CPU definition (gpu {:e}, cpu {:e})", got[i], cpu[i]));
+        crate::f16::mat_vec_par(&pool, &wb, rows, &y, &mut fast);
+        let cpu_ms = t.elapsed().as_secs_f64() * 1e3;
+        if fast.iter().zip(&cpu).any(|(f, c)| f.to_bits() != c.to_bits()) {
+            return Err(format!("f16 {rows}×{n}: the CPU's fast path differs from its definition"));
         }
-        lines.push(format!("f16_mat_vec {rows}×{n}{}: {rows} of {rows} rows bit-exact ({dt:.2} ms)", if edges { " (subnormals, zeros, the largest f16)" } else { "" }));
+        let bufs = [gpu.upload(&pack_f16(&wb))?, gpu.upload(&yf)?, gpu.buffer(rows * 4)?];
+        let what = if edges { " (subnormals, zeros, the largest f16)" } else { "" };
+        for (kname, p, groups) in [("f16_mat_vec", &pipe, (rows as u32).div_ceil(LOCAL_SIZE)), ("f16_mat_vec32", &pipe32, (rows as u32 * 32).div_ceil(LOCAL_SIZE))] {
+            gpu.write(&bufs[2], &vec![f32::NAN; rows]);
+            let t = std::time::Instant::now();
+            gpu.run(p, &bufs.iter().collect::<Vec<_>>(), &[rows as u32, (n / 32) as u32], groups)?;
+            let dt = t.elapsed().as_secs_f64() * 1e3;
+            let got = gpu.read_f32(&bufs[2], rows);
+            if let Some(i) = got.iter().zip(&cpu).position(|(g, c)| g.to_bits() != c.to_bits()) {
+                return Err(format!("{kname} {rows}×{n}: row {i} differs from the CPU definition (gpu {:e}, cpu {:e})", got[i], cpu[i]));
+            }
+            lines.push(format!("{kname} {rows}×{n}{what}: {rows} of {rows} rows bit-exact ({dt:.2} ms; the CPU's {cpu_ms:.2} ms)"));
+        }
+        drop(bufs);
     }
     Ok(lines)
 }
@@ -899,12 +1098,13 @@ mod tests {
         assert!(differ > rows / 2, "only {differ} of {rows} rows tell the orders apart");
     }
 
-    /// The F16 kernel assembles (0.4.94): a SPIR-V header, and the words the pipeline is made from.
+    /// The F16 kernels assemble (0.4.94, 0.4.96): a SPIR-V header, and the words the pipeline is made from.
     #[test]
     fn f16_kernel_assembles() {
-        let w = f16_mat_vec();
-        assert_eq!(w[0], 0x0723_0203);
-        assert!(w.len() > 1000);
+        for w in [f16_mat_vec(), f16_mat_vec32()] {
+            assert_eq!(w[0], 0x0723_0203);
+            assert!(w.len() > 500);
+        }
         assert_eq!(pack_f16(&[1, 2, 3, 4, 5, 6, 7, 8]), vec![0x0403_0201, 0x0807_0605]);
     }
 

@@ -1,0 +1,57 @@
+bankML 0.4.95: hf/jobs/gpu-verify.sh rehearsed without a card (2026-12-18)
+podman run --rm -e BANKML_REF=r0494 -e NVIDIA_DRIVER_CAPABILITIES=all docker.io/library/ubuntu:24.04 bash -c "$(cat hf/jobs/gpu-verify.sh)"
+on the laptop (no NVIDIA card): the expected end is exit 3, no usable GPU. Found: with no card the on-card tests skip and count as passed; the script now runs them with --nocapture so a skip shows in the record.
+
+
+== bankML GPU verify on a rented card · ref r0494 · 2026-12-18T06:58:38Z
+NVIDIA_DRIVER_CAPABILITIES=all · 4 CPU threads · 6.8.0-155-generic
+
+== the card (nvidia-smi)
+bash: line 16: nvidia-smi: command not found
+nvidia-smi: not available
+
+== setup
+debconf: delaying package configuration, since apt-utils is not installed
+installed: the Vulkan loader, vulkan-tools, a C toolchain
+
+== the driver's Vulkan pieces in this container
+libGLX_nvidia.so.0: missing
+libnvidia-glvkspirv.so: missing
+libnvidia-gpucomp.so: missing
+libnvidia-glcore.so: missing
+libEGL_nvidia.so.0: missing
+nvidia_icd.json: missing, and the driver's Vulkan library is not mounted (NVIDIA_DRIVER_CAPABILITIES needs graphics)
+
+== vulkaninfo --summary
+
+== build bankML (r0494)
+commit 39024beae4eaf3818874c75505805345e947dbec
+info: latest update on 2026-10-01 for version 1.99.0 (b940084d7 2026-09-28)
+info: downloading 4 components
+warn: the missing active toolchain `1.99.0-x86_64-unknown-linux-gnu` has been auto-installed
+warn: this might cause rustup commands to take longer time to finish than expected
+info: you may opt out with `RUSTUP_AUTO_INSTALL=0` or `rustup set auto-install disable`
+bankml 0.4.95
+
+== bankml gpu
+{"devices": [], "selected": [], "notes": ["vulkan: vkCreateInstance failed (-9)"], "kernels": "Q1_0 on a verified card (a calibrated share of each 1-bit matrix's rows, `bankml gpu --verify`); Q2_0 and F16 on the CPU"}
+
+== bankml gpu --vendors (what was expected)
+NVIDIA: not verified — no card has passed `bankml gpu --verify`; rentable on Hugging Face (19 flavors, from t4-small)
+  drivers:   the proprietary driver (libGLX_nvidia.so.0, ICD nvidia_icd.json); NVK (Mesa, open, Turing and newer)
+  wave:      32 (a warp) on every generation
+  floats:    the compiler contracts a multiply and an add into FFMA: the same guard as RADV applies (fma_exact where a product is inexact). FP32 denormals are kept by default; the verify data includes them for F16
+  container: the NVIDIA Container Toolkit mounts the Vulkan driver only when NVIDIA_DRIVER_CAPABILITIES includes `graphics` (or is `all`); the ICD file may still be missing and is written by hf/jobs/gpu-verify.sh
+  rent:      t4-small, t4-medium, l4x1, l4x4, a10g-small, a10g-large, a10g-largex2, a10g-largex4, l40sx1, l40sx4, l40sx8, a100-large, a100x4, a100x8, rtx-pro-6000, h200, h200x2, h200x4, h200x8 (tools/hf_gpu_job.py; nothing is rented without --yes)
+
+
+== bankml gpu --verify
+bankml gpu --verify: no usable GPU found; bankml runs on the CPU
+
+== the on-card tests (cargo test --release gpu -- --ignored)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 185 filtered out; finished in 0.01s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.00s
+
+== done: verify exit 3
+== container exit 3

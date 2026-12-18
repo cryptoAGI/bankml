@@ -57,6 +57,7 @@ say "bankml gpu --verify"
 rc=$?
 if ./target/release/bankml gpu --verify | grep -q "no usable GPU found"; then rc=3; fi
 say "the on-card tests (cargo test --release gpu -- --ignored)"
-cargo test --release -q gpu -- --ignored 2>&1 | grep -E "^test result|FAILED|panicked|skipped" | head
+# --nocapture: a test with no card prints "skipped" and still counts as passed, so the skip must show in the record
+cargo test --release -q gpu -- --ignored --nocapture 2>&1 | grep -E "^test result: [a-zA-Z]+\. [1-9]|FAILED|panicked|skipped" | head
 say "done: verify exit $rc"
 exit $rc

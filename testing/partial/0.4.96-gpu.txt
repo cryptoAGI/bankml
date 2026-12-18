@@ -1,0 +1,26 @@
+bankML 0.4.96: F16 on the card, 32 lanes to a row (2026-12-18)
+machine: AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx, 6.8.0-155-generic; base 39024be (0.4.95)
+
+$ bankml gpu --verify   (the F16 lines; each kernel's time beside the CPU's own path on all threads)
+lines bit-exact (all kernels): 25
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 1000×512 (subnormals, zeros, the largest f16): 1000 of 1000 rows bit-exact (0.59 ms; the CPU's 0.23 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec32 1000×512 (subnormals, zeros, the largest f16): 1000 of 1000 rows bit-exact (0.27 ms; the CPU's 0.23 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 1536×576: 1536 of 1536 rows bit-exact (0.65 ms; the CPU's 0.25 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec32 1536×576: 1536 of 1536 rows bit-exact (0.42 ms; the CPU's 0.25 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 576×1536: 576 of 576 rows bit-exact (0.98 ms; the CPU's 0.23 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec32 576×1536: 576 of 576 rows bit-exact (0.47 ms; the CPU's 0.23 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 49152×576: 49152 of 49152 rows bit-exact (13.87 ms; the CPU's 4.99 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec32 49152×576: 49152 of 49152 rows bit-exact (8.79 ms; the CPU's 4.99 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (11.71 ms; the CPU's 2.89 ms)
+AMD Radeon Vega 3 Graphics (RADV RAVEN2): f16_mat_vec32 4096×4096: 4096 of 4096 rows bit-exact (4.86 ms; the CPU's 2.89 ms)
+exit 0
+
+$ cargo test --release (all)
+test result: ok. 122 passed; 0 failed; 66 ignored; 0 measured; 0 filtered out; finished in 2.88s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+$ cargo test --release gpu -- --ignored --test-threads=1 (on the card)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 185 filtered out; finished in 4.51s
+
+$ cargo clippy --release --all-targets -- -D warnings
+rc 0

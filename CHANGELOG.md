@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+### For 0.4.96: F16 on the card, 32 lanes to a row (2026-12-18)
+
+- **`f16_mat_vec32`**: ggml's 32 accumulators are independent chains, so each of 32 invocations runs one, over every
+  32nd weight; neighbouring invocations read neighbouring weights, and lane 0 adds the 32 sums in ggml's tree. On the
+  Vega 3: bit-exact on all five verify shapes, 1.6–2.9× faster than `f16_mat_vec` (4096×4096: 12.5 → 5.8 ms; the
+  49,152×576 head: 13.8 → 8.8 ms).
+- **Still slower than the CPU on this laptop** (4096×4096: 5.8 ms against 2.9 ms on four threads; the head 8.8 against
+  5.0). F16 is bound by memory bandwidth and the Vega 3 shares the CPU's DDR4, so no layout makes it win here; F16 stays
+  on the CPU. A card with its own memory decides, and `bankml gpu --verify` now prints each kernel's time beside the
+  CPU's (after checking the CPU's fast path against its definition) so the rented run measures exactly that.
+- Checked: `bankml gpu --verify` exit 0; clippy rc 0; 122 unit and 8 CLI tests; the on-card tests
+  ([testing/partial/0.4.96-gpu.txt](testing/partial/0.4.96-gpu.txt)).
+
+### For 0.4.95: a profile for each GPU vendor, and the kit to verify a rented card (2026-12-18)
+
+- **`bankML/gpu/vendor.rs`**: one profile per vendor (AMD, NVIDIA, Intel, Arm, Qualcomm): the Vulkan drivers that
+  serve its cards, its wave width, the float behaviour the kernels guard against, how a container gets its driver,
+  and the Hugging Face flavors with its cards. **A vendor is supported only when one of its cards has a recorded
+  `--verify` pass**: AMD (the Vega 3 under RADV) today. `bankml gpu --vendors` prints the profiles; `bankml gpu` gives
+  each device a `vendor_standing` (a software renderer: never used; a rented card: how to verify it). The worker
+  never reads the table: a card works only after its own `--verify` on the machine.
+- **The Hugging Face Job kit**, ready and not yet run. Every GPU Hugging Face rents is NVIDIA, and no NVIDIA card has
+  been verified. `tools/hf_gpu_job.py` prints the plan (flavor, price, the most it can cost: one T4 for 20 minutes is
+  at most $0.13) and rents nothing without `--yes`; it refuses an unpushed branch and a flavor with no GPU, caps the
+  job's minutes, cancels on Ctrl-C and writes the log to `testing/partial/<version>-hf-<flavor>.txt`.
+  `hf/jobs/gpu-verify.sh` runs in the Job: the card, the driver's Vulkan libraries and ICD file (written if missing),
+  `vulkaninfo`, a build at the ref, `bankml gpu --verify` and the on-card tests.
+- **Rehearsed without a card** ([0.4.95-hf-rehearsal.txt](testing/partial/0.4.95-hf-rehearsal.txt)): the script in
+  `ubuntu:24.04` under podman on the laptop ran the setup, reported each missing NVIDIA library, built bankML 0.4.95
+  from GitHub, and stopped with exit 3, "no usable GPU found", as designed. It found one flaw, fixed: with no card the
+  on-card tests skip and still count as passed, so the script now runs them with `--nocapture` and keeps the skip
+  lines in the record.
+- Tests: `only_a_recorded_pass_makes_a_vendor_supported` (every verified entry's record exists),
+  `the_rentable_flavors_are_nvidia`. Clippy rc 0; 122 unit and 8 CLI tests. One run of the on-card tests failed
+  `gpu_objects_are_released_on_drop` once and then passed 6 of 6 (3 in parallel, 3 one at a time): the test reads the
+  driver's machine-wide memory counters, which another user of the card can move. Recorded, not hidden.
+- Docs: [modules/gpu.md](docs/modules/gpu.md) (`vendor.rs`), [huggingface.md](docs/huggingface.md) (renting a card to
+  verify it), [v5.md](docs/v5.md) step 9 ready.
+
 ### For 0.4.94: the F16 GPU kernel, bit-exact on the card; the road to 0.5.0 tracked (2026-12-18)
 
 - **`f16_mat_vec`** (`bankML/gpu/kernels.rs`): the F16 matrix–vector product on the card, in `ggml_vec_dot_f16`'s
