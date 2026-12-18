@@ -2,15 +2,30 @@
 
 ## Unreleased
 
+### The Hugging Face Space, reworked (2026-12-18)
+
+- **The ground is DeltaVerse's triad genesis**, looping: a point, a second, a third, the triangle, its subdivision, the
+  copies that turn, the spin, the join. No letters (the bankML word of 12-17 is gone, and its copy with it).
+- **The field is docked at the bottom** from the first visit, on every screen. Its grip pulls it free to float; dragged
+  near an edge it docks there again; a later visit keeps where it was left. The page's end clears it.
+- **The typing line sits on the box's centre line**, not at its top, and grows with the text; the mic is centred.
+- **From the good versions:** the left pill is short and has a dot, as in bankML UIF (green when bankML answers with a
+  receipt, amber when not bankML; it was cut off at "not ba…"); and the console's rule that Send stays uncovered (the
+  action bar wraps onto its own row in a narrow field).
+- **Source:** ultimate-bankml-ui `space-0493` (5b9748e, on `space-047`), rebuilt into `hf/space/uif-space.js`, `.css`.
+- **Checked** in headless Brave at 1366 px and on a 390 px phone: docked at the bottom on both, the typing line 0 px
+  off centre, three lines grow the field, pulled free and docked again by dragging, Send the top element throughout, the
+  pill whole, the footer clear of the field, triad genesis drawing; no script errors.
+
 ### Savante's ground spells SAVANTE (2026-12-18)
 
 - **Savante's pages** (7873, and the view on 7874) draw **SAVANTE** where they drew DELTAVERSE. With the pointer on a
   letter, it says what the letter stands for in Savante. The letters come from `sAGI/substrate/wordmark.js`, bankML's
-  copy of DeltaVerse's ground with an N added (and b a n k, M for the Space), the same file as the Space's; the
-  DeltaVerse files stay pinned byte for byte, and the console keeps DeltaVerse's own ground.
+  copy of DeltaVerse's ground with an N added (and b a n k, M); the DeltaVerse files stay pinned byte for byte, and the
+  console keeps DeltaVerse's own ground.
   ([the substrate](docs/substrate.md#savantes-pages))
-- **Checked:** the UI tests (three new: Savante's pages spell SAVANTE with a meaning per letter; the console's ground is
-  unchanged; the two copies are one file), the console tests and the substrate test, all ok; the bundle booted in
+- **Checked:** the UI tests (two new: Savante's pages spell SAVANTE with a meaning per letter; the console's ground is
+  unchanged), the console tests and the substrate test, all ok; the bundle booted in
   headless Brave draws all seven letters (S 123, A 127, V 101, A 127, N 160, T 95, E 118 triangles), and the Space still
   draws bankML; no script errors.
 

@@ -27,7 +27,7 @@ MANIFEST = DIR / "SUBSTRATE.json"
 ADAPTER = DIR / "savante_substrate.js"
 BANKML = DIR / "bankml.substrate"
 # bankML's own copy of the ground, which can spell Savante's and bankML's words (not pinned: it is ours, in this
-# repository's history, like the adapter; the same file as hf/space/deltaverse-substrate.js)
+# repository's history, like the adapter)
 WORDMARK = DIR / "wordmark.js"
 # Savante's word for the ground, and what each letter stands for (shown when the pointer is on it)
 SAVANTE = {"word": "SAVANTE", "acronym": [

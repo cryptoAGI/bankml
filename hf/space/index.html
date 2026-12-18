@@ -107,7 +107,7 @@
     #mark{z-index:0; opacity:.9;}
     #layer{z-index:1; opacity:0; transition:opacity 1.2s ease;}
     main,footer{position:relative; z-index:2;}
-    main{max-width:780px; margin:0 auto; padding:56px 16px 24px;}
+    main{max-width:780px; margin:0 auto; padding:56px 16px 190px;}  /* the end of the page clears the field docked at the bottom */
     .hero{text-align:center; padding:2.5vh 0 2vh;}
     .hero .delta{font-size:15px; letter-spacing:.5em; color:rgba(var(--cy),.75); text-transform:uppercase;}
     .hero .delta a{color:inherit;border:none;text-decoration:none} .hero .delta a:hover,.hero .delta a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px}
@@ -834,29 +834,20 @@
       <a href="https://deltaverse.pythai.net/bankml">deltaverse.pythai.net/bankml</a></p>
   </footer>
 
-  <script src="https://deltaverse.pythai.net/engine/frequency-source.js?v=09912494"></script>
-  <script src="deltaverse-substrate.js"></script>  <!-- bankML's copy: the ground reads bankML (b, a, n, k and M added; MIT, LICENSE-DeltaVerse) -->
-  <script>
-  (() => {
-    if (!window.DVDeltaverse) return;                 // the page stands without its ground
-    const mark = new DVDeltaverse.Field('#mark', { demo: true, scale: 1.35, depth: 0.62, word: 'bankML', acronym: [
-      /* b */ ['bit-exact with llama.cpp', 'bound to its sha256 pin', 'built in Rust'],
-      /* a */ ['an answer with a receipt', 'AVX2 kernels', 'auditable oracles'],
-      /* n */ ['no dependencies', 'native on your CPU', 'nothing to install around it'],
-      /* k */ ['kernels for 1-bit and ternary', 'keeps its own measurements', 'known energy per token'],
-      /* M */ ['models, verified', 'MIT OR Apache-2.0', 'measured, not claimed'],
-      /* L */ ['language models in 1 bit', 'llama.cpp, token for token', 'loopback serve'] ] }).start();
-    window.DVMark = mark;
-    if (window.FrequencySource) { try { mark.attachFrequency(new FrequencySource()); } catch (e) {} }
-  })();
-  </script>
   <script src="https://deltaverse.pythai.net/engine/ngn/half-sweep.js?v=09912494"></script>
   <script src="https://deltaverse.pythai.net/engine/ngn/triad-genesis.js?v=09912494"></script>
+  <script>
+  /* the ground: DeltaVerse's triad genesis, three points and everything after, looping (no letters) */
+  (() => {
+    if (!window.DVTriadGenesis) return;               // the page stands without its ground
+    try { window.DVGround = new DVTriadGenesis.Field(document.getElementById('mark'), { loop: true, radius: 0.3 }).start(); } catch (e) {}
+  })();
+  </script>
   <script src="https://deltaverse.pythai.net/engine/ngn/platonic-lattice.js?v=09912494"></script>
   <script src="https://deltaverse.pythai.net/engine/ngn/prime-horizon.js?v=09912494"></script>
   <script src="https://deltaverse.pythai.net/engine/ngn/emergent-menu.js?v=09912494"></script>
   <script>
-  /* the bankML substrate: the DELTAVERSE ground under the page, and one layer chosen from the ⟁ layers menu,
+  /* the bankML substrate: triad genesis under the page, and one layer chosen from the ⟁ layers menu,
      'ground only' first and the default — as on the landing page and in bankML's Savante UI (sAGI/substrate) */
   (function layers(){
     if (!window.DVEmergentMenu) return;
@@ -864,7 +855,6 @@
     var MAKE = {
       'platonic-lattice': function(){ return window.DVPlatonicLattice && new DVPlatonicLattice.Field(cv, { scale:0.30, scope:0.5, pop:9, nested:true }); },
       'prime-horizon':    function(){ return window.DVPrimeHorizon && new DVPrimeHorizon.Field(cv, { cols:110 }); },
-      'triad-genesis':    function(){ return window.DVTriadGenesis && new DVTriadGenesis.Field(cv, { loop:true }); },
       'half-sweep':       function(){ return window.DVHalfSweep && new DVHalfSweep.Field(cv, { axis:'both' }); }
     };
     var layer = 'none';
@@ -883,7 +873,6 @@
       items:[ {id:'none',label:'ground only'},
               {id:'platonic-lattice',label:'platonic lattice'},
               {id:'prime-horizon',label:'prime horizon'},
-              {id:'triad-genesis',label:'triad genesis'},
               {id:'half-sweep',label:'half sweep'} ],
       onSelect:function(it){ mount(it.id); }
     });

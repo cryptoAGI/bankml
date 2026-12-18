@@ -91,7 +91,7 @@ for growth of the last answer, and for the receipt line. A page that knows more 
 | `sAGI/substrate/vendor/*.js` | DeltaVerse files copied byte for byte (MIT, `vendor/LICENSE-DeltaVerse`) |
 | [`sAGI/substrate/SUBSTRATE.json`](../sAGI/substrate/SUBSTRATE.json) | the pins: each file's git blob sha and sha256 at the DeltaVerse commit; the ground and layers |
 | [`sAGI/substrate/savante_substrate.js`](../sAGI/substrate/savante_substrate.js) | the adapter, `bkSubstrate` (ours, `MIT OR Apache-2.0`) |
-| [`sAGI/substrate/wordmark.js`](../sAGI/substrate/wordmark.js) | bankML's copy of DeltaVerse's ground (MIT), with the letterforms DeltaVerse lacks (N, M, and b a n k in lower case), so it can spell SAVANTE and bankML. Ours, in this repository's history like the adapter, so not pinned; the same bytes as the Space's [`hf/space/deltaverse-substrate.js`](../hf/space/deltaverse-substrate.js) (`testing/test_ui.py` checks) |
+| [`sAGI/substrate/wordmark.js`](../sAGI/substrate/wordmark.js) | bankML's copy of DeltaVerse's ground (MIT), with the letterforms DeltaVerse lacks (N, M, and b a n k in lower case), so it can spell SAVANTE and bankML. Ours, in this repository's history like the adapter, so not pinned |
 | [`sAGI/substrate.py`](../sAGI/substrate.py) | checks every pin, builds the bundle; `load_js()` for Gradio, `bundle()` for view's `/substrate.js`; `bundle(SAVANTE)` swaps the ground for `wordmark.js` spelling SAVANTE, with each letter's meanings. The console's bundle keeps DeltaVerse's pinned ground |
 
 The pin rule is the same as the model pin: **a vendored file that does not match its pin is left out of

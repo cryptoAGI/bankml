@@ -620,12 +620,18 @@ window.bankmlSpaceEngine = {
       return failed("✗ " + WHO_FAILED[m] + msg + hint(m, msg), done, progress, streamed);
     }
   },
+  // the field's left pill: short, so it is never cut off (who speaks is the page's own choice above; Savante is named)
   status() {
-    const m = mode(), who = PERSONAS[speaker].label;
-    if (m === "space") return `${who} · free CPU · not bankML, no receipt`;
-    if (m === "browse") return stats.browse ? `${who} · ✓ ${stats.browse.model.replace(/\.gguf$/, "")} · ${stats.browse.threads} thr` : `${who} · browseML not loaded`;
-    if (m === "local") return stats.local?.verified?.guard === "play" ? `${who} · ✓ ${stats.local.verified.name || "your bankML"}` : `${who} · your bankML: connect`;
-    return `${who} · Hugging Face (not bankML)`;
+    const m = mode(), as = speaker === "savante" ? "Savante · " : "";
+    if (m === "space") return `${as}free CPU · not bankML`;
+    if (m === "browse") return stats.browse ? `${as}browseML · ✓ ${stats.browse.model.replace(/\.gguf$/, "").replace(/-Q1_0$/, "")}` : `${as}browseML · not loaded`;
+    if (m === "local") return stats.local?.verified?.guard === "play" ? `${as}your bankML · ✓ verified` : `${as}your bankML · connect`;
+    return `${as}Hugging Face · not bankML`;
+  },
+  // its dot: green when bankML answers with a receipt (browseML loaded, or your own bankML verified), amber otherwise
+  tone() {
+    const m = mode();
+    return (m === "browse" && browseml.isReady()) || (m === "local" && stats.local?.verified?.guard === "play") ? "bankml" : "other";
   },
   /** What is being typed: its length, and how long the first word took last time from this answerer. The persona and the
    *  measurements are read before every question, so the question's own length says little about the wait. */
@@ -1069,6 +1075,6 @@ window.bankmlSpaceEngine.actions = pageCommands;
   mountCreds();
   // the input field: mounted once its engine (above) exists
   const mountUIF = () => window.BankmlSpaceUIF && window.BankmlSpaceUIF.mount($("uif-root"), window.bankmlSpaceEngine,
-    { placeholder: "Ask bankML…", terminalPlaceholder: "T mode: help · engine · connect · load · status · ask" });
+    { placeholder: "Ask bankML…", terminalPlaceholder: "T mode: help · engine · connect · load · status · ask", dock: "bottom" });
   if (window.BankmlSpaceUIF) mountUIF(); else window.addEventListener("load", mountUIF, { once: true });
 })();

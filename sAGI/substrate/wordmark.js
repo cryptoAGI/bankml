@@ -3,8 +3,8 @@
  * bankML's copy of DeltaVerse's engine/ngn/deltaverse-substrate.js (MIT, LICENSE-DeltaVerse), taken 2026-12-18, so
  * the ground can spell bankML's words: the letterforms b, a, n, k (lower case, on an x-height of 0.42), M and N; the
  * word keeps its case wherever a letterform of that case exists; and it is DVWordmark, taking the name DVDeltaverse
- * only where no DeltaVerse ground is loaded. One file in two places, byte for byte: sAGI/substrate/wordmark.js
- * (Savante's ground, SAVANTE) and hf/space/deltaverse-substrate.js (the Space's, bankML).
+ * only where no DeltaVerse ground is loaded. Savante's ground (SAVANTE); the Space spelled bankML with it from
+ * 2026-12-17 to 12-18, and now draws DeltaVerse's triad genesis instead.
  *
  * deltaverse-substrate.js — DVDeltaverse · the wordmark as a triangulated 3D layer
  *
