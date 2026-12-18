@@ -212,10 +212,11 @@ const receiptVerdict = (rc, ok) => rc
 
 // ── the session counter: the engines' own token counts, delivered answers only; while one streams, its pieces ─────
 const tally = { in: 0, out: 0, turns: 0 };
-const live = (t) => { const e = $("c_live"); if (e) e.textContent = t || ""; };
+const live = (t) => { const e = $("c_live"); if (e) e.textContent = t || ""; if (t) { const c = $("counter"); if (c) c.hidden = false; } };
 function counted(promptN, completionN, last) {
   tally.in += Number(promptN) || 0; tally.out += Number(completionN) || 0; tally.turns += 1;
   for (const [id, v] of [["c_in", tally.in], ["c_out", tally.out], ["c_turns", tally.turns]]) { const e = $(id); if (e) e.textContent = String(v); }
+  { const c = $("counter"); if (c && tally.turns > 0) c.hidden = false; }  // shown from the first question
   live(""); const l = $("c_last"); if (l) l.textContent = last || "";
 }
 // ── the DELIVERY line, under the answer and apart from it ──────────────────────────────────────────────────────
@@ -656,7 +657,7 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const MB = (b) => `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`;
 // the carrier note under the tabs: where it runs · what it costs · what is private
 const CARRIER = {
-  space: () => `${spaceHonest()}. Answers at once: ${settings.spaceModel === "bonsai" ? "Bonsai-8B (1-bit)" : "Ternary-Bonsai-8B"} on the public Space ${SPACE_NAME}, as PYTHAI/savante asks it — the answer, the Space's footer apart, and the delivery line from the Space's own stats. Free. Public: what you type is processed on that public Space. For bankML's own verified answers use browseML or your own bankML.`,
+  space: () => `${spaceHonest()}. Answers at once: ${settings.spaceModel === "bonsai" ? "Bonsai-8B (1-bit)" : "Ternary-Bonsai-8B"} on the public Space ${SPACE_NAME}. Free. For bankML's own verified answers, use browseML or your own bankML.`,
   browse: () => `bankML in this browser, on your CPU: bankML compiled to WebAssembly, with ${browseml.MODEL.title} downloaded once (${(browseml.MODEL.bytes / 1e6).toFixed(0)} MB, only when you press Download and verify) and checked against its sha256 pin; a receipt on every answer, checked here. Free. Private: nothing you ask leaves this computer. Once loaded it stays available; the free CPU tab stays too.`,
   local: () => {
     const host = endpoint().replace(/^https?:\/\//, ""), loop = /^(127\.|localhost(:|$)|\[::1\])/.test(host);
@@ -924,14 +925,14 @@ function markWindows() {
 let markQueued = false;
 new MutationObserver(() => { if (!markQueued) { markQueued = true; requestAnimationFrame(() => { markQueued = false; markWindows(); }); } })
   .observe(document.body, { subtree: true, childList: true, characterData: true });
-// the other Spaces: a link once the Space is public (Hub API); until then its name, marked "not yet public"
+// the other Spaces: shown, as links, once the Space is public (Hub API); until then not shown at all
 document.querySelectorAll("a[data-space]").forEach(async (a) => {
   try {
     const r = await fetch(`https://huggingface.co/api/spaces/${a.dataset.space}`, { cache: "no-store" });
     if (!r.ok) return;
-    a.href = `https://huggingface.co/spaces/${a.dataset.space}`; a.rel = "noopener"; a.classList.remove("unpublished"); a.removeAttribute("title");
-    const tag = a.nextElementSibling; if (tag && tag.classList.contains("pub-tag")) tag.remove();
-  } catch { /* offline, or the Hub refused: the name stays unlinked */ }
+    a.href = `https://huggingface.co/spaces/${a.dataset.space}`; a.rel = "noopener"; a.hidden = false;
+    const item = a.closest("[data-space-item]"); if (item) item.hidden = false;
+  } catch { /* offline, or the Hub refused: it stays out of sight */ }
 });
 // an example question: into the input field (it stays the visitor's to send, Enter)
 function putInField(text) {

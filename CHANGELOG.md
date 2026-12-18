@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### The Hugging Face Space, tidied (2026-12-17)
+
+- **Less before the question.** The paragraph naming the other editions is gone (the bar at the top names them); the
+  session counter appears with the first question; the two hints are one line; the summary box no longer names a
+  version that goes stale.
+- **The other Spaces appear only once they are public**, as links: before, each showed greyed out, marked "not yet
+  public", in three places. bankML UIF and browseML are public now, so both show.
+- **On the free-CPU tab, "not bankML's engine" is said once**, and the warning that what you type goes to a public
+  Space stays.
+- **On a phone the ⟁ layers menu is hidden**: it lay under the page's text with no free corner beside the docked field.
+- **The FAQ names v0.4.91** as the latest release, with a line on its Power card. In the browser, bankML is still 0.4.9.
+- **Checked** in headless Brave at 1366 px and on a 390 px phone, against the page before: no script errors, nothing
+  wider than the screen, the example questions 73 px higher on the desktop and 117 px on the phone, the page 217 and
+  350 px shorter.
+
 ### For 0.4.93: the tokenizer, 3–4× faster, the same ids
 
 - **Text becomes tokens 3.7× faster** on Qwen3 and Bonsai's vocabulary (11.3 → 42.1 MB/s) and **3.0×** on SmolLM2's

@@ -146,9 +146,7 @@
     .spaces a,.spaces span{padding:3px 14px;border-radius:999px;border:none;color:var(--muted)}
     .spaces a:hover{color:#fff}
     .spaces .on{background:#fff;color:#000;font-weight:600}
-    a.unpublished{color:var(--muted);border-bottom:1px dotted rgba(255,255,255,.3);cursor:default} a.unpublished:hover{color:var(--muted)}
-    .pub-tag{font-size:.78em;color:var(--quiet);margin-left:.35em} .spaces .pub-tag{align-self:center;margin:0 6px 0 -8px}
-    .spaces a.unpublished{border-bottom:0}
+    [hidden]{display:none!important}
     #ask .mantra{font-size:19px;color:#fff;margin:.2em 0 .6em}
     #ask .speakers{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 4px;font-size:14px}
     #ask .speakers .lbl{color:var(--quiet)}
@@ -215,7 +213,6 @@
     @media (min-width:760px){.highlights ul{grid-template-columns:1fr 1fr}}
     .highlights li{color:var(--muted);font-size:14.5px;line-height:1.5}
     .highlights b{color:#fff}
-    .highlights .hl-hint{margin:10px 0 0;font-size:13px;color:var(--quiet)}
     .highlights.leaving{opacity:0;transform:translateY(-6px);max-height:0;padding-top:0;padding-bottom:0;margin:0;border-width:0}
     /* the tabs under the conversation */
     .tabs{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:4px;margin:26px 0 0;padding:6px;border-radius:14px 14px 0 0;
@@ -252,8 +249,6 @@
     .pagelog li.empty{display:block;color:var(--quiet)}
     @media (prefers-reduced-motion:reduce){.highlights{transition:none}.faq summary::before{transition:none}}
     /* Ask: the stable Space's note, the chooser and its carrier note, the environment, the session, examples */
-    #ask .edition{font-size:14px;color:var(--muted);margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--btc-orange);background:rgba(247,147,26,.06);border-radius:0 8px 8px 0}
-    #ask .edition a{color:var(--btc-orange);border-bottom-color:rgba(247,147,26,.4)}
     /* who answers: a real tablist over the conversation; the active tab in bitcoin orange; on phones it scrolls sideways */
     #ask .anstabs{display:flex;gap:6px;margin:10px 0 0;overflow-x:auto;overflow-y:hidden;max-width:100%;min-width:0;
       scrollbar-width:thin;scrollbar-color:rgba(247,147,26,.5) transparent;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px}
@@ -347,7 +342,7 @@
       .ultimate-input-field:not(.is-maximized){left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;
         border-radius:14px 14px 0 0;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
       .ultimate-input-field:not(.is-maximized)>.uif-corner{display:none}
-      .dv-em{translate:0 calc(-156px - env(safe-area-inset-bottom))}  /* the ⟁ layers menu, above the docked field */
+      .dv-em{display:none!important}  /* the ⟁ layers menu: no free corner beside the docked field, and drawn under the page's text */
       .uif-output:not(.is-maximized){left:8px!important;width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)}
       .activity{top:max(8px,env(safe-area-inset-top))}
       .dash{margin-bottom:24px} .dctl{grid-template-columns:6.5em 1fr auto} .spark{width:100%;max-width:220px}
@@ -367,7 +362,7 @@
 
   <main>
     <header class="hero">
-      <div class="spaces" role="group" aria-label="the Spaces"><a href="https://huggingface.co/spaces/PYTHAI/savante" rel="noopener">Savante</a><span class="on" aria-current="page">bankML · stable</span><a data-space="PYTHAI/bankML-UIF" class="unpublished" title="not yet public on Hugging Face">bankML UIF · experimental</a><small class="pub-tag">not yet public</small><a data-space="PYTHAI/browseML" class="unpublished" title="not yet public on Hugging Face">browseML</a><small class="pub-tag">not yet public</small></div>
+      <div class="spaces" role="group" aria-label="the Spaces"><a href="https://huggingface.co/spaces/PYTHAI/savante" rel="noopener">Savante</a><span class="on" aria-current="page">bankML · stable</span><a data-space="PYTHAI/bankML-UIF" hidden>bankML UIF · experimental</a><a data-space="PYTHAI/browseML" hidden>browseML</a></div>
       <div class="delta">Δ <a href="https://deltaverse.pythai.net" rel="noopener">deltaverse</a> · <a href="https://github.com/cryptoAGI" rel="noopener">cryptoAGI</a></div>
       <h1>bankML</h1>
       <p>Verified 1-bit and ternary language models on the CPU you already have.</p>
@@ -395,7 +390,7 @@
             <option value="ternary">Ternary-Bonsai-8B (llama.cpp)</option>
             <option value="bonsai">Bonsai-8B, 1-bit (llama.cpp)</option>
           </select></label>
-        <span class="status is-warn">Public: what you type is processed on the public Space Gregory-L/mindXhfgradio. Not bankML's engine, no receipt.</span>
+        <span class="status is-warn">Public: what you type is processed on the public Space Gregory-L/mindXhfgradio.</span>
       </div>
       <div id="browserow" class="row browserow" hidden>
         <div id="browsecard" class="cscard" aria-live="polite">
@@ -435,7 +430,7 @@
         <span><i>this device</i> <b id="env_client">reading…</b></span>
         <small>read in this browser, never sent</small>
       </div>
-      <div class="counter" aria-live="polite">
+      <div class="counter" id="counter" aria-live="polite" hidden>
         <span><i>session</i> <b id="c_in">0</b> in · <b id="c_out">0</b> out · <b id="c_turns">0</b> turns</span>
         <span id="c_live" class="live"></span>
         <span id="c_last" class="muted"></span>
@@ -447,19 +442,14 @@
         <button type="button" data-example="Why 1-bit and ternary models?">Why 1-bit?</button>
       </div>
       <p class="askhint">Ask in the field at the bottom of the screen: <b>Enter</b> sends, <b>Shift+Enter</b> starts a new line.
-        Each answer opens in its own window, with its delivery line under it.</p>
-      <p class="edition">This is <b>bankML's stable Space</b>. The experimental edition, still expanding, is
-        <a data-space="PYTHAI/bankML-UIF" class="unpublished" title="not yet public on Hugging Face">bankML UIF</a><small class="pub-tag">not yet public</small>; bankML alone in the
-        browser is <a data-space="PYTHAI/browseML" class="unpublished" title="not yet public on Hugging Face">PYTHAI/browseML</a><small class="pub-tag">not yet public</small>.</p>
+        Each answer opens in its own window; double-click its header to fill the screen.</p>
 
       <div id="highlights" class="highlights" aria-label="bankML at a glance">
         <ul>
           <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
           <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
-          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; v0.4.9 is the latest; since 0.4.7, 1-bit answers come 2.2–2.5× faster than in 0.4.6. <a href="#faq-release">What's new</a></li>
+          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 1-bit answers 2.2–2.5× faster since 0.4.7. <a href="#faq-release">What's new</a></li>
         </ul>
-        <p class="hl-hint">Double-click a window's header to fill the screen; ❏ in the field closes, tiles or cascades them all.
-          Everything else is in the FAQ below.</p>
       </div>
       <section id="dash" class="dash" aria-label="This computer: controls and diagnostics"></section>
     </section>
@@ -530,10 +520,13 @@
           <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results">gate records</a>.</p></details>
       
         <h3 class="faq-group">More about bankML</h3>
-        <details><summary>What's new — updated 16 December 2026</summary><div class="faq-body"><p>bankML 0.4.9 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The release, in full</a>.</p></div></details>
-        <details id="faq-release"><summary>Latest release: v0.4.9</summary><div class="faq-body"><p>Released 16 December 2026, the day of 0.4.8. Neither is faster than 0.4.7: one fixes
-      what bankML may take of the memory, the other shows more of what it did.</p>
+        <details><summary>What's new — updated 17 December 2026</summary><div class="faq-body"><p>bankML 0.4.91 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The releases, in full</a>.</p></div></details>
+        <details id="faq-release"><summary>Latest release: v0.4.91</summary><div class="faq-body"><p>0.4.91 was released 17 December 2026; 0.4.9 and 0.4.8 on the 16th. None is faster
+      than 0.4.7: they show what bankML did and what it cost, and fix what it may take of the memory.</p>
       <ul>
+        <li><strong>0.4.91: what each answer cost.</strong> bankml serve's page and the console show a Power card: watts now, the last
+          answer's joules for reading and for writing, the energy per token against your usual, and the last 32 answers. Buttons go down
+          when pressed.</li>
         <li><strong>0.4.9: a container's memory limit counts.</strong> bankML took the whole machine's free memory for its own, even inside a
           container with a limit. With the 8B in 1,000 MB, 0.4.8 was stopped before it answered; 0.4.9 answers, slowly. Under a tight
           limit it can choose the slower kernel where the fast one would just have fitted.</li>
@@ -828,8 +821,8 @@
     </div>
     <p><a href="https://huggingface.co/spaces/PYTHAI/savante">Savante</a> — the oversight office bankML serves ·
       <a href="https://huggingface.co/spaces/PYTHAI/bankml">bankML on Hugging Face</a> (this stable Space) ·
-      <a data-space="PYTHAI/bankML-UIF" class="unpublished" title="not yet public on Hugging Face">bankML UIF</a><small class="pub-tag">not yet public</small>, the experimental edition ·
-      <a data-space="PYTHAI/browseML" class="unpublished" title="not yet public on Hugging Face">browseML</a><small class="pub-tag">not yet public</small>, bankML in the browser ·
+      <span data-space-item hidden><a data-space="PYTHAI/bankML-UIF">bankML UIF</a>, the experimental edition ·</span>
+      <span data-space-item hidden><a data-space="PYTHAI/browseML">browseML</a>, bankML in the browser ·</span>
       <a href="https://github.com/minaiml">minaiml</a> (<a href="https://huggingface.co/spaces/PYTHAI/minaiml">Space</a>), language models in miniature ·
       <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md">thesis</a></p>
     <p class="licence">Licences: the page's core (this page, bankml-chat.js, browseML, the input field) is MIT OR Apache-2.0
