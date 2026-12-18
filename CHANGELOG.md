@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.4.93 — 2026-12-18 — the tokenizer 3–4× faster, the same ids; Send never covered
+
+Released with 0.4.92, which was never tagged.
+
+- **The release gate passed, every stage**: all 71, on a94a6ca, the code of this release ([record](testing/results/0.4.93.txt)).
+
 ### The Hugging Face Space, reworked (2026-12-18)
 
 - **The ground is DeltaVerse's triad genesis**, looping: a point, a second, a third, the triangle, its subdivision, the
