@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### For 0.4.93: the tokenizer, 3–4× faster, the same ids
+
+- **Text becomes tokens 3.7× faster** on Qwen3 and Bonsai's vocabulary (11.3 → 42.1 MB/s) and **3.0×** on SmolLM2's
+  (10.8 → 32.6 MB/s), on 1.88 MB of this repository's own text, one thread ([record](testing/partial/0.4.93-tokenizer.txt)).
+- **A long run with no break in it no longer takes time by the square of its length.** 4,000 spaces, 4,000 letters,
+  1,500 CJK characters and 4,500 bytes of `xyz` took 392 ms together; now 2–3 ms. A pasted 20,000-space run would have
+  taken about 2.5 s.
+- **How**, four ideas from Hugging Face's [tokenizers 1.0](https://huggingface.co/blog/tokenizers-v1-release) that keep
+  the ids exact: a priority queue for pieces over 24 bytes; a cache of 65,536 words already merged; one pass to find
+  which special tokens occur at all; each character's classes worked out once, ASCII by arithmetic. The merge table's
+  pair keys are hashed with one multiply. Not taken, and why: [the tokenizer page](docs/modules/tokenizer.md#speed).
+- **Checked:** the same ids digest before and after on both vocabularies; the two tokenizer oracles, 4,346 of 4,346
+  cases each, token-identical to llama.cpp b11192; two new unit tests (the queue against the rescan on 400 random
+  strings; the class table against the functions it replaces on every Unicode scalar value); clippy, 118 unit and 8
+  command-line tests; 30 llama.cpp b11192 oracles, those that tokenize and the 1-bit ones with the lookup kernel on, and
+  two again with the graphics chip made to compute: 32 of 32 ([record](testing/partial/0.4.93-oracles.txt)). The release
+  gate has not run.
+
 ### For 0.4.92: Send is never covered
 
 - **On a phone**, the input field's action bar has a row of its own under the mode, windows and Send buttons, its

@@ -1,0 +1,10 @@
+# bankml 0.4.93: tokenizer speed, tokenizer_bench (cargo test --release --lib -- --ignored tokenizer_bench --nocapture) — 2026-12-17
+# one thread, best of 3; 1.99.0 (b940084d7 2026-09-28) · AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx
+# the corpus: 81 .md and .rs files under docs/, docs/modules/ and bankML/ (tokenizer.rs left out, so editing it does not change the corpus)
+## before (0.4.92's tokenizer.rs with the bench added)
+tokenizer bench Bonsai-1.7B-Q1_0.gguf: load 216 ms; 81 files, 1.88 MB -> 575191 tokens in 166.4 ms best of 3 (11.3 MB/s); 4 long pieces 393.6 ms; ids digest b67aa116844707c8
+tokenizer bench SmolLM2-135M-Instruct-F16.gguf: load 53 ms; 81 files, 1.88 MB -> 660537 tokens in 173.6 ms best of 3 (10.8 MB/s); 4 long pieces 391.6 ms; ids digest 4041a23020f838e2
+## after (0.4.93)
+tokenizer bench Bonsai-1.7B-Q1_0.gguf: load 165 ms; 81 files, 1.88 MB -> 575191 tokens in 44.6 ms best of 3 (42.1 MB/s); 4 long pieces 2.7 ms; ids digest b67aa116844707c8
+tokenizer bench SmolLM2-135M-Instruct-F16.gguf: load 36 ms; 81 files, 1.88 MB -> 660537 tokens in 57.6 ms best of 3 (32.6 MB/s); 4 long pieces 2.2 ms; ids digest 4041a23020f838e2
+# the same ids digest before and after, on both vocabularies

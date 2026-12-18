@@ -14,8 +14,45 @@
 
 use crate::gguf::Mmap;
 use crate::unicode_letters::is_letter;
-use std::collections::HashMap;
+use std::collections::{BinaryHeap, HashMap};
+use std::cmp::Reverse;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::path::Path;
+use std::sync::Mutex;
+
+/// A multiplicative hash for the merge table's packed `(left, right)` keys: one multiply instead of SipHash's rounds.
+/// The keys are token ids from the model file, not from the person typing, so flooding is not a concern here.
+#[derive(Default)]
+struct PairHash(u64);
+
+impl Hasher for PairHash {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 = (self.0.rotate_left(5) ^ b as u64).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
+        }
+    }
+    fn write_u64(&mut self, k: u64) {
+        self.0 = (k ^ (k >> 29)).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+    }
+}
+
+type PairMap = HashMap<u64, (u32, u32), BuildHasherDefault<PairHash>>;
+
+/// Pieces already merged, `piece -> ids`: text repeats its words, so most pieces are found here (tokenizers 1.0 keeps
+/// a word cache of 65,536 too). BPE is a function of the piece alone, so a hit gives the ids the merge would.
+type WordCache = HashMap<Box<str>, Box<[u32]>, BuildHasherDefault<PairHash>>;
+const WORD_CACHE: usize = 1 << 16;
+
+fn pair(a: u32, b: u32) -> u64 {
+    (a as u64) << 32 | b as u64
+}
+
+/// Pieces up to this many bytes merge by rescanning their pairs; longer ones through a priority queue. tokenizers
+/// 1.0 draws the same line (at 24 bytes): the rescan is quicker for short words, the queue for long runs.
+const SHORT_PIECE: usize = 24;
 
 /// The pre-tokenizers this module reproduces (`tokenizer.ggml.pre`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,12 +86,17 @@ pub struct Tokenizer {
     pub pre: Pre,
     types: Vec<i32>,
     ids: HashMap<String, u32>,
-    /// `(left id, right id) -> (rank, merged id)`.
-    merges: HashMap<(u32, u32), (u32, u32)>,
+    /// `pair(left id, right id) -> (rank, merged id)`.
+    merges: PairMap,
     /// Each byte's token, or `NO_TOKEN` when the vocabulary has none (SmolLM2 lacks 21).
     byte_id: [u32; 256],
     /// `(text, id, type)`, longest first.
     specials: Vec<(String, u32, i32)>,
+    /// For each byte, the indices into `specials` of those that start with it: one pass over the text finds which
+    /// special tokens occur at all, and only those are cut out.
+    special_by_byte: Vec<Vec<u16>>,
+    /// Emptied when full; shared by every thread using the tokenizer.
+    cache: Mutex<WordCache>,
 }
 
 const CONTROL: i32 = 3;
@@ -231,12 +273,12 @@ impl Tokenizer {
         for (b, c) in byte_chars().iter().enumerate() {
             byte_id[b] = ids.get(&c.to_string()).copied().unwrap_or(NO_TOKEN);
         }
-        let mut mm = HashMap::with_capacity(merges.len());
+        let mut mm = PairMap::with_capacity_and_hasher(merges.len(), Default::default());
         for (rank, m) in merges.iter().enumerate() {
             let (a, b) = m.split_once(' ').ok_or_else(|| format!("merge {rank} has no space: {m:?}"))?;
             match (ids.get(a), ids.get(b), ids.get(&format!("{a}{b}"))) {
                 (Some(&ia), Some(&ib), Some(&im)) => {
-                    mm.entry((ia, ib)).or_insert((rank as u32, im));
+                    mm.entry(pair(ia, ib)).or_insert((rank as u32, im));
                 }
                 // llama.cpp merges by text, so a merge naming a string outside the vocabulary still applies there;
                 // merging by id here would differ, so such a vocabulary is refused (none of the pinned ones has one).
@@ -251,7 +293,14 @@ impl Tokenizer {
             .map(|(i, (t, &ty))| (t.clone(), i as u32, ty))
             .collect();
         specials.sort_by(|a, b| b.0.len().cmp(&a.0.len()).then(a.1.cmp(&b.1)));
-        Ok(Tokenizer { tokens, pre: Pre::Qwen2, types, ids, merges: mm, byte_id, specials })
+        let mut special_by_byte = vec![Vec::new(); 256];
+        for (k, (s, _, _)) in specials.iter().enumerate() {
+            if let Some(&b) = s.as_bytes().first() {
+                special_by_byte[b as usize].push(u16::try_from(k).map_err(|_| "more than 65,536 special tokens")?);
+            }
+        }
+        let cache = Mutex::new(WordCache::default());
+        Ok(Tokenizer { tokens, pre: Pre::Qwen2, types, ids, merges: mm, byte_id, specials, special_by_byte, cache })
     }
 
     /// A token's bytes, as llama.cpp's detokenizer gives them without special tokens: a normal token's GPT-2
@@ -324,8 +373,17 @@ impl Tokenizer {
     pub fn encode(&self, text: &str, parse_special: bool) -> Vec<u32> {
         // 1. cut out special tokens, longest first, from the spans that are still raw text
         let mut parts: Vec<Result<u32, &str>> = vec![Err(text)];
-        for (s, id, ty) in &self.specials {
-            if s.is_empty() || (!parse_special && *ty != USER_DEFINED) {
+        // a special token absent from the whole text is absent from every span of it, so only those present are
+        // searched for, in the same longest-first order
+        let mut present = vec![false; self.specials.len()];
+        let tb = text.as_bytes();
+        for (i, &b) in tb.iter().enumerate() {
+            for &k in &self.special_by_byte[b as usize] {
+                present[k as usize] |= tb[i..].starts_with(self.specials[k as usize].0.as_bytes());
+            }
+        }
+        for (k, (s, id, ty)) in self.specials.iter().enumerate() {
+            if !present[k] || s.is_empty() || (!parse_special && *ty != USER_DEFINED) {
                 continue;
             }
             let mut next = Vec::with_capacity(parts.len());
@@ -371,11 +429,33 @@ impl Tokenizer {
     fn bpe(&self, piece: &str, out: &mut Vec<u32>) {
         // a byte without a token never merges (no merge names it: checked at load) and is dropped at the end, as
         // llama-vocab's fallback drops it: none of its UTF-8 bytes is a token on its own.
+        if piece.len() > SHORT_PIECE {
+            let mut syms: Vec<u32> = piece.bytes().map(|b| self.byte_id[b as usize]).collect();
+            self.bpe_long(&mut syms);
+            out.extend(syms.into_iter().filter(|&t| t != NO_TOKEN));
+            return;
+        }
+        if let Some(ids) = self.cache.lock().unwrap_or_else(|e| e.into_inner()).get(piece) {
+            out.extend_from_slice(ids);
+            return;
+        }
         let mut syms: Vec<u32> = piece.bytes().map(|b| self.byte_id[b as usize]).collect();
+        self.bpe_short(&mut syms);
+        syms.retain(|&t| t != NO_TOKEN);
+        out.extend_from_slice(&syms);
+        let mut cache = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        if cache.len() >= WORD_CACHE {
+            cache.clear();
+        }
+        cache.insert(piece.into(), syms.into_boxed_slice());
+    }
+
+    /// Merge by rescanning: the lowest-ranked adjacent pair, the leftmost on ties, until none is left.
+    fn bpe_short(&self, syms: &mut Vec<u32>) {
         loop {
             let mut best: Option<(u32, usize, u32)> = None; // (rank, position, merged id)
             for i in 0..syms.len().saturating_sub(1) {
-                if let Some(&(rank, id)) = self.merges.get(&(syms[i], syms[i + 1])) {
+                if let Some(&(rank, id)) = self.merges.get(&pair(syms[i], syms[i + 1])) {
                     if best.is_none_or(|(r, _, _)| rank < r) {
                         best = Some((rank, i, id));
                     }
@@ -389,7 +469,52 @@ impl Tokenizer {
                 None => break,
             }
         }
-        out.extend(syms.into_iter().filter(|&t| t != NO_TOKEN));
+    }
+
+    /// The same merges as the rescan in `bpe`, in the same order, in O(n log n): every adjacent pair waits in a
+    /// min-queue keyed by (rank, position of its left symbol). Symbols keep their first position and are linked
+    /// left and right, so the smallest key is the lowest rank and, on a tie, the leftmost pair, as in the rescan.
+    /// A queued pair whose symbols have since merged into something else is skipped when it comes up.
+    fn bpe_long(&self, syms: &mut Vec<u32>) {
+        let n = syms.len();
+        let mut prev: Vec<usize> = (0..n).map(|i| i.wrapping_sub(1)).collect(); // usize::MAX: none
+        let mut next: Vec<usize> = (1..=n).collect(); // n: none
+        let mut queue = BinaryHeap::new();
+        let push = |q: &mut BinaryHeap<Reverse<(u32, usize, u32, u32)>>, syms: &[u32], i: usize, j: usize| {
+            if let Some(&(rank, _)) = self.merges.get(&pair(syms[i], syms[j])) {
+                q.push(Reverse((rank, i, syms[i], syms[j])));
+            }
+        };
+        for i in 0..n.saturating_sub(1) {
+            push(&mut queue, syms, i, i + 1);
+        }
+        while let Some(Reverse((_, i, a, b))) = queue.pop() {
+            let j = next[i];
+            // stale: `i` was merged away (its value no longer `a`, or it was the right half: `a` is then the
+            // `NO_TOKEN` it was set to), or its right neighbour changed
+            if j >= n || syms[i] != a || syms[j] != b || a == NO_TOKEN {
+                continue;
+            }
+            syms[i] = self.merges[&pair(a, b)].1;
+            syms[j] = NO_TOKEN;
+            next[i] = next[j];
+            if next[i] < n {
+                prev[next[i]] = i;
+            }
+            if prev[i] != usize::MAX {
+                push(&mut queue, syms, prev[i], i);
+            }
+            if next[i] < n {
+                push(&mut queue, syms, i, next[i]);
+            }
+        }
+        let mut k = 0;
+        let mut out = Vec::with_capacity(n);
+        while k < n {
+            out.push(syms[k]);
+            k = next[k];
+        }
+        *syms = out;
     }
 
     pub fn n_tokens(&self) -> usize {
@@ -411,14 +536,38 @@ fn is_num(c: char) -> bool {
     c.is_numeric() // Nd, Nl, No: \p{N}
 }
 
+const LETTER: u8 = 1;
+const NUM: u8 = 2;
+const SPACE: u8 = 4;
+
+/// A character's classes for the pre-tokenizers, worked out once per character: `\p{L}` (`LETTER`), `\p{N}` (`NUM`),
+/// `\s` (`SPACE`). ASCII, most of most text, needs no table search.
+fn class(c: char) -> u8 {
+    if c.is_ascii() {
+        let b = c as u8;
+        (b.is_ascii_alphabetic() as u8) | (b.is_ascii_digit() as u8) << 1 | (matches!(b, 9..=13 | b' ') as u8) << 2
+    } else {
+        (is_letter(c) as u8) | (is_num(c) as u8) << 1 | (c.is_whitespace() as u8) << 2
+    }
+}
+
+/// The text's characters with their byte offsets and classes.
+fn classed(text: &str) -> Vec<(usize, char, u8)> {
+    text.char_indices().map(|(i, c)| (i, c, class(c))).collect()
+}
+
 /// Splits `text` as Qwen2's pattern does, alternatives tried in order at each position, first match wins (ECMAScript
 /// semantics, backtracking written out): `'s|'t|'re|'ve|'m|'ll|'d` (either case) · `[^\r\n\p{L}\p{N}]?\p{L}+` ·
 /// `\p{N}` · ` ?[^\s\p{L}\p{N}]+[\r\n]*` · `\s*[\r\n]+` · `\s+(?!\S)` · `\s+`.
 pub fn pretokenize(text: &str) -> Vec<&str> {
-    let cs: Vec<(usize, char)> = text.char_indices().collect();
+    let cs = classed(text);
     let n = cs.len();
     let at = |i: usize| if i < n { Some(cs[i].1) } else { None };
     let off = |i: usize| if i < n { cs[i].0 } else { text.len() };
+    let fl = |i: usize| if i < n { cs[i].2 } else { 0 };
+    let letter = |i: usize| fl(i) & LETTER != 0;
+    // [^\s\p{L}\p{N}]: a character with none of the three classes
+    let other = |i: usize| i < n && fl(i) == 0;
     let mut out = Vec::new();
     let mut i = 0;
     while i < n {
@@ -434,25 +583,24 @@ pub fn pretokenize(text: &str) -> Vec<&str> {
                 }
             }
             // 2. [^\r\n\p{L}\p{N}]?\p{L}+
-            let lead = c != '\r' && c != '\n' && !is_letter(c) && !is_num(c);
-            let s = if lead && at(i + 1).is_some_and(is_letter) { i + 1 } else { i };
-            if at(s).is_some_and(is_letter) {
+            let lead = c != '\r' && c != '\n' && fl(i) & (LETTER | NUM) == 0;
+            let s = if lead && letter(i + 1) { i + 1 } else { i };
+            if letter(s) {
                 let mut j = s;
-                while at(j).is_some_and(is_letter) {
+                while letter(j) {
                     j += 1;
                 }
                 return j;
             }
             // 3. \p{N}
-            if is_num(c) {
+            if fl(i) & NUM != 0 {
                 return i + 1;
             }
             // 4.  ?[^\s\p{L}\p{N}]+[\r\n]*
-            let other = |c: char| !c.is_whitespace() && !is_letter(c) && !is_num(c);
-            let s = if c == ' ' && at(i + 1).is_some_and(other) { i + 1 } else { i };
-            if at(s).is_some_and(other) {
+            let s = if c == ' ' && other(i + 1) { i + 1 } else { i };
+            if other(s) {
                 let mut j = s;
-                while at(j).is_some_and(other) {
+                while other(j) {
                     j += 1;
                 }
                 while matches!(at(j), Some('\r' | '\n')) {
@@ -462,7 +610,7 @@ pub fn pretokenize(text: &str) -> Vec<&str> {
             }
             // the whitespace run starting here
             let mut j = i;
-            while at(j).is_some_and(char::is_whitespace) {
+            while fl(j) & SPACE != 0 {
                 j += 1;
             }
             // 5. \s*[\r\n]+ : up to and including the run's last newline
@@ -517,15 +665,16 @@ pub fn pretokenize_smollm(text: &str) -> Vec<&str> {
 /// `'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)`.
 /// The piece's end counts as the text's end for every lookahead, so a space before a digit stays alone.
 fn gpt2_split<'a>(text: &'a str, out: &mut Vec<&'a str>) {
-    let cs: Vec<(usize, char)> = text.char_indices().collect();
+    let cs = classed(text);
     let n = cs.len();
     let at = |i: usize| if i < n { Some(cs[i].1) } else { None };
     let off = |i: usize| if i < n { cs[i].0 } else { text.len() };
-    let letter = |i: usize| at(i).is_some_and(is_letter);
-    let number = |i: usize| at(i).is_some_and(is_num);
-    let space = |i: usize| at(i).is_some_and(char::is_whitespace);
+    let fl = |i: usize| if i < n { cs[i].2 } else { 0 };
+    let letter = |i: usize| fl(i) & LETTER != 0;
+    let number = |i: usize| fl(i) & NUM != 0;
+    let space = |i: usize| fl(i) & SPACE != 0;
     // [^\s\p{L}\p{N}]: every codepoint in range has flags, so only the end of the piece fails it.
-    let other = |i: usize| at(i).is_some_and(|c| !c.is_whitespace() && !is_letter(c) && !is_num(c));
+    let other = |i: usize| i < n && fl(i) == 0;
     let (mut pos, mut prev) = (0usize, 0usize);
     let mut emit = |end: usize, prev: &mut usize| {
         if end > *prev {
@@ -602,6 +751,40 @@ mod tests {
         assert_eq!(pretokenize(""), Vec::<&str>::new());
     }
 
+    /// The priority queue merges exactly as the rescan does, on random strings over a small vocabulary whose merges
+    /// overlap and tie-break (runs of one letter, a pair that competes with a longer one).
+    #[test]
+    fn long_merge_is_the_rescan() {
+        let tokens: Vec<String> = ["a", "b", "c", "ab", "bc", "abc", "aa", "aaa", "ca", "cab", "aaaa", "bb"].map(String::from).to_vec();
+        let merges: Vec<String> = ["a a", "b c", "a b", "ab c", "aa a", "c a", "ca b", "aa aa", "b b"].map(String::from).to_vec();
+        let t = Tokenizer::new(tokens.clone(), vec![1; tokens.len()], &merges).unwrap();
+        let mut x = 0x2545f4914f6cdd1du64;
+        for len in 0..400 {
+            let s: String = (0..len % 97)
+                .map(|_| {
+                    x ^= x << 13;
+                    x ^= x >> 7;
+                    x ^= x << 17;
+                    ['a', 'b', 'c'][(x % 3) as usize]
+                })
+                .collect();
+            let start: Vec<u32> = s.bytes().map(|b| t.byte_id[b as usize]).collect();
+            let (mut short, mut long) = (start.clone(), start);
+            t.bpe_short(&mut short);
+            t.bpe_long(&mut long);
+            assert_eq!(short, long, "{s}");
+        }
+    }
+
+    /// `class` gives the same answers as the three functions it stands for, on every Unicode scalar value.
+    #[test]
+    fn classes_are_the_functions() {
+        for c in (0..=0x10ffffu32).filter_map(char::from_u32) {
+            let want = (is_letter(c) as u8) | (is_num(c) as u8) << 1 | (c.is_whitespace() as u8) << 2;
+            assert_eq!(class(c), want, "{c:?}");
+        }
+    }
+
     #[test]
     fn byte_chars_are_gpt2s() {
         let b = byte_chars();
@@ -620,6 +803,61 @@ mod tests {
     #[ignore = "needs .models/SmolLM2-135M-Instruct-F16.gguf + .models/oracle-tokenizer-smollm (testing/tokenizer_oracle.py); --release"]
     fn oracle_tokenizer_smollm() {
         tokenizer_oracle("SmolLM2-135M-Instruct-F16.gguf", "oracle-tokenizer-smollm");
+    }
+
+    /// Encode speed on this repository's own text (docs and code) and on long single pieces, and a digest of every
+    /// id produced, so a faster encoder can be shown to give the same ids: `cargo test --release --lib -- --ignored
+    /// tokenizer_bench --nocapture`.
+    #[test]
+    #[ignore = "needs .models/Bonsai-1.7B-Q1_0.gguf and .models/SmolLM2-135M-Instruct-F16.gguf; --release"]
+    fn tokenizer_bench() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let mut files: Vec<std::path::PathBuf> = Vec::new();
+        for d in ["docs", "docs/modules", "bankML"] {
+            for e in std::fs::read_dir(root.join(d)).unwrap().flatten() {
+                let p = e.path();
+                if p.extension().is_some_and(|x| x == "md" || x == "rs") && !p.ends_with("tokenizer.rs") {
+                    files.push(p);
+                }
+            }
+        }
+        files.sort();
+        let corpus: Vec<String> = files.iter().filter_map(|p| std::fs::read_to_string(p).ok()).collect();
+        let bytes: usize = corpus.iter().map(String::len).sum();
+        let long = ["a".repeat(4000), " ".repeat(4000), "\u{4e2d}".repeat(1500), "xyz".repeat(1500)];
+        for gguf in ["Bonsai-1.7B-Q1_0.gguf", "SmolLM2-135M-Instruct-F16.gguf"] {
+            let t0 = std::time::Instant::now();
+            let t = Tokenizer::from_gguf(&root.join(".models").join(gguf)).unwrap();
+            let load = t0.elapsed();
+            let digest = |ids: &[u32], h: &mut u64| {
+                for &i in ids {
+                    *h = (*h ^ i as u64).wrapping_mul(0x100000001b3);
+                }
+            };
+            let (mut h, mut n) = (0xcbf29ce484222325u64, 0usize);
+            let mut best = f64::MAX;
+            for round in 0..3 {
+                let t1 = std::time::Instant::now();
+                for text in &corpus {
+                    let ids = t.encode(text, true);
+                    if round == 0 {
+                        n += ids.len();
+                        digest(&ids, &mut h);
+                    }
+                }
+                best = best.min(t1.elapsed().as_secs_f64());
+            }
+            let t2 = std::time::Instant::now();
+            for s in &long {
+                let ids = t.encode(s, false);
+                digest(&ids, &mut h);
+            }
+            let long_t = t2.elapsed();
+            eprintln!(
+                "tokenizer bench {gguf}: load {:.0} ms; {} files, {:.2} MB -> {n} tokens in {:.1} ms best of 3 ({:.1} MB/s); 4 long pieces {:.1} ms; ids digest {h:016x}",
+                load.as_secs_f64() * 1e3, corpus.len(), bytes as f64 / 1e6, best * 1e3, bytes as f64 / 1e6 / best, long_t.as_secs_f64() * 1e3
+            );
+        }
     }
 
     fn tokenizer_oracle(gguf: &str, sub: &str) {

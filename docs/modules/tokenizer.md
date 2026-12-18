@@ -76,7 +76,12 @@ curl -s 127.0.0.1:PORT/tokenize -d '{"content": "Hello", "parse_special": true}'
 
 ## How it is verified
 
-- Unit tests: `pretokenizer_shapes`, `smollm_pretokenizer_shapes`, `byte_chars_are_gpt2s`.
+- Unit tests: `pretokenizer_shapes`, `smollm_pretokenizer_shapes`, `byte_chars_are_gpt2s`; since 0.4.93
+  `long_merge_is_the_rescan` (the priority queue merges exactly as the rescan, on 400 random strings over a vocabulary
+  whose merges overlap and tie) and `classes_are_the_functions` (the per-character class table against `is_letter`,
+  `is_numeric` and `is_whitespace` on all 1,112,064 Unicode scalar values).
+- `tokenizer_bench` (`#[ignore]`): encode speed on the repository's own text, and a digest of every id it produced,
+  so a faster encoder is shown to give the same ids as the one before it (see [speed](#speed)).
 - `oracle_tokenizer` (`#[ignore]`, in the gate): [`testing/tokenizer_oracle.py`](../../testing/tokenizer_oracle.py) records llama-server b11192's own
   `/tokenize` on a corpus (the repository's documents and Savante's canon, the chat markers, edge cases: contractions,
   CRLF, every kind of whitespace, digits in several scripts, combining marks, CJK, right-to-left scripts, emoji with
@@ -112,9 +117,42 @@ USER_DEFINED and split even without `parse_special`), the letter class, and in 0
 - **Header only.** `from_gguf` reads the vocabulary keys and skips the rest of the header; the tensors are not touched.
   Every length read is checked against the file's size before use (`Rd::take`, `Rd::len`), so a truncated or hostile
   header gives an `Err`, not a panic or an over-read.
-- **Precomputed tables.** Merges are keyed by token-id pairs `(left, right) → (rank, merged id)`; each byte's token
-  is a 256-entry array; special tokens are sorted longest first once, at load.
-- **The letter table.** `is_letter` is a binary search over 622 ranges.
+- **Precomputed tables.** Merges are keyed by token-id pairs `(left, right) → (rank, merged id)`, packed into one
+  `u64` and hashed with one multiply (the ids come from the model file, so a fast hash cannot be flooded by what a
+  person types); each byte's token is a 256-entry array; special tokens are sorted longest first once, at load, and
+  indexed by first byte.
+- **The letter table.** `is_letter` is a binary search over 622 ranges; since 0.4.93 each character's classes are
+  worked out once (`class`), and ASCII needs no search at all.
+
+### Speed
+
+0.4.93 took four ideas from [tokenizers 1.0](https://huggingface.co/blog/tokenizers-v1-release) that keep the ids
+exact:
+
+| Idea | tokenizers 1.0 | bankML 0.4.93 |
+|---|---|---|
+| Merge long words without rescanning | a priority queue past 24 bytes | the same: `bpe_long`, a min-queue on (rank, position) with linked symbols; `bpe_short` rescans |
+| Cache words already merged | 65,536 words per thread | 65,536 words, shared (`Mutex`), emptied when full |
+| Look special tokens up by first byte | `BucketAddedVocab` | one pass finds which special tokens occur; only those are cut out, in the same longest-first order |
+| Character classes once, not per test | SIMD bitstreams | a class byte per character, ASCII by arithmetic |
+
+Not taken: whole-token folding (llama.cpp's `qwen2` and `smollm` merge every word, so a word that is itself a token
+can still come out as two; tokenizers 1.0 folds only under `ignore_merges`, which llama-vocab.cpp b11192 sets for the `llama3` family and
+`minicpm5`: it fits the `llama3` pre-tokenizer when that comes, in 0.6.0), the 512×512 grid and the perfect hash
+(not measured here; with the word cache, few pieces reach the merge table at all), SIMD splitting, and threads.
+
+`tokenizer_bench`, on 81 of the repository's files (1.88 MB of English and Rust), best of 3, one thread, on the test
+laptop ([record](../../testing/partial/0.4.93-tokenizer.txt)):
+
+| Vocabulary | 0.4.92 | 0.4.93 | Four long pieces (4,000 `a`, 4,000 spaces, 1,500 `中`, 4,500 bytes of `xyz`) |
+|---|---|---|---|
+| Qwen3 / Bonsai (`qwen2`) | 11.3 MB/s | 42.1 MB/s (3.7×) | 393.6 ms → 2.7 ms |
+| SmolLM2 (`smollm`) | 10.8 MB/s | 32.6 MB/s (3.0×) | 391.6 ms → 2.2 ms |
+
+The ids digests are the same before and after (`b67aa116844707c8`, `4041a23020f838e2`), as are the 4,346 oracle cases
+on each vocabulary. A prompt of a few thousand tokens tokenizes in well under a millisecond either way; the gain
+that matters is the long piece, which before 0.4.93 took time growing with the square of its length (a pasted run of
+20,000 spaces, by the square of the 4,000-space time, about 2.5 s).
 - **Rust practice.** Zero dependencies, no `unsafe`, `Result` errors that say what is not reproduced. Where llama.cpp's
   behaviour depends on hash-map order, the vocabulary is refused rather than guessed.
 - **Next** (docs/TODO.md 0.6.0): the `llama3` pre-tokenizer, part of Llama 3.x support, which is refused today.
