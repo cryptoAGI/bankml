@@ -476,6 +476,25 @@ Batching cut the card's cost from 16 % to 5 % of the CPU-alone speed. On this in
 little, so calibration leaves the card nearly idle by default (0.3 % of the work); a card with its own memory is where
 the group submission is meant to pay.
 
+## Bonsai-8B on mindX's node, made quiet (0.4.98, 2026-12-18)
+
+One core of an EPYC 7543P (Zen 3), `BANKML_THREADS=1`, with 32 services and 34 timers stopped for the run (load 0.3,
+7.4 GB free), `bankml generate`, two rounds each. Record: [0.4.98-vps.txt](../testing/partial/0.4.98-vps.txt).
+
+| | 0.4.9 (the node's binary) | 0.4.98 |
+|---|---:|---:|
+| reading a 960-token prompt | 166.8 s, 162.7 s (5.8–5.9 tokens/s) | 163.9 s, 170.0 s (5.6–5.9 tokens/s) |
+| writing after it, 42 tokens | 4.23, 3.53 tokens/s | 4.27, 3.86 tokens/s |
+| writing after an 18-token prompt, 20 tokens | 6.19, 6.43 tokens/s | 5.48, 6.17 tokens/s |
+| peak memory | 2.43 GB | 2.43 GB |
+
+The two versions are level, as expected on a machine without a graphics card. Reading is the limit even with the
+machine quiet: 960 tokens wait about 2 min 45 s before the first word, and reading (5.8 tokens/s) is slower than
+writing a short answer (6.2–6.4). Against the same node loaded on 2026-12-15 (reading 2.9–3.0, writing 2.5), the
+quiet machine is about twice as fast, so half of what callers wait for there is the other services. On the same run
+122 of 122 unit tests and 62 of 66 oracles passed with one thread, the whole 8B, 1.7B, ternary and F16 models
+bit-exact among them; the four others lacked their input files on the node.
+
 ## The speed cards (0.2.2 gate)
 
 Drawn from the gate's record by [`tools/cards.py`](../tools/cards.py); they were on the front page until 0.4.8.

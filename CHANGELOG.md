@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### 0.4.98 on mindX's node, made quiet (2026-12-18)
+
+- **The oracles pass on a second machine.** On one core of the node's EPYC 7543P (Zen 3), with 32 services and 34
+  timers stopped for the run and started again after it, 0.4.98 passed 122 of 122 unit tests and 62 of 66 oracles with
+  one thread: the 8B, 1.7B, ternary and F16 models bit-exact row for row, greedy and sampled generation and
+  conversations identical to llama-server b11192. The four others lacked their input files there and compared nothing
+  ([testing/partial/0.4.98-vps.txt](testing/partial/0.4.98-vps.txt)).
+- **Speed is level with 0.4.9, and reading is the limit.** A 960-token prompt takes 163–170 s to read (5.8 tokens/s)
+  on either version; writing is 6.2–6.4 tokens/s after a short prompt, 3.5–4.3 after the long one. The quiet node is
+  about twice as fast as the loaded one measured on 2026-12-15 ([PERFORMANCE.md](docs/PERFORMANCE.md)).
+- **The release gate on main (0.4.93) has no verdict yet:** its run on the laptop was stopped partway when the laptop
+  ran out of memory, after the build, the unit tests and the whole-model and greedy oracles had passed.
+
 ### The Space's links open in a new tab (correction, 2026-12-18)
 
 - **The top bar's links (Savante, bankML UIF, browseML) did nothing on the live Space**, and neither did the page's other

@@ -36,7 +36,9 @@ hold ([TODO.md](TODO.md#the-road-from-030-to-100)).
   are not done.
 - **One reference build.** Bit-exactness is against b11192's haswell build on x86 with AVX2. Other builds and
   instruction sets need their own oracles.
-- **Measured on one machine.** Speed figures come from one laptop (Ryzen 3 3200U, 5.8 GB). On that laptop the
+- **Measured on one machine.** Speed figures come from one laptop (Ryzen 3 3200U, 5.8 GB). Since 2026-12-18 the oracles
+  also pass on one Zen 3 server core (62 of 66 run there; [record](../testing/partial/0.4.98-vps.txt)), with its speed in
+  [PERFORMANCE.md](PERFORMANCE.md). On that laptop the
   whole-token ternary gain falls to 2.1–3.6× when the 2.3 GB model does not stay cached.
 - **The 1-bit decode lead was measured on a loaded machine.** The pinned A/B gave a median of 2.63× over 3 of 3
   rounds, but the laptop was busy at the time; an idle re-run is still owed.
