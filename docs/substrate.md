@@ -52,7 +52,9 @@ into that stylesheet.
 Savante's pages (interact on 7873, view on 7874) carry the DeltaVerse substrate, laid out as on
 [deltaverse.pythai.net](https://deltaverse.pythai.net):
 
-- **the ground** is the DELTAVERSE triangulation, always underneath;
+- **the ground** spells **SAVANTE** in the DeltaVerse's triangulated letters, always underneath. With the pointer on
+  a letter, it says what the letter stands for in Savante (S: Savante's canon, signed records, sovereign on your
+  machine). Since 2026-12-18; it spelled DELTAVERSE before. The letters come from `wordmark.js`, below;
 - **one layer** above it is chosen from the same `⟁ layers` menu: **none (ground only)**, which is the
   default, then platonic lattice, prime horizon, triad genesis and half sweep;
 - a second menu, `◳ substrate`, sets where it shows: **banner** (behind the page header, the default),
@@ -89,7 +91,8 @@ for growth of the last answer, and for the receipt line. A page that knows more 
 | `sAGI/substrate/vendor/*.js` | DeltaVerse files copied byte for byte (MIT, `vendor/LICENSE-DeltaVerse`) |
 | [`sAGI/substrate/SUBSTRATE.json`](../sAGI/substrate/SUBSTRATE.json) | the pins: each file's git blob sha and sha256 at the DeltaVerse commit; the ground and layers |
 | [`sAGI/substrate/savante_substrate.js`](../sAGI/substrate/savante_substrate.js) | the adapter, `bkSubstrate` (ours, `MIT OR Apache-2.0`) |
-| [`sAGI/substrate.py`](../sAGI/substrate.py) | checks every pin, builds the bundle; `load_js()` for Gradio, `bundle()` for view's `/substrate.js` |
+| [`sAGI/substrate/wordmark.js`](../sAGI/substrate/wordmark.js) | bankML's copy of DeltaVerse's ground (MIT), with the letterforms DeltaVerse lacks (N, M, and b a n k in lower case), so it can spell SAVANTE and bankML. Ours, in this repository's history like the adapter, so not pinned; the same bytes as the Space's [`hf/space/deltaverse-substrate.js`](../hf/space/deltaverse-substrate.js) (`testing/test_ui.py` checks) |
+| [`sAGI/substrate.py`](../sAGI/substrate.py) | checks every pin, builds the bundle; `load_js()` for Gradio, `bundle()` for view's `/substrate.js`; `bundle(SAVANTE)` swaps the ground for `wordmark.js` spelling SAVANTE, with each letter's meanings. The console's bundle keeps DeltaVerse's pinned ground |
 
 The pin rule is the same as the model pin: **a vendored file that does not match its pin is left out of
 the bundle, and its layer is not offered.** `python3 sAGI/substrate.py` lists each file's result, and

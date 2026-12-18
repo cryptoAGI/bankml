@@ -344,7 +344,7 @@ class H(BaseHTTPRequestHandler):
             except OSError:
                 return self.send(404, "text/plain", b"no knobs")
         if u.path == "/substrate.js":  # sAGI/substrate.py: only files that match their pins
-            js = substrate.bundle()
+            js = substrate.bundle(substrate.SAVANTE)  # Savante's view: the ground spells SAVANTE
             return self.send(200, "text/javascript; charset=utf-8", js.encode(), cache="max-age=3600") if js else self.send(404, "text/plain", b"no substrate")
         if u.path.startswith("/audio/") and u.path.endswith(".ogg"):
             f = audio_file(u.path[len("/audio/"):-len(".ogg")])

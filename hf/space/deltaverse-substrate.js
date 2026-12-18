@@ -1,8 +1,10 @@
 /*!
  * SPDX-License-Identifier: MIT
- * bankML's copy (hf/space/deltaverse-substrate.js) of DeltaVerse's engine/ngn/deltaverse-substrate.js (MIT,
- * LICENSE-DeltaVerse), taken 2026-12-18, with two changes so the ground can read "bankML": the letterforms b, a, n,
- * k (lower case, on an x-height of 0.42) and M; and the word keeps its case wherever a letterform of that case exists.
+ * bankML's copy of DeltaVerse's engine/ngn/deltaverse-substrate.js (MIT, LICENSE-DeltaVerse), taken 2026-12-18, so
+ * the ground can spell bankML's words: the letterforms b, a, n, k (lower case, on an x-height of 0.42), M and N; the
+ * word keeps its case wherever a letterform of that case exists; and it is DVWordmark, taking the name DVDeltaverse
+ * only where no DeltaVerse ground is loaded. One file in two places, byte for byte: sAGI/substrate/wordmark.js
+ * (Savante's ground, SAVANTE) and hf/space/deltaverse-substrate.js (the Space's, bankML).
  *
  * deltaverse-substrate.js — DVDeltaverse · the wordmark as a triangulated 3D layer
  *
@@ -154,7 +156,8 @@
     k: [[[0.22, 0.00], [0.22, 1.00]],
         [[0.70, 0.42], [0.22, 0.80]],
         [[0.40, 0.66], [0.74, 1.00]]],
-    M: [[[0.14, 1.00], [0.14, 0.00], [0.50, 0.62], [0.86, 0.00], [0.86, 1.00]]]
+    M: [[[0.14, 1.00], [0.14, 0.00], [0.50, 0.62], [0.86, 0.00], [0.86, 1.00]]],
+    N: [[[0.18, 1.00], [0.18, 0.00], [0.82, 1.00], [0.82, 0.00]]]
   };
 
 
@@ -1076,5 +1079,6 @@
     version: '1.0.0'
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = DV;
-  global.DVDeltaverse = DV;
+  global.DVWordmark = DV;
+  if (!global.DVDeltaverse) global.DVDeltaverse = DV;   // a page with no DeltaVerse ground of its own (the Space)
 })(typeof window !== 'undefined' ? window : this);

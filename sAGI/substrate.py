@@ -26,6 +26,19 @@ DIR = Path(__file__).resolve().parent / "substrate"
 MANIFEST = DIR / "SUBSTRATE.json"
 ADAPTER = DIR / "savante_substrate.js"
 BANKML = DIR / "bankml.substrate"
+# bankML's own copy of the ground, which can spell Savante's and bankML's words (not pinned: it is ours, in this
+# repository's history, like the adapter; the same file as hf/space/deltaverse-substrate.js)
+WORDMARK = DIR / "wordmark.js"
+# Savante's word for the ground, and what each letter stands for (shown when the pointer is on it)
+SAVANTE = {"word": "SAVANTE", "acronym": [
+    ["Savante's canon", "signed records", "sovereign on your machine"],
+    ["agents at work", "answers with receipts", "attested by Merkle roots"],
+    ["verified models", "voice", "views on the LAN"],
+    ["a .history of every turn", "a .memory it keeps", "accountable answers"],
+    ["no cloud needed", "nothing hidden", "notes you can read"],
+    ["THOT", "transparent receipts", "trust that is checked"],
+    ["exact answers from bankML", "embeddings kept here", "every turn kept"],
+]}
 
 
 def _blob(b: bytes) -> str:
@@ -58,8 +71,9 @@ def check(m: dict | None = None) -> list:
     return out
 
 
-def bundle() -> str:
-    """The verified vendored files, then the adapter; '' when there is no manifest or no adapter."""
+def bundle(word: dict | None = None) -> str:
+    """The verified vendored files, then the adapter; '' when there is no manifest or no adapter. With `word` (such as
+    SAVANTE) the ground is wordmark.js spelling it, with its letters' meanings; without, DeltaVerse's pinned ground."""
     m = manifest()
     if not m:
         return ""
@@ -79,6 +93,18 @@ def bundle() -> str:
     page = {k: m[k] for k in ("ground", "layers", "default_layer", "commit") if k in m}
     # a layer whose file was refused is not offered
     ok_globals = {f["global"] for f in m.get("files", []) if f["file"] in good}
+    if word:
+        try:
+            parts.append("/* wordmark.js · bankML's copy of the DeltaVerse ground, spelling " + word["word"] + " */\n"
+                         + WORDMARK.read_text(encoding="utf-8"))
+            g = dict(m.get("ground") or {})
+            page["ground"] = {**g, "id": "wordmark", "file": "wordmark.js", "global": "DVWordmark", "label": word["word"],
+                              "opts": {**g.get("opts", {"demo": True, "scale": 1.35, "depth": 0.62}),
+                                       "word": word["word"], "acronym": word.get("acronym", [])},
+                              "note": f"{word['word']}: triangulated letters; grows with attention, pulses on each receipt"}
+            ok_globals.add("DVWordmark")
+        except OSError:
+            pass   # no copy: the pinned DeltaVerse ground, as before
     if page.get("ground", {}).get("global") not in ok_globals:
         page.pop("ground", None)
     page["layers"] = [l for l in page.get("layers", []) if l["id"] == "none" or l.get("global") in ok_globals]
@@ -134,8 +160,8 @@ def console_css() -> str:
     return "\n".join(out)
 
 
-def load_js(host: str = "#bk-head", chat: str = "#bk-chat") -> str:
-    src = bundle()
+def load_js(host: str = "#bk-head", chat: str = "#bk-chat", word: dict | None = SAVANTE) -> str:
+    src = bundle(word)
     if not src:
         return "() => []"
     return ("() => { try { if (!window.bkSubstrate) (0, eval)(" + json.dumps(src) + "); "

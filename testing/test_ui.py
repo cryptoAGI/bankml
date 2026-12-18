@@ -467,6 +467,14 @@ check("substrate: the ⟁ layers chooser keeps 'none' (ground only) first and as
 st_s, body_s = get("/substrate.js")
 check("view serves the substrate at /substrate.js", st_s == 200 and b"bkSubstrate" in body_s and b"bkSubstrateManifest" in body_s)
 check("substrate: the Gradio load function boots it", "bkSubstrate.boot(" in substrate.load_js())
+# Savante's ground spells SAVANTE (wordmark.js, bankML's copy with the letters DeltaVerse lacks); the console keeps
+# DeltaVerse's pinned ground; and the Space's ground is the same file, byte for byte
+check("substrate: Savante's pages spell SAVANTE, a meaning for each of its 7 letters",
+      b'"word": "SAVANTE"' in body_s and '"global": "DVWordmark"' in substrate.bundle(substrate.SAVANTE)
+      and len(substrate.SAVANTE["acronym"]) == len(substrate.SAVANTE["word"]) and "SAVANTE" in substrate.load_js())
+check("substrate: the console's bundle keeps DeltaVerse's pinned ground", "DVWordmark" not in substrate.console_js())
+check("substrate: wordmark.js and the Space's ground are one file",
+      substrate.WORDMARK.read_bytes() == (substrate.DIR.parents[1] / "hf" / "space" / "deltaverse-substrate.js").read_bytes())
 _sd = Path(tempfile.mkdtemp(prefix="bankml-sub-"))
 import shutil  # noqa: E402
 shutil.copytree(substrate.DIR, _sd / "substrate")

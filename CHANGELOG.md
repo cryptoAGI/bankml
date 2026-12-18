@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Savante's ground spells SAVANTE (2026-12-18)
+
+- **Savante's pages** (7873, and the view on 7874) draw **SAVANTE** where they drew DELTAVERSE. With the pointer on a
+  letter, it says what the letter stands for in Savante. The letters come from `sAGI/substrate/wordmark.js`, bankML's
+  copy of DeltaVerse's ground with an N added (and b a n k, M for the Space), the same file as the Space's; the
+  DeltaVerse files stay pinned byte for byte, and the console keeps DeltaVerse's own ground.
+  ([the substrate](docs/substrate.md#savantes-pages))
+- **Checked:** the UI tests (three new: Savante's pages spell SAVANTE with a meaning per letter; the console's ground is
+  unchanged; the two copies are one file), the console tests and the substrate test, all ok; the bundle booted in
+  headless Brave draws all seven letters (S 123, A 127, V 101, A 127, N 160, T 95, E 118 triangles), and the Space still
+  draws bankML; no script errors.
+
 ### The Hugging Face Space, tidied (2026-12-17)
 
 - **Less before the question.** The paragraph naming the other editions is gone (the bar at the top names them); the
