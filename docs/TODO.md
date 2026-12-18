@@ -2,7 +2,7 @@
 
 What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded
 as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records,
-is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.4.91; v0.4.0 was the milestone. **The current plan is [0.5.0](#050--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware), tracked step by step in [v5.md](v5.md).
+is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.4.93; v0.4.0 was the milestone. **The current plan is [0.5.0](#050--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware), tracked step by step in [v5.md](v5.md).
 The argument for the method is [thesis.md](thesis.md). Sources:
 **R** = [research.md](research.md) (the field, 2026-09-29) · **K** = the clean-room study of KoboldCpp (docs only) ·
 **V** = the vLLM code review (main @ `36768d1`, Apache-2.0) · **Rs** = the Rust 1.95 study (the `rust` skill) ·
@@ -12,7 +12,8 @@ The argument for the method is [thesis.md](thesis.md). Sources:
 
 Read through at 0.4.98. What it found, in the order to act on it:
 
-1. **Release what is built.** 0.4.92–0.4.98 are ungated; the gate runs on main (0.4.93), then on the 0.5.0 branch.
+1. **Release what is built.** v0.4.93 was released on 2026-12-18 (71 of 71 gate stages, carrying 0.4.92); the gate
+   runs next on the 0.5.0 branch (0.4.94–0.4.98).
 2. **The server before the cards.** On mindX's node a 900-token prompt waits minutes before the first word, and all
    eight items of [speed for the one brain](#04x--speed-for-the-one-brain-operator-2026-12-15) are open. The profile
    and prefill (steps 1–2 of [v5.md](v5.md)) come before the CI steps; `--slot-dir` in production is the cheapest gain.
