@@ -8,6 +8,20 @@ The argument for the method is [thesis.md](thesis.md). Sources:
 **V** = the vLLM code review (main @ `36768d1`, Apache-2.0) · **Rs** = the Rust 1.95 study (the `rust` skill) ·
 **A** = the audits of 0.1.5, 0.1.6, 0.1.7–0.1.8 and 0.1.9.
 
+## Review, 2026-12-18: the order from here
+
+Read through at 0.4.98. What it found, in the order to act on it:
+
+1. **Release what is built.** 0.4.92–0.4.98 are ungated; the gate runs on main (0.4.93), then on the 0.5.0 branch.
+2. **The server before the cards.** On mindX's node a 900-token prompt waits minutes before the first word, and all
+   eight items of [speed for the one brain](#04x--speed-for-the-one-brain-operator-2026-12-15) are open. The profile
+   and prefill (steps 1–2 of [v5.md](v5.md)) come before the CI steps; `--slot-dir` in production is the cheapest gain.
+3. **The laptop's card has given what it can.** Every GPU kernel is exact on the Vega 3 and none beats the CPU there;
+   the rest of the GPU work waits for a card with its own memory (the rentals, last).
+4. **Measurements owed:** the 1-bit decode lead on an idle machine, joules for 0.4.98, the `q8_0` KV cache's speed,
+   n-gram speculation on an idle machine.
+5. **Before 0.5.0 closes, check that llama.cpp b11192 can be Qwen3.8's oracle**; if not, 0.6.0 starts with a new pin.
+
 ## 0.1.8 — speed and efficiency (done)
 
 - [x] **SHA-NI for the model pin** (Rs). 5.5× (0.23 s vs 1.25 s per 248 MB); the 8B model in 2.9 s; bit-exact
@@ -92,9 +106,7 @@ The argument for the method is [thesis.md](thesis.md). Sources:
 - [ ] **Prompt-lookup speculation in P3** (V: the n-gram proposer, a KMP scan over the reversed history, ~60 lines,
   no model memory) with greedy verification (accept until the first mismatch, plus the bonus token). Exact only with
   batch-invariant kernels.
-- [ ] **Signed receipts** (R: EigenAI and TEE stacks show the direction): an operator key signs each receipt, in
-  `crypto/` under GPL-3.0-only (LICENSING.md).
-- [ ] **NEON kernels** for ARM (R: upstream `Q1_0`/`Q2_0` already have NEON; P5, handheld).
+- Signed receipts moved to [0.8.0](#080--trust); NEON kernels to [0.5.0](#050--hardware).
 - [ ] Real activations in the oracle (TECHNICAL §VI); a Zen 3 row; AVX-512 VNNI where present.
 - [x] **The integrated GPU (Radeon Vega 3, shared DDR4)**, (b): Vulkan compute kernels for `Q1_0`, bit-exact against
   the CPU reference (0.2.13), working inside the forward pass (0.2.14). What's left is in the road below. (a),

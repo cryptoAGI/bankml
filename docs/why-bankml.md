@@ -1,7 +1,7 @@
 # Why bankML — what it is good for, why Rust, and where it is going
 
-*Written 2026-10-06, while bankML 0.3.6 is the latest release, 0.3.7 is in its release gate, and 0.3.8 and 0.3.9
-are being built on the way to the 0.4.0 milestone.*
+*Written 2026-10-06 at bankML 0.3.6; the road at the end was brought up to date on 2026-12-18, at 0.4.91 released
+and 0.4.98 on its branch.*
 
 This page is the short version; it also reads as a web page, over the DeltaVerse substrate, at
 **[deltaverse.pythai.net/bankml](https://deltaverse.pythai.net/bankml)**. Each idea links to the page that explains it in full, and to the code that does it,
@@ -118,17 +118,17 @@ programmer. Here is how that plays out in practice:
 
 The road is laid out release by release in [TODO.md](TODO.md), and each step counts only once its oracle passes.
 
-- **0.3.7** (in its release gate): llama-server's whole sampler chain, bankML measuring itself, a GPU limiter, and
-  the bankML console.
-- **0.3.8** (built): llama-server's behaviour at the context limit, saved and restored conversations (slots), a
-  prompt cache so conversations taking turns each keep their context, and token probabilities (logprobs), streamed
-  or not. → [modules/prompt_cache.md](modules/prompt_cache.md)
-- **0.3.9** (in progress): a `q8_0` conversation memory in 53 % of the space (done, the same answers as llama-server
-  on 6 of 6 checks), a grammar mask 13× faster at the median (done), and 1-bit speed at or above llama-server's
-  (next). → [CHANGELOG.md](../CHANGELOG.md)
-- **0.4.0, the milestone:** native serving complete. bankML answers everything Savante and mindX ask of llama-server,
-  and its own engine is chosen by default for both 1-bit and ternary models.
-- **0.5.0, hardware:** ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and more graphics cards.
+- **0.4.0, the milestone (released):** native serving complete. bankML answers everything Savante and mindX ask of
+  llama-server: the whole sampler chain, the context limit, saved conversations, a prompt cache, token probabilities,
+  a `q8_0` conversation memory in 53 % of the space, and a grammar mask 13× faster at the median.
+- **0.4.1–0.4.91 (released):** the one brain of mindX's server since 2026-12-15. 1-bit answers by table lookup,
+  2.2–2.5× faster; the energy of each answer measured and shown. → [releases.md](releases.md)
+- **0.4.92–0.4.98 (built, not yet released):** a tokenizer 3–4× faster, and the graphics-card work for 0.5.0: F16 and
+  ternary kernels exact on the card, and one submission for each group of matrices. → [v5.md](v5.md)
+- **0.5.0, hardware:** faster reading on one server core, ARM phones and tablets (NEON), newer x86 instructions
+  (AVX-512), and graphics cards from more than one maker, each proven exact before it computes. → [v5.md](v5.md)
+- **0.6.0–0.9.0:** more models (Qwen3.8, the ternary line, Granite and GLM), training in Rust, signed receipts, the
+  release candidate. → [TODO.md](TODO.md#the-road-from-030-to-100)
 - **1.0.0:** llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs at llama.cpp's speed
   or better on every supported format, its interfaces are stable, and receipts are signed.
 
