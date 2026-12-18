@@ -78,6 +78,87 @@ elif [ ! -d "$HOME/cryptoAGI/savante" ] && [ -d "$HOME/savante" ]; then CANON="$
 else CANON="$HOME/cryptoAGI/savante"; fi
 LOGS="$DATA/logs"
 
+# ── the install log and the live line ────────────────────────────────────────────────────────────────────────
+# Every run writes $LOGS/install-<UTC time>.log (install-latest.log points at it): each step, each command with its
+# whole output, how long it took and how it ended. On a terminal a long command shows one live line (a spinner, the
+# time so far and its latest output); piped, a heartbeat line every 30 s. A failure prints the log's last lines.
+mkdir -p "$LOGS"
+LOG_FILE="$LOGS/install-$(date -u +%Y%m%dT%H%M%SZ).log"
+ln -sfn "$(basename "$LOG_FILE")" "$LOGS/install-latest.log"
+LIVE=0; [ -t 1 ] && LIVE=1
+T_START=$SECONDS CUR_STEP="" STEP_TIMES=() ACHIEVED=()
+note() { printf '%s %s\n' "$(date -u +%H:%M:%SZ)" "$*" >> "$LOG_FILE"; }
+# every ✔ is an achievement: shown as it happens, written to the log, and listed again at the end
+eval "$(declare -f bm_ok | sed '1s/^bm_ok/bm__ok_print/')"
+bm_ok() { bm__ok_print "DONE      $*"; ACHIEVED+=("$*"); note "DONE $*"; }
+verified() { bm__ok_print "VERIFIED  $*"; ACHIEVED+=("VERIFIED $*"); note "VERIFIED $*"; }
+eval "$(declare -f bm_err | sed '1s/^bm_err/bm__err_print/')"
+bm_err() { bm__err_print "$@"; note "ERROR $*"; }
+took() { local s=$(( SECONDS - $1 )); if [ $s -ge 60 ]; then printf '%dm %02ds' $((s / 60)) $((s % 60)); else printf '%ds' $s; fi; }
+latest() { tail -c +"$(( ${2:-0} + 1 ))" "$LOG_FILE" | tail -c 4096 | tr '\r' '\n' | grep -v -e '^[[:space:]]*$' -e '^[0-9:]*Z ' | tail -n 1 | cut -c1-"$1" || true; }
+state_of() {  # GETTING while the newest output is a download or a clone, else DOING
+  case "$1" in hashing*) echo DOING;; [Dd]ownloading*|Collecting*|Receiving*|Cloning*|remote:*) echo GETTING;; *) echo DOING;; esac
+}
+run_logged() {  # run_logged LABEL CMD…: CMD's output to the log, a live line meanwhile, then ok with its time or the error
+  local label="$1"; shift
+  local t0=$SECONDS rc=0 pid k=0 spin='|/-\' w l off
+  note "▶ $label: $*"
+  off=$(stat -c %s "$LOG_FILE" 2>/dev/null || wc -c < "$LOG_FILE")   # the live line shows this command's output only
+  "$@" >> "$LOG_FILE" 2>&1 < /dev/null &
+  pid=$!
+  if [ "$LIVE" = 1 ]; then
+    printf '\033[?25l'   # the cursor hidden while the line moves; shown again below and on exit
+    while kill -0 "$pid" 2>/dev/null; do
+      w=$(( $(tput cols 2>/dev/null || echo 100) - ${#label} - 16 )); [ $w -lt 10 ] && w=10
+      l="$(latest $w "$off")"
+      printf '\r\033[K%s %-8s %s %s · %s' "${spin:$((k % 4)):1}" "$(state_of "$l")" "$label" "$(took $t0)" "$l"
+      k=$((k + 1)); sleep 1
+    done
+    printf '\r\033[K\033[?25h'
+  else
+    while kill -0 "$pid" 2>/dev/null; do
+      sleep 1; k=$((k + 1))
+      [ $((k % 30)) = 0 ] && { l="$(latest 100 "$off")"; printf '  %-8s %s, %s so far: %s\n' "$(state_of "$l")" "$label" "$(took $t0)" "$l"; }
+    done
+  fi
+  wait "$pid" || rc=$?
+  if [ "$rc" = 0 ]; then
+    note "ok: $label in $(took $t0)"; bm__ok_print "DONE      $label in $(took $t0)"
+  else
+    note "FAILED: $label, exit $rc after $(took $t0)"
+    bm_err "$label failed (exit $rc) after $(took $t0). The last lines of the log:"
+    tail -n 25 "$LOG_FILE" | sed 's/^/   │ /' >&2
+    return "$rc"
+  fi
+}
+finish() {  # on exit: the result, the time each step took, and where the log is
+  local rc=$? s
+  [ "$LIVE" = 1 ] && printf '\033[?25h'
+  [ ${#STEP_TIMES[@]} -gt 0 ] || [ -n "$CUR_STEP" ] || return 0
+  echo
+  if [ "$rc" = 0 ]; then
+    note "RESULT ok in $(took $T_START)"
+    if printf '%s\n' "${STEPS[@]}" | grep -qxE 'build|model'; then bm_say "bankML installed in $(took $T_START)"; else bm_say "done in $(took $T_START)"; fi
+  else
+    note "RESULT failed at $CUR_STEP (exit $rc) after $(took $T_START)"
+    bm_err "bankML install stopped at: $CUR_STEP (exit $rc), after $(took $T_START)"
+    bm_sub "fix what the lines above name, then run the same command again: finished steps are quick the second time"
+  fi
+  [ -n "$CUR_STEP" ] && STEP_TIMES+=("FAILED|$CUR_STEP|$(took $t_step)|$(step_done "$ach_from")")
+  local mark name t what v=0
+  for s in "${ACHIEVED[@]}"; do [[ "$s" == VERIFIED* ]] && v=$((v + 1)); done
+  bm_sub "${#ACHIEVED[@]} done, $v of them verified:"
+  for s in "${STEP_TIMES[@]}"; do
+    IFS='|' read -r mark name t what <<< "$s"
+    printf '  %-8s %-44s %7s  %s\n' "$mark" "$name" "$t" "$what"
+  done
+  bm_sub "log: $LOG_FILE"
+}
+step_done() { local IFS=$'\x1f' j; j="${ACHIEVED[*]:$1}"; printf '%s' "${j//$'\x1f'/ · }"; }
+t_step=$SECONDS ach_from=0
+trap finish EXIT
+trap 'exit 130' INT TERM
+
 # ── options ──────────────────────────────────────────────────────────────────────────────────────────────────
 SKIP_TESTS=0 NO_START=0 WITH_VIEW=0 WITH_VOICE=0 POWER_REMOVE=0 SPACE_CHOICE=""
 # the one web page --space lets reach bankml serve: bankML's static Hugging Face Space
@@ -177,13 +258,16 @@ step_check() {
 }
 
 step_build() {
-  bm_sub "cargo build --release (no crates: bankml has no dependencies)"
-  cargo build --release
+  bm_sub "cargo build --release (no crates: bankml has no dependencies; the first build takes a few minutes)"
+  run_logged "compiling bankml" cargo build --release
   if [ "$SKIP_TESTS" = 1 ]; then
     bm_info "tests skipped (--skip-tests)"
   else
-    bm_sub "cargo test --release (unit + end-to-end, offline)"
-    cargo test --release --quiet
+    bm_sub "cargo test --release (unit + end-to-end, offline): each test's name passes by on the line below"
+    local from; from=$(wc -l < "$LOG_FILE")
+    run_logged "testing bankml" cargo test --release
+    local r; r="$(tail -n +"$from" "$LOG_FILE" | awk '/^test result:/ { p += $4; f += $6; i += $8 } END { printf "%d tests passed, %d failed, %d ignored", p, f, i }')"
+    verified "$r"
   fi
   bm_ok "$("$BIN" version)"
 }
@@ -199,7 +283,7 @@ step_engine() {
   local tgz="$DATA/$LLAMA_TGZ" got
   mkdir -p "$DATA"
   if [ -f "$tgz" ] && [ "$(sha256_of "$tgz")" = "$LLAMA_SHA256" ]; then
-    bm_ok "$LLAMA_TGZ already here, sha256 matches"
+    verified "$LLAMA_TGZ already here, sha256 matches the published one"
   else
     rm -f "$tgz"   # absent, or not the published file: start clean
     bm_sub "downloading llama.cpp $LLAMA_TAG (17 MB)"
@@ -209,7 +293,7 @@ step_engine() {
       rm -f "$tgz"
       bm_die "$LLAMA_TGZ sha256 $got is not the published $LLAMA_SHA256: refused"
     fi
-    bm_ok "sha256 $LLAMA_SHA256"
+    verified "$LLAMA_TGZ sha256 matches the published one (${LLAMA_SHA256:0:16}…)"
   fi
   tar -xzf "$tgz" -C "$DATA"
   LLAMA_SERVER="$DATA/llama-$LLAMA_TAG/llama-server"
@@ -228,10 +312,11 @@ step_python() {
   bm_sub "gradio or numpy is missing for $PY: installing $GRADIO_SPEC and numpy into $venv"
   python3 -m venv --system-site-packages "$venv" ||
     bm_die "python3 -m venv failed (on Debian/Ubuntu: sudo apt install python3-venv), or set BANKML_PYTHON"
-  "$venv/bin/python" -m pip install --quiet --upgrade pip
-  "$venv/bin/python" -m pip install --quiet "$GRADIO_SPEC" numpy
+  run_logged "upgrading pip" "$venv/bin/python" -m pip install --progress-bar off --upgrade pip
+  run_logged "installing $GRADIO_SPEC and numpy" "$venv/bin/python" -m pip install --progress-bar off "$GRADIO_SPEC" numpy
   PY="$venv/bin/python"
   save_env INSTALL_PYTHON "$PY"
+  bm_sub "loading gradio once to check it (the first load builds matplotlib's font cache: up to a minute)"
   bm_ok "$("$PY" -c 'import gradio, numpy; print("gradio", gradio.__version__, "· numpy", numpy.__version__)') ($PY)"
 }
 
@@ -241,7 +326,7 @@ step_canon() {
   else
     bm_sub "cloning $CANON_URL into $CANON"
     mkdir -p "$(dirname "$CANON")"
-    git clone -q "$CANON_URL" "$CANON"
+    run_logged "cloning Savante's canon" git clone "$CANON_URL" "$CANON"
     bm_ok "Savante's canon: $CANON"
   fi
 }
@@ -249,15 +334,25 @@ step_canon() {
 # the importer runs with the engine and binary this installer chose
 importer() { BANKML_LLAMA_SERVER="$LLAMA_SERVER" BANKML_BIN="$BIN" "$PY" -B sAGI/models.py "$@"; }
 
+model_first_run() { BANKML_PROGRESS=1 importer first-run > "$LOGS/first-run.json"; }
 step_model() {
   [ -x "$BIN" ] || bm_die "no $BIN yet: run ./install.sh build"
   [ -n "$LLAMA_SERVER" ] && [ -x "$LLAMA_SERVER" ] || bm_die "no llama-server yet: run ./install.sh engine"
   mkdir -p "$LOGS"
   bm_sub "Bonsai-8B 1-bit: imported only if absent (1.16 GB), checked against the publisher's sha256, guarded and pinned,"
   bm_sub "then bankml serve verifies it and starts llama-server on it. The first start hashes the whole file."
-  importer first-run | tee "$LOGS/first-run.json"
+  run_logged "the model: download if absent, verify, start" model_first_run
+  note "first-run: $(tr -d '\n' < "$LOGS/first-run.json" | cut -c1-600)"
   if curl -fsS --max-time 5 http://127.0.0.1:18093/bankml >/dev/null 2>&1; then
-    bm_ok "bankml serve answers on 127.0.0.1:18093 with a verified model"
+    local l
+    verified "bankml serve answers on 127.0.0.1:18093 with a verified model"
+    l="$("$PY" - "$LOGS/first-run.json" <<'PY' || true
+import json, sys
+v = json.load(open(sys.argv[1])).get("verified") or {}
+if v.get("model_sha256"):
+    print(f"model {str(v.get('model', '?')).rsplit('/', 1)[-1]}, sha256 {v['model_sha256'][:16]}…")
+PY
+)"; [ -n "$l" ] && verified "$l"
   else
     bm_die "bankml serve did not come up: see $DATA/savante/carrier.log and docs/usage.md §12"
   fi
@@ -334,7 +429,7 @@ step_restart() {
   importer restart > "$LOGS/restart.json" || bm_die "the restart failed: see $LOGS/restart.json and $DATA/savante/carrier.log"
   new="$(pid_on 18093)"
   if [ -n "$new" ] && [ "$new" != "$old" ] && curl -fsS --max-time 5 http://127.0.0.1:18093/bankml >/dev/null 2>&1; then
-    bm_ok "bankml serve answers on 127.0.0.1:18093, verified (pid ${old:-none} → $new)"
+    verified "bankml serve answers on 127.0.0.1:18093 (pid ${old:-none} → $new)"
   else
     bm_die "bankml serve did not come back as a new process: see $LOGS/restart.json and $DATA/savante/carrier.log"
   fi
@@ -425,9 +520,18 @@ title() {
 bm_banner "bankml installer" "verified low-bit inference for the CPU you already have · $(bm_link https://cryptoagi.github.io/bankml/ docs)"
 echo
 n=${#STEPS[@]} i=0
+note "bankml installer: steps ${STEPS[*]} · $(uname -srm) · $(nproc 2>/dev/null || echo ?) CPUs · $(df -h "$HERE" | awk 'NR==2 {print $4 " free"}')"
+bm_sub "log: $LOG_FILE"
+bm_sub "GETTING while it downloads · DOING while it works · DONE when it ends · VERIFIED when it is checked"
+echo
 for s in "${STEPS[@]}"; do
   i=$((i + 1))
+  CUR_STEP="[$i/$n] $(title "$s")"; t_step=$SECONDS; ach_from=${#ACHIEVED[@]}
+  note "── step $CUR_STEP"
   bm_step "$i" "$n" "$(title "$s")"
   "step_$s"
+  STEP_TIMES+=("DONE|$CUR_STEP|$(took $t_step)|$(step_done "$ach_from")")
+  note "── step $CUR_STEP: ok in $(took $t_step)"
   echo
 done
+CUR_STEP=""

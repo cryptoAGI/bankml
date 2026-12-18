@@ -917,9 +917,27 @@ def first_run(busy=lambda: False) -> dict:
     return switch(c["file"], busy)
 
 
+def _progress(every: float = 2.0) -> None:
+    """BANKML_PROGRESS=1 (set by install.sh): the job's progress on stderr, a line each time it moves, so a long
+    download, hash or start is seen moving in the installer's live line and in its log."""
+    import sys
+    last = ""
+    while True:
+        time.sleep(every)
+        what, done, total = JOB["what"], JOB["done"], JOB["total"]
+        if not what:
+            continue
+        line = f"{what}: {done / 1e6:,.0f} of {total / 1e6:,.0f} MB ({100 * done // total}%)" if total else what
+        if line != last:
+            print(line, file=sys.stderr, flush=True)
+            last = line
+
+
 if __name__ == "__main__":  # python3 sAGI/models.py [list | catalog | import ID|URL|ollama:NAME:TAG | use FILE | restart | first-run | search Q]
     import sys
     a = sys.argv[1:] or ["list"]
+    if os.environ.get("BANKML_PROGRESS"):
+        threading.Thread(target=_progress, daemon=True).start()
     if a[0] == "list":
         for m in installed():
             print(f"{'pinned ' if m['pinned'] else 'UNPINNED'} {m['bytes'] / 1e9:5.2f} GB  {m['file']}  ({m['source'] or '?'}, {m['licence'] or '?'})")
