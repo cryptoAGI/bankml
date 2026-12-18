@@ -20,7 +20,12 @@ Read through at 0.4.98. What it found, in the order to act on it:
    the rest of the GPU work waits for a card with its own memory (the rentals, last).
 4. **Measurements owed:** the 1-bit decode lead on an idle machine, joules for 0.4.98, the `q8_0` KV cache's speed,
    n-gram speculation on an idle machine.
-5. **Before 0.5.0 closes, check that llama.cpp b11192 can be Qwen3.8's oracle**; if not, 0.6.0 starts with a new pin.
+5. ~~Check that llama.cpp b11192 can be Qwen3.8's oracle.~~ **Checked 2026-12-18: on paper it can, so 0.6.0 keeps the
+   pin.** b11192 has the `qwen35` architecture (`src/models/qwen35.cpp`: Gated DeltaNet layers, the MTP block), it is in
+   the shipped binary, and its converter registers `Qwen3_5ForConditionalGeneration`, the class Qwen/Qwen3.8-27B
+   declares on the Hub; the published config has every field the converter reads (48 linear-attention and 16
+   full-attention layers, one MTP layer). Not yet shown: an actual Qwen3.8 file converted, loaded and run by b11192,
+   which needs a download no machine here can hold (55.6 GB) and so belongs to the first rented run.
 
 ## 0.1.8 — speed and efficiency (done)
 
@@ -338,7 +343,7 @@ dream → weights → proof-of-recall loop and that bankML serves it token-ident
 The imprint work moves to **Qwen3.8** and the **ternary** line, and from successful runs graduates to **IBM Granite**
 and **GLM** models, on GPU.**
 
-- [ ] **Qwen3.8** (`qwen3_5`, mindX `docs/QWEN38_IMPRINT_AGENDA.md`): Gated DeltaNet layers interleaved with gated
+- [ ] **Qwen3.8** (`qwen3_5`; llama.cpp b11192 calls it `qwen35` and has its graph, checked 2026-12-18; mindX `docs/QWEN38_IMPRINT_AGENDA.md`): Gated DeltaNet layers interleaved with gated
   attention, multi-token prediction; a new graph, oracle-exact against llama.cpp's own support for it before any
   imprint is served.
 - [ ] The ternary line beyond Bonsai-8B: each new ternary model gets the full oracle set; imprints in ternary.
