@@ -835,11 +835,17 @@
   </footer>
 
   <script src="https://deltaverse.pythai.net/engine/frequency-source.js?v=09912494"></script>
-  <script src="https://deltaverse.pythai.net/engine/ngn/deltaverse-substrate.js?v=09912494"></script>
+  <script src="deltaverse-substrate.js"></script>  <!-- bankML's copy: the ground reads bankML (b, a, n, k and M added; MIT, LICENSE-DeltaVerse) -->
   <script>
   (() => {
     if (!window.DVDeltaverse) return;                 // the page stands without its ground
-    const mark = new DVDeltaverse.Field('#mark', { demo: true, scale: 1.35, depth: 0.62 }).start();
+    const mark = new DVDeltaverse.Field('#mark', { demo: true, scale: 1.35, depth: 0.62, word: 'bankML', acronym: [
+      /* b */ ['bit-exact with llama.cpp', 'bound to its sha256 pin', 'built in Rust'],
+      /* a */ ['an answer with a receipt', 'AVX2 kernels', 'auditable oracles'],
+      /* n */ ['no dependencies', 'native on your CPU', 'nothing to install around it'],
+      /* k */ ['kernels for 1-bit and ternary', 'keeps its own measurements', 'known energy per token'],
+      /* M */ ['models, verified', 'MIT OR Apache-2.0', 'measured, not claimed'],
+      /* L */ ['language models in 1 bit', 'llama.cpp, token for token', 'loopback serve'] ] }).start();
     window.DVMark = mark;
     if (window.FrequencySource) { try { mark.attachFrequency(new FrequencySource()); } catch (e) {} }
   })();

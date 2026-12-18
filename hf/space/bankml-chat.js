@@ -963,6 +963,98 @@ document.addEventListener("keydown", (e) => {
 fetcher.sessionCleanup(() => !!settings.removeAfterSession);
 window.bankmlBrowseCard = { refresh: refreshConsent, controls: renderConsentControls, show: () => showConsent(true) };
 
+// ── the terminal's page commands (T mode): everything the page's own controls do, typed. The field brings its own
+// commands (help, diag, ping, tile, close…); these are the page's, each calling what its button or tab calls, so the
+// terminal and the page never disagree. The same idea as AgenticPlace's ap-commands.js for the RAGE field. They stay
+// off the field's bar (defaultHidden): reached by typing, listed by help, placed on the bar from "+".
+const ANSWERER = { space: "space", free: "space", cpu: "space", browse: "browse", browseml: "browse", local: "local", own: "local",
+  mine: "local", serve: "local", hf: "hf", huggingface: "hf", provider: "hf" };
+const EXAMPLES = () => [...document.querySelectorAll("[data-example]")].map((b) => b.dataset.example);
+const pageCommands = [
+  { id: "page-engine", label: "Who answers", command: "engine", aliases: ["answerer", "use"], icon: "⇄", defaultHidden: true,
+    description: "engine [space|browse|local|hf] - who answers: the free CPU, browseML, your own bankML, or Hugging Face",
+    run(ctx) {
+      const want = ANSWERER[(ctx.args[0] || "").toLowerCase()];
+      if (!ctx.args[0]) return ctx.print(`${TAB_NAME[mode()]} answers now. engine space · browse · local · hf`);
+      if (!want) return ctx.print(`no answerer "${ctx.args[0]}": space, browse, local or hf`, "err");
+      setMode(want); ctx.print(`${TAB_NAME[want]} answers from now on — ${CARRIER[want]()}`);
+    } },
+  { id: "page-connect", label: "Connect your bankML", command: "connect", icon: "⇌", defaultHidden: true,
+    description: "connect [address] - your own bankml serve (default http://127.0.0.1:18093); start it with ./install.sh --space",
+    async run(ctx) {
+      if (ctx.args[0]) $("endpoint").value = /^https?:\/\//.test(ctx.args[0]) ? ctx.args[0] : "http://" + ctx.args[0];
+      if (mode() !== "local") setMode("local");
+      ctx.print(`connecting to ${endpoint()}…`);
+      await connect();
+      const st = $("localstatus"); ctx.print(st && st.textContent ? st.textContent : "no answer", st && /is-warn|is-bad/.test(st.className) ? "err" : undefined);
+    } },
+  { id: "page-load", label: "Load browseML", command: "load", aliases: ["browseml"], icon: "⇩", defaultHidden: true,
+    description: "load - bankML in this browser: verify and start the kept model, or show the download card (it asks before downloading)",
+    async run(ctx) {
+      if (mode() !== "browse") setMode("browse");
+      if (browseml.isReady()) return ctx.print("browseML is already running in this page");
+      ctx.print("browseML: loading…");
+      const ok = await loadBrowse();
+      ctx.print(ok ? "browseML is ready: ask in chat mode (> or mode chat)" : "the model is not kept in this browser yet: the card above says its size; press Download there to fetch it");
+    } },
+  { id: "page-speaker", label: "Who speaks", command: "speaker", aliases: ["as"], icon: "☺", defaultHidden: true,
+    description: "speaker [bankml|savante] - the persona that answers",
+    run(ctx) {
+      const want = (ctx.args[0] || "").toLowerCase();
+      if (!want) return ctx.print(`${PERSONAS[speaker].label} speaks. speaker bankml · savante`);
+      const r = document.querySelector(`input[name="speaker"][value="${want === "savante" ? "savante" : want === "bankml" ? "bankml" : ""}"]`);
+      if (!r) return ctx.print(`no speaker "${ctx.args[0]}": bankml or savante`, "err");
+      r.checked = true; r.dispatchEvent(new Event("change")); ctx.print(`${PERSONAS[r.value].label} speaks from now on`);
+    } },
+  { id: "page-model", label: "Free-CPU model", command: "cpu", aliases: ["freecpu"], icon: "▦", defaultHidden: true,
+    description: "cpu [ternary|bonsai] - the model on the free CPU (Ternary-Bonsai-8B or the 1-bit Bonsai-8B); not \"model\", the field's own .model window",
+    run(ctx) {
+      const sel = $("spacemodel"), want = (ctx.args[0] || "").toLowerCase();
+      if (!want) return ctx.print(`on the free CPU: ${sel.options[sel.selectedIndex].text}. cpu ternary · bonsai`);
+      if (!["ternary", "bonsai"].includes(want)) return ctx.print(`no model "${ctx.args[0]}": ternary or bonsai`, "err");
+      sel.value = want; sel.dispatchEvent(new Event("change")); ctx.print(`on the free CPU from now on: ${sel.options[sel.selectedIndex].text}`);
+    } },
+  { id: "page-status", label: "Status", command: "status", aliases: ["who"], icon: "≡", defaultHidden: true,
+    description: "status - who answers, who speaks, where the model runs",
+    run(ctx) {
+      ctx.print(window.bankmlSpaceEngine.status());
+      ctx.print(`the model runs on: ${SERVER_ENV[mode()]()}`);
+      ctx.print(CARRIER[mode()]());
+    } },
+  { id: "page-self", label: "Your bankML's numbers", command: "self", icon: "♺", defaultHidden: true,
+    description: "self - what your own bankML reports of itself: model, tokens, speed, memory, power",
+    async run(ctx) {
+      if (mode() === "browse" && browseml.isReady()) return ctx.print(browseSelf(stats.browse));
+      if (!stats.local?.verified) return ctx.print("connect your own bankML first (connect), or load browseML (load)", "err");
+      try { ctx.print(await selfText(endpoint())); } catch (e) { ctx.print("your bankML did not answer: " + (e.message || e), "err"); }
+    } },
+  { id: "page-signin", label: "Sign in", command: "signin", aliases: ["login"], icon: "🔑", defaultHidden: true,
+    description: "signin - sign in with Hugging Face for the provider answers (bankml-creds.js, GPL-3.0-only)",
+    async run(ctx) {
+      const c = creds(); if (!c) return ctx.print("sign-in is not offered: the credential module (bankml-creds.js) did not load", "err");
+      if (c.status().signedIn) return ctx.print(`signed in as ${c.status().user || "you"}`);
+      ctx.print("signing in with Hugging Face…");
+      try { await c.signIn({ remember: false }); ctx.print(c.status().signedIn ? `signed in as ${c.status().user || "you"}` : "not signed in"); }
+      catch (e) { ctx.print("sign-in failed: " + (e.message || e), "err"); }
+    } },
+  { id: "page-signout", label: "Sign out", command: "signout", aliases: ["logout"], icon: "⎋", defaultHidden: true,
+    description: "signout - forget the Hugging Face token this page holds",
+    run(ctx) { const c = creds(); if (!c) return ctx.print("nothing to sign out of: the credential module did not load"); c.signOut(); ctx.print("signed out; the token is forgotten"); } },
+  { id: "page-ask", label: "Ask an example", command: "ask", aliases: ["examples"], icon: "?", defaultHidden: true,
+    description: "ask [1-4 | your question] - ask one of the page's example questions, or your own, from the terminal",
+    run(ctx) {
+      const ex = EXAMPLES(), a = ctx.args.join(" ").trim();
+      if (!a) return ctx.print(ex.map((q, i) => `${i + 1}. ${q}`).join("\n"));
+      const n = /^\d+$/.test(a) ? Number(a) : 0;
+      if (n && !ex[n - 1]) return ctx.print(`no example ${a}: 1 to ${ex.length}`, "err");
+      ctx.send(n ? ex[n - 1] : a);
+    } },
+  { id: "page-logs", label: "This page's log", command: "logs", icon: "☰", defaultHidden: true,
+    description: "logs - open the page's log (the Logs tab below the conversation)",
+    run(ctx) { const t = $("tab-logs"); if (t) { t.click(); t.scrollIntoView({ behavior: "smooth", block: "start" }); } ctx.print("the Logs tab is open below"); } },
+];
+window.bankmlSpaceEngine.actions = pageCommands;
+
 (async () => {
   try { const m = sessionStorage.getItem("bankml.answerer"); if (MODES.includes(m)) current = m; } catch { /* off */ }
   $("endpoint").value = DEFAULT_ENDPOINT;
@@ -977,6 +1069,6 @@ window.bankmlBrowseCard = { refresh: refreshConsent, controls: renderConsentCont
   mountCreds();
   // the input field: mounted once its engine (above) exists
   const mountUIF = () => window.BankmlSpaceUIF && window.BankmlSpaceUIF.mount($("uif-root"), window.bankmlSpaceEngine,
-    { placeholder: "Ask bankML…", terminalPlaceholder: "T mode: help · diag · ping · tile · close all" });
+    { placeholder: "Ask bankML…", terminalPlaceholder: "T mode: help · engine · connect · load · status · ask" });
   if (window.BankmlSpaceUIF) mountUIF(); else window.addEventListener("load", mountUIF, { once: true });
 })();

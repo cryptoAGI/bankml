@@ -16,6 +16,19 @@
 - **Checked** in headless Brave at 1366 px and on a 390 px phone, against the page before: no script errors, nothing
   wider than the screen, the example questions 73 px higher on the desktop and 117 px on the phone, the page 217 and
   350 px shorter.
+- **The ground reads bankML**, not DELTAVERSE. The Space loads its own copy of DeltaVerse's substrate
+  (`hf/space/deltaverse-substrate.js`, MIT) with the letterforms b, a, n, k and M added, the word kept in its own case;
+  hovering a letter shows what it stands for in bankML (b: bit-exact with llama.cpp, bound to its sha256 pin, built in
+  Rust).
+- **The terminal reaches the page.** T mode had the field's own commands and ping and diag, but nothing the page's
+  controls do: `connect`, `engine`, `signin`, `self` and `status` answered "unknown command". Now `engine [space|browse|
+  local|hf]`, `connect [address]`, `load` (browseML; it still asks before any download), `speaker [bankml|savante]`,
+  `cpu [ternary|bonsai]`, `status`, `self`, `signin`, `signout`, `ask [1-4 | question]` and `logs` each call what the
+  page's own button or tab calls, the way AgenticPlace's `ap-commands.js` serves the RAGE field's terminal. `help` lists
+  them; they stay off the button bar. (`model` is the field's own .model window, so the free CPU's model is `cpu`.)
+- **Checked** in headless Brave: every new command typed in T mode, with its answer; an unknown word still says "try
+  help"; the word drawn with all six letters (b 152, a 124, n 88, k 106, M 173, L 72 triangles), on the desktop, after
+  the build animation and on a phone; no script errors.
 
 ### For 0.4.93: the tokenizer, 3–4× faster, the same ids
 
