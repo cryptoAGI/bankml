@@ -254,6 +254,16 @@ impl Worker {
   16,384 are left to the CPU.
 - A failure to open or verify is logged (`bankml: GPU not used: …`) and the CPU path runs alone.
 
+### Groups: one submission for Q/K/V and for gate/up (0.4.98)
+
+`Worker::begin_group(key, &[(bytes, rows)], act)` and `finish_group(outs)`: the matrices that share one activation
+(Q, K and V; gate and up) give the card the first `share` of each member's rows, stacked in one buffer under the
+group's key, so the group is one dispatch of `q1_0_mat_vec8`, one submission and one wait where it was one of each per
+matrix. `Weights::mv_many` uses it when a card works: the pool computes every member's other rows in one wake while
+the card runs, then the card's rows are copied to the start of each output. Each row is the same verified kernel on
+the same data, so the bits do not change. Calibration decides a group as its own shape (all members' rows, the width,
+the member count). `begin`/`finish` are the one-member case.
+
 ### `vendor.rs` — what each vendor's stack is like, and who has earned trust (0.4.95)
 
 ```rust
@@ -366,8 +376,9 @@ pub fn status_json() -> String        // GET /bankml/usage's "gpu_limiter"
 
 ## Limitations
 
-- **Speed-neutral on the APU.** On the Vega 3 the card is worth about one CPU core, and each of the 253 matrix calls
-  per token pays one submit and wait, which cancels the gain (CHANGELOG 0.2.14). Per-shape calibration (0.3.7) keeps
+- **Speed-neutral on the APU.** On the Vega 3 the card is worth about one CPU core, and each matrix call paid one
+  submit and wait, which cancelled the gain (CHANGELOG 0.2.14). Since 0.4.98 Q/K/V and gate/up are one submission
+  each (`Worker::begin_group`), so a layer's seven calls are three; whether that gains is being measured. Per-shape calibration (0.3.7) keeps
   the card from costing decode, but does not make it faster there. One submission is in flight at a time.
 - **`Q1_0` only for answers.** The worker is opened only for 1-bit models. The ternary (0.4.1) and F16 (0.4.94) kernels are
   bit-exact in `--verify` but not yet used for answers ([v5.md](../v5.md)).

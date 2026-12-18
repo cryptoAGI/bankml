@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### For 0.4.98: one GPU submission per matrix group (2026-12-18)
+
+- **Q/K/V and gate/up are one submission each when a card helps.** Every 1-bit product used to pay its own descriptor
+  update, command recording, submit and fence wait; the card's share of a group's members is now stacked in one
+  buffer and run as one dispatch, with one wait (`Worker::begin_group`, `finish_group`; `begin`/`finish` are the
+  one-member case). `Weights::mv_many` uses it: the pool computes every member's other rows in one wake meanwhile.
+  A layer's seven matrix calls make three submissions, not seven. Calibration decides each group as its own shape.
+- **The bits do not change**: every row is the same verified kernel on the same data. Five token oracles pass with the
+  card forced to take its share of every product (`BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1`, 12–30 % of the rows):
+  the 8B and 1.7B forward passes, greedy and sampled generation against llama-server, and `bankml serve --native`
+  ([testing/partial/0.4.98-oracles.txt](testing/partial/0.4.98-oracles.txt)). Clippy rc 0; 122 unit and 8 CLI
+  tests; the on-card tests.
+- **Not yet measured:** whether it is faster or cheaper per token. The paired measurement (the power study's "card made
+  to help" mode, 0.4.97 against 0.4.98, speed and joules) comes next; the change stays only if it gains.
+
 ### For 0.4.97: the ternary kernel, eight lanes to a row (2026-12-18)
 
 - **`q2_0_mat_vec8`**: the CPU's ternary chain over blocks cannot be split into lanes, but each block's inner sum can.

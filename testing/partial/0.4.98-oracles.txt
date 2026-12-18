@@ -1,0 +1,30 @@
+bankML 0.4.98: one GPU submission per matrix group (2026-12-18)
+machine: AMD Ryzen 3 3200U with Radeon Vega Mobile Gfx, 6.8.0-155-generic; base 43d3009 (0.4.97)
+the token oracles with the card forced to take its share of every 1-bit product (BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1),
+so every Q/K/V and gate/up group goes through Worker::begin_group / finish_group
+
+## forward::tests::oracle_forward_model_bonsai_1_7b (BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1)
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 12% of each 1-bit matrix's rows, kept where timing shows it faster
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 3.36s
+## forward::tests::oracle_forward_model (BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1)
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 28% of each 1-bit matrix's rows, kept where timing shows it faster
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 13.87s
+## forward::tests::oracle_greedy_llama_server (BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1)
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 27% of each 1-bit matrix's rows, kept where timing shows it faster
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 109.44s
+## native::tests::oracle_native_serve (BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1)
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 30% of each 1-bit matrix's rows, kept where timing shows it faster
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 167.78s
+## forward::tests::oracle_sample_llama_server (BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1)
+bankml: GPU AMD Radeon Vega 3 Graphics (RADV RAVEN2) verified; offered 27% of each 1-bit matrix's rows, kept where timing shows it faster
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 187 filtered out; finished in 460.49s
+
+$ cargo test --release (all)
+test result: ok. 122 passed; 0 failed; 66 ignored; 0 measured; 0 filtered out; finished in 3.17s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+$ cargo test --release gpu -- --ignored --test-threads=1 (on the card)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 185 filtered out; finished in 4.68s
+
+$ cargo clippy --release --all-targets -- -D warnings
+rc 0

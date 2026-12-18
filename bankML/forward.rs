@@ -1015,6 +1015,40 @@ impl Weights {
                 _ => {}
             }
         }
+        // 1-bit with a verified card (0.4.98): the card takes its share of every member in one submission and one wait,
+        // the pool computes all the members' other rows in one wake meanwhile; each row is the kernel `mv` uses
+        if self.gpu.is_some() && ms.len() > 1 && ms.iter().zip(outs.iter()).all(|(m, o)| m.ty == TYPE_Q1_0 && o.len() == m.rows) {
+            if let Act::Q1(a) = a {
+                let mut worker = self.gpu.as_ref().and_then(|w| w.lock().ok());
+                let key: String = ms.iter().map(|m| m.name).collect::<Vec<_>>().join("+");
+                let ws: Vec<(&[u8], usize)> = ms.iter().map(|m| (m.bytes, m.rows)).collect();
+                let gs = match worker.as_mut() {
+                    Some(w) => w.begin_group(&key, &ws, a)?,
+                    None => vec![0; ms.len()],
+                };
+                if worker.is_some() {
+                    for (m, &g) in ms.iter().zip(&gs) {
+                        crate::metrics::count_product(m.rows * a.n(), g * a.n());
+                    }
+                }
+                let (mut heads, mut tails): (Vec<&mut [f32]>, Vec<&mut [f32]>) = outs.iter_mut().zip(&gs).map(|(o, &g)| o.split_at_mut(g)).unzip();
+                match ms.iter().map(|m| self.packed(m, a.n())).collect::<Option<Vec<_>>>() {
+                    Some(ps) => {
+                        let mut parts: Vec<Part> = ms.iter().zip(ps).zip(tails.iter_mut()).zip(&gs)
+                            .map(|(((m, p), o), &g)| Part { w: m.bytes, p, from: g, out: o }).collect();
+                        q1_0_lut::mat_vec_parts_par(&self.pool, a, &mut parts);
+                    }
+                    None => {
+                        let rb = a.n() / QK1_0 * Q1_0_BYTES;
+                        self.pool.rows_multi(&mut tails, &|s, r0, o| q1_0::mat_vec(&ms[s].bytes[(gs[s] + r0) * rb..], o.len(), a, o));
+                    }
+                }
+                if let Some(w) = worker.as_mut() {
+                    w.finish_group(&mut heads)?;
+                }
+                return Ok(());
+            }
+        }
         if let Act::F16(a) = a {
             if ms.iter().zip(outs.iter()).all(|(m, o)| m.ty == TYPE_F16 && o.len() == m.rows) {
                 let ws: Vec<(&[u8], usize)> = ms.iter().map(|m| (m.bytes, m.rows)).collect();

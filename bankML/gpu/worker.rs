@@ -71,13 +71,20 @@ pub fn status_json() -> String {
     }
 }
 
+/// The card's rows of one matrix, or of a group of matrices sharing one activation (Q/K/V, gate/up; 0.4.98): each
+/// member's first rows stacked in one buffer, so the group is one dispatch, one submission and one wait.
 struct GMat {
     wd: Buffer,
     wb: Buffer,
     out: Buffer,
-    g: usize,
-    shape: (usize, usize),
+    /// The rows the card holds of each member, in order (one entry for a single matrix).
+    parts: Vec<usize>,
+    shape: Shape,
 }
+
+/// What a calibration decision is for: the rows of all members, the width, and the number of members (a group of
+/// three is a different workload from one matrix with as many rows).
+type Shape = (usize, usize, usize);
 
 /// The card's side of each Q1_0 product: [`Worker::begin`] starts it and [`Worker::finish`] collects it.
 pub struct Worker {
@@ -90,7 +97,7 @@ pub struct Worker {
     act_d: Buffer,
     act_q: Buffer,
     cap_n: usize,
-    pending: Option<(String, usize)>,
+    pending: Option<(String, Vec<usize>)>,
     /// The limiter: L, whether the heap is system RAM, when the card may work again, when the pending dispatch began.
     limit: f64,
     integrated: bool,
@@ -98,8 +105,8 @@ pub struct Worker {
     started: Option<Instant>,
     st: Status,
     /// Per-shape calibration, and the product being timed: shape, candidate (1 = the card's share), start.
-    tunes: HashMap<(usize, usize), Tune>,
-    trial: Option<((usize, usize), usize, Instant)>,
+    tunes: HashMap<Shape, Tune>,
+    trial: Option<(Shape, usize, Instant)>,
     /// `BANKML_GPU_FORCE=on`: the card takes its share of every product, whatever the timing says (to measure it).
     force: bool,
 }
@@ -153,7 +160,7 @@ impl Worker {
         self.mats.remove("calibrate");
         let t_gpu = best(&mut || {
             self.pending = None;
-            if self.begin_share("calibrate", &w, rows, &a, 1.0, false).is_ok() {
+            if self.begin_share("calibrate", &[(&w, rows)], &a, 1.0, false).is_ok() {
                 let _ = self.finish(&mut out);
             }
         });
@@ -171,10 +178,18 @@ impl Worker {
     /// Returns the rows the card took (0 when none). The caller computes the rest, then calls [`Worker::finish`]
     /// even when 0 was returned, since `finish` also records the shape's timing.
     pub fn begin(&mut self, name: &str, w: &[u8], rows: usize, a: &Q8Act) -> Result<usize, String> {
+        Ok(self.begin_group(name, &[(w, rows)], a)?[0])
+    }
+
+    /// [`Worker::begin`] for several Q1_0 matrices by the same activation (0.4.98): the card takes the first `share` of
+    /// each member's rows in one dispatch, one submission and one wait, where one call per matrix paid one of each.
+    /// `key` names the group (its members' names joined); returns the rows taken of each member. The caller computes
+    /// the rest, then calls [`Worker::finish_group`]. Every row is the same kernel's on the same data: the same bits.
+    pub fn begin_group(&mut self, key: &str, ws: &[(&[u8], usize)], a: &Q8Act) -> Result<Vec<usize>, String> {
         if self.force {
-            return self.begin_share(name, w, rows, a, self.share, true);
+            return self.begin_share(key, ws, a, self.share, true);
         }
-        let shape = (rows, a.n());
+        let shape = (ws.iter().map(|w| w.1).sum(), a.n(), ws.len());
         let t = self.tunes.entry(shape).or_default();
         let cand = match t.chosen {
             Some(card) => {
@@ -189,17 +204,17 @@ impl Worker {
             }
         };
         if cand == 0 {
-            return Ok(0);
+            return Ok(vec![0; ws.len()]);
         }
-        let g = self.begin_share(name, w, rows, a, self.share, true)?;
-        if g == 0 {
-            self.trial = None; // the card rested or the matrix did not fit: not a measurement of the card's share
+        let g = self.begin_share(key, ws, a, self.share, true)?;
+        if g.iter().all(|&x| x == 0) {
+            self.trial = None; // the card rested or the matrices did not fit: not a measurement of the card's share
         }
         Ok(g)
     }
 
     /// Record a timed product and, once each candidate has `TRIALS` timings after its warm-up, decide the shape.
-    fn record(&mut self, shape: (usize, usize), cand: usize, secs: f64) {
+    fn record(&mut self, shape: Shape, cand: usize, secs: f64) {
         let Some(t) = self.tunes.get_mut(&shape) else { return };
         t.seen[cand] += 1;
         if t.seen[cand] > 1 {
@@ -259,50 +274,65 @@ impl Worker {
         *STATUS.lock().unwrap_or_else(|e| e.into_inner()) = Some(self.st.clone());
     }
 
-    /// Upload `name`'s rows on first use, write the activation, and submit; returns the rows taken.
+    /// Upload the members' rows on first use (stacked, under `name`), write the activation, and submit once; returns
+    /// the rows taken of each member.
     ///
-    /// Returns 0 for activations wider than `cap_n` and, when `limited`, while the card rests or when the matrix
-    /// does not fit the memory limit.
-    fn begin_share(&mut self, name: &str, w: &[u8], rows: usize, a: &Q8Act, share: f64, limited: bool) -> Result<usize, String> {
+    /// Takes nothing for activations wider than `cap_n` and, when `limited`, while the card rests or when the rows do
+    /// not fit the memory limit.
+    fn begin_share(&mut self, name: &str, ws: &[(&[u8], usize)], a: &Q8Act, share: f64, limited: bool) -> Result<Vec<usize>, String> {
         let n = a.n();
-        let g = ((rows as f64 * share) as usize).min(rows);
-        if g == 0 || n > self.cap_n {
-            return Ok(0);
+        let none = vec![0; ws.len()];
+        let gs: Vec<usize> = ws.iter().map(|&(_, rows)| ((rows as f64 * share) as usize).min(rows)).collect();
+        let total: usize = gs.iter().sum();
+        if total == 0 || n > self.cap_n {
+            return Ok(none);
         }
         if limited && self.rest_until.is_some_and(|t| Instant::now() < t) {
             self.st.on_cpu_resting += 1;
             self.publish();
-            return Ok(0);
+            return Ok(none);
         }
         if !self.mats.contains_key(name) {
-            let need = (g * (n / QK1_0) * Q1_0_BYTES + g * 4) as u64;
+            let need = (total * (n / QK1_0) * Q1_0_BYTES + total * 4) as u64;
             if limited && !self.fits(need) {
                 self.st.on_cpu_memory += 1;
                 self.publish();
-                return Ok(0);
+                return Ok(none);
             }
-            let (wd, wb) = pack_q1_0(w, g, n);
-            let m = GMat { wd: self.gpu.upload(&wd)?, wb: self.gpu.upload(&wb)?, out: self.gpu.buffer(g * 4)?, g, shape: (rows, n) };
+            let (mut wd, mut wb) = (Vec::new(), Vec::new());
+            for (&(w, _), &g) in ws.iter().zip(&gs) {
+                let (d, b) = pack_q1_0(w, g, n);
+                wd.extend(d);
+                wb.extend(b);
+            }
+            let shape = (ws.iter().map(|w| w.1).sum(), n, ws.len());
+            let m = GMat { wd: self.gpu.upload(&wd)?, wb: self.gpu.upload(&wb)?, out: self.gpu.buffer(total * 4)?, parts: gs, shape };
             self.mats.insert(name.to_string(), m);
         }
         let m = &self.mats[name];
-        let g = m.g;
+        let parts = m.parts.clone();
+        let total: usize = parts.iter().sum();
         let (d, q) = super::kernels::pack_act(a);
         self.gpu.write(&self.act_d, &d);
         self.gpu.write(&self.act_q, &q);
-        self.gpu.submit(&self.pipe, &[&m.wd, &m.wb, &self.act_d, &self.act_q, &m.out], &[g as u32, (n / QK1_0) as u32],
-                        (g as u32 * 8).div_ceil(LOCAL_SIZE))?;
-        self.pending = Some((name.to_string(), g));
+        self.gpu.submit(&self.pipe, &[&m.wd, &m.wb, &self.act_d, &self.act_q, &m.out], &[total as u32, (n / QK1_0) as u32],
+                        (total as u32 * 8).div_ceil(LOCAL_SIZE))?;
+        self.pending = Some((name.to_string(), parts.clone()));
         self.started = Some(Instant::now());
         if limited {
             self.st.on_card += 1;
         }
-        Ok(g)
+        Ok(parts)
     }
 
     /// Wait for the card, write its rows into the start of `out`, and record a pending timing.
     pub fn finish(&mut self, out: &mut [f32]) -> Result<(), String> {
-        let r = self.finish_card(out);
+        self.finish_group(&mut [out])
+    }
+
+    /// Wait for the card once, write each member's rows into the start of its output, and record a pending timing.
+    pub fn finish_group(&mut self, outs: &mut [&mut [f32]]) -> Result<(), String> {
+        let r = self.finish_card(outs);
         if let Some((shape, cand, t0)) = self.trial.take() {
             self.record(shape, cand, t0.elapsed().as_secs_f64());
             self.publish();
@@ -310,10 +340,15 @@ impl Worker {
         r
     }
 
-    fn finish_card(&mut self, out: &mut [f32]) -> Result<(), String> {
-        let Some((name, g)) = self.pending.take() else { return Ok(()) };
+    fn finish_card(&mut self, outs: &mut [&mut [f32]]) -> Result<(), String> {
+        let Some((name, parts)) = self.pending.take() else { return Ok(()) };
         self.gpu.wait()?;
-        out[..g].copy_from_slice(&self.gpu.read_f32(&self.mats[&name].out, g));
+        let rows = self.gpu.read_f32(&self.mats[&name].out, parts.iter().sum());
+        let mut at = 0;
+        for (o, &g) in outs.iter_mut().zip(&parts) {
+            o[..g].copy_from_slice(&rows[at..at + g]);
+            at += g;
+        }
         // Duty cycle: rest d·(1−L)/L after a dispatch of d; `busy` is the smoothed busy fraction.
         if let Some(t) = self.started.take() {
             let d = t.elapsed();
