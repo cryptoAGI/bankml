@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### The Space's links open in a new tab (correction, 2026-12-18)
+
+- **The top bar's links (Savante, bankML UIF, browseML) did nothing on the live Space**, and neither did the page's other
+  links to other sites. 0.4.94 had them open in the whole tab (`target="_top"`), checked in a frame without a sandbox;
+  Hugging Face's frame is sandboxed with `allow-popups` and `allow-popups-to-escape-sandbox` but not
+  `allow-top-navigation`, so the browser dropped every such click. They open a new tab now (`target="_blank"`,
+  `rel="noopener"`; `hf/space/bankml-chat.js`), and Savante's strip the same (canon cryptoAGI/savante 434aa03,
+  verifier APPROVE, mirrored to PYTHAI/savante and Gregory-L/Savante).
+- **Checked the way it failed:** a real click on each top-bar link inside a cross-site frame with Hugging Face's exact
+  sandbox flags. Before: 0 of 3 opened. After, live: 3 of 3 on bankML's Space and 3 of 3 on Savante's, each a new tab
+  at the right Space.
+
 ### For 0.4.98: one GPU submission per matrix group (2026-12-18)
 
 - **Q/K/V and gate/up are one submission each when a card helps.** Every 1-bit product used to pay its own descriptor
