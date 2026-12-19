@@ -20,7 +20,15 @@ check("tokens per Wh", row({}, m, "tokens written per Wh") === "2,400", row({}, 
 check("reading and writing carry J, W and J per token", row({}, m, "reading the prompt") === "10.0 J at 5.0 W · 0.50 J per token", row({}, m, "reading the prompt"));
 check("nothing measured is said, not drawn as zero", row({}, {}, "last answer") === "not measured" && row({}, {}, "processor chip now") === "not measured" && row({}, {}, "all 0 answers measured") === "none yet", S.powerRows({}, {}));
 check("two earlier answers are too few to compare", row({}, { records: [rec(), rec(), rec()] }, "against the usual").startsWith("needs 3"), null);
-check("plugged in, the whole computer is not measured", row({ power_source: "mains", battery_percent: 100, battery_watts: null }, m, "whole computer now") === "measured only on battery", null);
+const MAINS = "not measured: plugged in, the battery measures nothing (unplug to measure)";
+check("plugged in, the whole computer is not measured, and why", row({ power_source: "mains", battery_percent: 100, battery_watts: null }, m, "whole computer now") === MAINS
+  && row({ battery_sensor: "mains", battery_watts: null }, m, "whole computer now") === MAINS, row({ battery_sensor: "mains" }, m, "whole computer now"));
+check("no battery, and a battery that says nothing, are told apart", row({ battery_sensor: "none" }, m, "whole computer now") === "not measured: this computer has no battery"
+  && row({ battery_sensor: "silent", power_source: "battery" }, m, "whole computer now") === "not measured: the battery reports neither power nor current", null);
+check("the cores' part says why it is missing", row({ core_sensor: "one-core", core_watts: null }, m, "of it, the CPU cores") === "not measured: this AMD processor's counter covers one core alone"
+  && row({ core_sensor: "none" }, m, "of it, the CPU cores") === "not measured: this processor has no counter for its cores", row({ core_sensor: "one-core" }, m, "of it, the CPU cores"));
+check("the cores' part, measured", row({ core_sensor: "ok", core_watts: 3.21 }, m, "of it, the CPU cores") === "3.2 W", null);
+check("an engine that gives no reason for the cores shows no row", !S.powerRows({}, m).some(([k]) => k === "of it, the CPU cores"), null);
 check("on battery it is", row({ power_source: "battery", battery_watts: 11.2 }, m, "whole computer now") === "11.2 W", null);
 check("an engine before 0.4.91 sends no supply", row({}, m, "power supply") === "not reported", null);
 const warm = { records: [rec(), rec({ completion_tokens: 1, finish: "length", energy_j: 5, joules_per_eval_token: 0.1 })] }, w = S.powerOf({}, warm);
