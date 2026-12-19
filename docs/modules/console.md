@@ -67,6 +67,11 @@ its token totals and generation speed read correctly from SELF, and every receip
   `.history` commitments do.
 - **The persona's prompt is cached.** The persona comes first and the SELF block last, so after the first question the
   engine reuses the persona's prefix (first answer 37 s, then 16 s to the first token on Bonsai-1.7B).
+- **The Admin tab says what is happening** (after 0.4.93). Its words live in `sAGI/console/admin.js`, apart from the page,
+  so node checks them (`testing/test_admin_feedback.mjs`): what the sliders change against the saved settings, what a RAM
+  budget buys for the running model (`GET /api/plan?ram_gb=N`, which saves nothing), a restart's progress (`job.started`),
+  end or failure, and "Now" with computed and cached tokens apart, counted since the engine started. An engine that is
+  not answering shows no figures; readings the console could not refresh say how old they are.
 
 ## Limitations
 

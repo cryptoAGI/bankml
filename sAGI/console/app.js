@@ -189,13 +189,34 @@ $("to-savante").addEventListener("click", (e) => {
 // ── Admin ───────────────────────────────────────────────────────────────────────────────────────────────────────
 const sync = () => { $("threads-v").textContent = $("threads").value; $("ram-v").textContent = (+$("ram").value).toFixed(1) + " GB";
   $("gpu-v").textContent = +$("gpu").value === 0 ? "off" : $("gpu").value + " %"; };
-["threads", "ram", "gpu"].forEach((id) => $(id).addEventListener("input", sync));
+// what the sliders say now, in the units the console saves
+const chosen = () => ({ threads: +$("threads").value, ram_gb: +$("ram").value, gpu_limit: +$("gpu").value / 100 });
+const say = (id, [cls, text]) => { const e = $(id); e.className = cls && cls !== "quiet" ? "quiet " + cls : "quiet"; e.textContent = text; };
+let saved = null, planTimer = 0, planFor = null, refused = "", engineUp = null;
+// under the sliders: what differs from the running engine, and what the RAM budget would buy (asked 300 ms after the last move)
+function feedback() {
+  const p = BankmlAdmin.pending(chosen(), saved);
+  say("pending", [p.changed.length ? "warn" : "", publicMode ? "" : p.text]);
+  if (publicMode || planFor === $("ram").value) return;
+  clearTimeout(planTimer);
+  planTimer = setTimeout(async () => {
+    const ram = $("ram").value;
+    try { const r = await fetch("/api/plan?ram_gb=" + encodeURIComponent(ram)); if (r.ok && ram === $("ram").value) { say("plan", BankmlAdmin.plan(await r.json())); planFor = ram; } }
+    catch (e) { say("plan", ["", ""]); }
+  }, 300);
+}
+["threads", "ram", "gpu"].forEach((id) => $(id).addEventListener("input", () => { sync(); feedback(); }));
 $("apply").addEventListener("click", async () => {
-  $("apply").disabled = true;
-  const r = await fetch("/api/resources", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ threads: +$("threads").value, ram_gb: +$("ram").value, gpu_limit: +$("gpu").value / 100 }) });
-  const j = r.headers.get("Content-Type")?.includes("json") ? await r.json() : { ok: false, error: await r.text() };
-  $("job").textContent = j.ok ? "restarting…" : "refused: " + j.error; $("apply").disabled = publicMode;
+  $("apply").disabled = true; refused = "";
+  say("job", ["busy", "asking the console…"]);
+  try {
+    const r = await fetch("/api/resources", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(chosen()) });
+    const j = r.headers.get("Content-Type")?.includes("json") ? await r.json() : { ok: false, error: await r.text() };
+    if (j.ok) say("job", BankmlAdmin.job(j.job, Date.now() / 1000)); else say("job", ["bad", refused = "refused: " + j.error]);
+  } catch (e) {
+    say("job", ["bad", refused = "the console did not answer (" + e.message + "): whether a restart began is not known; the line below says when it is read again"]);
+  }
+  $("apply").disabled = publicMode;
 });
 
 function chart(id, lines, opts = {}) {
@@ -211,11 +232,24 @@ function chart(id, lines, opts = {}) {
   const ln = d3.line().defined((p) => p.y !== null && p.y !== undefined).x((p) => x(p.x)).y((p) => y(p.y));
   lines.forEach((l) => svg.append("path").attr("class", l.cls).attr("d", ln(l.data)));
 }
-const fact = (dl, k, v) => dl.append(el("dt", null, k), el("dd", null, v));
+const fact = (dl, k, v, cls) => dl.append(el("dt", null, k), el("dd", cls || null, v));
+let lastState = null, lastRead = null;
+// the Now panel: every row from BankmlAdmin.now, which says "not measured" or "not answering" instead of a zero
+function drawNow(s, failed) {
+  const m = s.metrics, last = ((m || {}).records || []).filter(BankmlStatus.isAnswer).slice(-1)[0];
+  const dl = $("now"); dl.textContent = "";
+  BankmlAdmin.now(s.usage, m, s.serve, last, { read: lastRead, now: Date.now() / 1000, failed }).forEach(([k, v, cls]) => fact(dl, k, v, cls));
+}
 
 async function poll() {
   let s;
-  try { s = await (await fetch("/api/state")).json(); } catch (e) { $("engine").textContent = "the console is not answering: " + e; return; }
+  try { s = await (await fetch("/api/state")).json(); } catch (e) {
+    $("engine").textContent = "the console is not answering: " + e;
+    // the figures on the page are the last ones read: say so, and how old they are
+    if (lastState) drawNow(lastState, true);
+    return;
+  }
+  lastState = s; lastRead = Date.now() / 1000;
   publicMode = !!s.public;
   $("advanced").hidden = publicMode;  // a public console keeps no memory and shows no history
   $("mantra").textContent = s.persona.mantra;
@@ -237,16 +271,16 @@ async function poll() {
     $("gpu").value = Math.round(100 * (r.gpu_limit ?? 0.8)); sync(); slidersSet = true;
     if (publicMode) { ["threads", "ram", "gpu", "apply"].forEach((id) => { $(id).disabled = true; }); $("apply").textContent = "read-only: a public console"; }
   }
-  $("job").textContent = s.job.busy ? s.job.what : (s.job.error ? "failed: " + s.job.error : (s.job.done ? "done — the engine restarted, verified" : ""));
-  const now = $("now"); now.textContent = "";
-  const last = (m.records || []).filter(BankmlStatus.isAnswer).slice(-1)[0] || {};
-  fact(now, "tokens in · out", `${m.prompt_tokens ?? 0} · ${m.completion_tokens ?? 0}`);
-  fact(now, "first token, last answer", fmt(last.ttft_ms, 0, " ms"));
-  fact(now, "prompt · generation", `${fmt(last.prompt_tps, 1)} · ${fmt(last.eval_tps, 1)} tok/s`);
-  fact(now, "CPU", fmt(u.cpu_percent, 0, " %"));
-  fact(now, "memory held", fmt(u.rss_bytes / GB, 2, " GB"));
-  fact(now, "memory available", fmt(u.mem_available_bytes / GB, 2, " GB"));
-  fact(now, "GPU", lim ? `${(100 * lim.limit).toFixed(0)} % limit · ${(lim.allocated_bytes / MB).toFixed(0)} MB` : "no card in use");
+  // a restart in progress or finished; a refusal stays until the next Apply
+  const jb = BankmlAdmin.job(s.job, Date.now() / 1000);
+  if (s.job.busy) refused = "";
+  if (!refused) say("job", jb);
+  $("apply").disabled = publicMode || !!s.job.busy;
+  // after a restart the saved settings are the running ones: the sliders are compared with them
+  // the budget's answer is for the model that is running: ask again when an engine comes or goes
+  if (!!s.usage !== engineUp) { engineUp = !!s.usage; planFor = null; }
+  saved = s.resources || null; feedback();
+  drawNow(s, false);
   $("power").replaceChildren(BankmlStatus.power(u, m));
   if (!$("admin").classList.contains("active")) return;
   const t = Date.now() / 1000, push = (k, val) => { series[k].push(val); if (series[k].length > KEEP) series[k].shift(); };

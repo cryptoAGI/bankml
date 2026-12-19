@@ -206,22 +206,49 @@ fn core_domain_is_whole() -> bool {
 
 /// The energy counters at one moment: the whole package, and its CPU cores alone. Package − cores is everything else on
 /// the chip: an integrated GPU, the memory controller, the fabric.
+///
+/// A machine with several processors has one package counter each (`intel-rapl:0`, `intel-rapl:1`, …): every one is
+/// read, each with its own wrap value, and the joules are their sum (0.4.94; before it only the first was read, so a
+/// two-socket server reported half).
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Energy {
-    package: Option<(u64, u64)>,
-    cores: Option<(u64, u64)>,
+    package: [Option<(u64, u64)>; MAX_PACKAGES],
+    cores: [Option<(u64, u64)>; MAX_PACKAGES],
 }
+
+/// Processor packages read; a machine with more reports the first eight.
+pub const MAX_PACKAGES: usize = 8;
 
 impl Energy {
     pub fn now() -> Self {
-        let sub = Path::new("/sys/class/powercap/intel-rapl:0:0");
-        let is_core = std::fs::read_to_string(sub.join("name")).is_ok_and(|n| n.trim() == "core");
-        Energy { package: energy_uj(), cores: if is_core && core_domain_is_whole() { rapl(sub) } else { None } }
+        Self::at(Path::new("/sys/class/powercap"), core_domain_is_whole())
     }
-    /// Joules from `self` to `later`: (package, CPU cores); `None` where a counter is not readable.
+    fn at(base: &Path, whole_cores: bool) -> Self {
+        let mut e = Energy::default();
+        for i in 0..MAX_PACKAGES {
+            let dir = base.join(format!("intel-rapl:{i}"));
+            // a top-level zone that is not a processor (`psys`, the whole platform) would count the packages twice
+            if i > 0 && !std::fs::read_to_string(dir.join("name")).is_ok_and(|n| n.trim().starts_with("package")) {
+                continue;
+            }
+            e.package[i] = rapl(&dir);
+            let sub = base.join(format!("intel-rapl:{i}:0"));
+            let is_core = std::fs::read_to_string(sub.join("name")).is_ok_and(|n| n.trim() == "core");
+            e.cores[i] = if is_core && whole_cores { rapl(&sub) } else { None };
+        }
+        e
+    }
+    /// How many package counters were read.
+    pub fn packages(&self) -> usize {
+        self.package.iter().flatten().count()
+    }
+    /// Joules from `self` to `later`: (packages, their CPU cores); `None` where no counter is readable at both moments.
     pub fn until(&self, later: &Energy) -> (Option<f64>, Option<f64>) {
-        let d = |a: Option<(u64, u64)>, b| a.zip(b).map(|(a, b)| joules(a, b));
-        (d(self.package, later.package), d(self.cores, later.cores))
+        let d = |a: &[Option<(u64, u64)>], b: &[Option<(u64, u64)>]| {
+            let each: Vec<f64> = a.iter().zip(b).filter_map(|(a, b)| a.zip(*b).map(|(a, b)| joules(a, b))).collect();
+            (!each.is_empty()).then(|| each.iter().sum())
+        };
+        (d(&self.package, &later.package), d(&self.cores, &later.cores))
     }
 }
 
@@ -412,11 +439,44 @@ mod tests {
 
     #[test]
     fn package_and_cores_are_measured_or_none() {
-        let at = |p, c| Energy { package: p, cores: c };
+        let at = |p, c| {
+            let mut e = Energy::default();
+            (e.package[0], e.cores[0]) = (p, c);
+            e
+        };
         let r = u64::MAX;
         assert_eq!(at(Some((0, r)), Some((0, r))).until(&at(Some((9_000_000, r)), Some((6_000_000, r)))), (Some(9.0), Some(6.0)));
         assert_eq!(at(Some((0, r)), None).until(&at(Some((9_000_000, r)), Some((1, r)))), (Some(9.0), None));
+        assert_eq!(at(None, None).until(&at(None, None)), (None, None));
         assert!(battery_watts().is_none_or(|w| w > 0.0));
+    }
+
+    #[test]
+    fn every_processor_package_is_counted() {
+        let root = std::env::temp_dir().join(format!("bankml-rapl-{}", std::process::id()));
+        let zone = |dir: &str, name: &str, uj: u64, range: u64| {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+            for (f, v) in [("name", name.to_string()), ("energy_uj", uj.to_string()), ("max_energy_range_uj", range.to_string())] {
+                std::fs::write(root.join(dir).join(f), v + "\n").unwrap();
+            }
+        };
+        // two sockets, a core zone under each, and a platform zone that must not be added to them
+        let write = |p0, c0, p1, c1| {
+            zone("intel-rapl:0", "package-0", p0, 10_000_000);
+            zone("intel-rapl:0:0", "core", c0, 10_000_000);
+            zone("intel-rapl:1", "package-1", p1, 10_000_000);
+            zone("intel-rapl:1:0", "core", c1, 10_000_000);
+            zone("intel-rapl:2", "psys", p0 + p1 + 5_000_000, 100_000_000);
+        };
+        write(1_000_000, 500_000, 9_500_000, 2_000_000);
+        let a = Energy::at(&root, true);
+        write(4_000_000, 1_500_000, 500_000, 2_250_000); // the second package's counter wrapped on the way
+        let b = Energy::at(&root, true);
+        assert_eq!((a.packages(), a.until(&b)), (2, (Some(3.0 + 1.0), Some(1.0 + 0.25))));
+        // AMD's core counter is one core's: it is left out, the packages still add up
+        assert_eq!(Energy::at(&root, false).until(&b), (Some(0.0), None));
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(Energy::at(&root, true).packages(), 0);
     }
 
     #[test]

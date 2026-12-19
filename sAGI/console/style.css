@@ -82,8 +82,15 @@ button.primary, .composer button { background: var(--accent); color: var(--accen
 .panel label { display: block; margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 .panel output { float: right; color: var(--ink); font: 13px var(--mono); }
 .panel input[type=range] { width: 100%; accent-color: var(--accent); margin-top: 6px; }
-.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.facts { display: grid; grid-template-columns: auto minmax(42%, 1fr); gap: 6px 16px; margin: 0; font-size: 14px; }
 .facts dt { color: var(--muted); }
+.facts dd.ok, .panel p.ok { color: var(--ok); }
+.facts dd.bad, .panel p.bad { color: var(--bad); }
+.panel p.warn { color: var(--accent); }
+.panel p.busy::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: turn 0.9s linear infinite; vertical-align: -1px; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .panel p.busy::before { animation: none; } }
+.panel p.quiet { margin: 0 0 10px; min-height: 1.3em; }
 .facts dd { margin: 0; font-family: var(--mono); font-size: 13px; text-align: right; overflow-wrap: anywhere; }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 20px; }
 figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 6px; }

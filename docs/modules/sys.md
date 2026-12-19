@@ -116,3 +116,8 @@ second however many clients poll, so a poll never holds a connection for the sam
 - [bankml.md](bankml.md), [par.md](par.md)
 - [../usage.md](../usage.md) §13 (commands, ports, environment), [../PERFORMANCE.md](../PERFORMANCE.md),
   [../TODO.md](../TODO.md) (Resources sliders), [metrics.md](metrics.md), [gpu.md](gpu.md), [native.md](native.md)
+- Since the release after 0.4.93 `Energy::now` reads every processor package (`intel-rapl:0` … `:7`, a zone named
+  `package-N`), each with its own wrap value, and `until` adds them: a two-socket machine used to report the first
+  package alone. A platform zone (`psys`) is left out, since it would count the packages twice. Test:
+  `every_processor_package_is_counted`. `testing/measure_check.py` compares the joules and watts with the counter read
+  outside the engine.
