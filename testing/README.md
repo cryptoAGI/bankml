@@ -232,5 +232,8 @@ gate record.
 |---|---|
 | `tools/cards.py` | draws the speed cards of docs/PERFORMANCE.md (`docs/cards/*.svg`) from a gate record, so a card cannot drift from what was measured; `python3 tools/cards.py [testing/results/<version>.txt]` (default: the newest) |
 | `tools/makecards.py` | draws a page's share cards (1200×630, 1200×1200 and a 180×180 touch icon) with the words given as arguments; needs Pillow and the Noto Sans fonts |
+| `tools/gguf_to_torch.py` | a 1-bit Qwen3 GGUF as weights PyTorch loads (`model.safetensors` in transformers' Qwen3 names, `config.json`, the chat template, the vocabulary); the 1-bit blocks become F16 exactly; `--self-test`; needs numpy |
+| `tools/torch_to_gguf.py` | the way back: those weights rounded to 1 bit (the sign, and the mean magnitude of each 128) into a copy of the base GGUF's header; unchanged weights give the base file byte for byte; `--self-test`; needs numpy |
+| `testing/train/bonsai_imprint.py` | a persona's imprint trained into the expanded model with mindXtrain's recipe (LoRA on the attention projections), probed before and after, checked against bankML's own answers first, merged for the way back; needs torch, transformers, peft |
 | `tools/seo.py` | audits a page's search and sharing metadata as a crawler and a link preview read them, and checks each card's real size against the declared one; standard library only; `python3 tools/seo.py URL`, or `page.html --base URL` / `--offline` |
 | `tools/bashmoji.sh` | the installer's glyphs and colours, vendored from cryptoAGI/bashmoji |
