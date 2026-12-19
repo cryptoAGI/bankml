@@ -1,11 +1,11 @@
 {
  "context": "bankml.context/1",
  "persona": "bankml.persona",
- "version": "0.4.93",
- "commit": "0d510cd",
+ "version": "0.5.0",
+ "commit": "f13a8f2",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
- "summary": "bankML 0.4.93: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
+ "summary": "bankML 0.5.0: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
  "chunks": [
   {
    "id": "bankml",
@@ -283,7 +283,7 @@
    "source": "docs/why-bankml.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/why-bankml.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/why-bankml.md",
-   "sha256": "8c6c9ff926c31b1dd1db71dab9b1f110e37e074d300bd52c4836e92885899ef2",
+   "sha256": "aba15ae0d7dbcbd2be4d058334b2e9d0e8951c31e77230ece1039a828630fe17",
    "text": "Written 2026-10-06, while bankML 0.3.6 is the latest release, 0.3.7 is in its release gate, and 0.3.8 and 0.3.9 are being built on the way to the 0.4.0 milestone. This page is the short version; it also reads as a web page, over the DeltaVerse substrate, at deltaverse.pythai.net/bankml. Each idea links to the page that explains it in full, and to the code that does it, for when you want to go deeper. ---"
   },
   {
@@ -346,7 +346,7 @@
    "source": "docs/TECHNICAL.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/TECHNICAL.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/TECHNICAL.md",
-   "sha256": "1083d6300a48194aa43b7e892e10764218c81c89ed19f63e9b084abc243e80f2",
+   "sha256": "afa26d7e58d5e546350986ac6e59f39fefc6606dd17fa892da15ae53d4a0c37b",
    "text": "Professor Codephreak and Gregory L. Magnusson · cryptoAGI · 2026. Written at bankml v0.2.0 (2026-09-29); its status sections (§IV.4, §VI) brought up to date on 2026-10-06, when v0.3.6 is the latest release and 0.3.7–0.3.9 are unreleased on the development branch (CHANGELOG.md is the source of truth for both). Companion to PERFORMANCE.md, which holds every measurement cited here with the command that reproduces it; oracles.md lists every oracle in the release gate, and BUILDHISTORY.md the phases."
   },
   {
@@ -355,8 +355,8 @@
    "source": "docs/TODO.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/TODO.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/TODO.md",
-   "sha256": "012bc2115a52e2fbbfacbb091c4fbd6219a1e828da513164954a6b2bfce983cc",
-   "text": "What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records, is in CHANGELOG.md. The latest release is v0.4.93; v0.4.0 was the milestone. The current plan is 0.5.0, in the order proposed in report-0.4.91.md. The argument for the method is thesis.md."
+   "sha256": "a5b139c91978696f3fca124e901044b8818b8ca56be89f91fa3c401187324b76",
+   "text": "What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records, is in CHANGELOG.md. The latest release is v0.5.0, which opens the hardware milestone; v0.4.0 was the one before. The current plan is 0.5.x, in the order proposed in report-0.4.91.md. The argument for the method is thesis.md."
   }
  ]
 }

@@ -74,6 +74,6 @@ The rules, stated in code and tested:
   between card and CPU ([modules/gpu.md](modules/gpu.md), CHANGELOG 0.3.7). The only card verified so far is the
   integrated Radeon Vega 3.
 - Q2_0 (ternary) and F16 still run on the CPU. Their GPU kernels, and the vendor matrix (AMD discrete, NVIDIA,
-  Intel), are in [TODO.md 0.5.0](TODO.md#050--hardware).
+  Intel), are in [TODO.md 0.5.x](TODO.md#05x--hardware).
 - A Job recipe that runs `bankml` on a chosen flavor, with its oracle on the card, comes with the first rented run.
 - No money has been spent and none will be spent without the owner starting a Job.

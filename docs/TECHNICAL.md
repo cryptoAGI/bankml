@@ -588,7 +588,7 @@ that are done since are marked with the version that did them; "unreleased" mean
 - **GPUs, under the same rule.** A Vulkan worker with bankml's own SPIR-V takes a share of each 1-bit product, and a
   card is used only after `bankml gpu --verify` finds it bit-exact on layer-shaped data (0.2.12–0.2.14). A limit on
   its memory and time, and per-shape calibration, are unreleased (0.3.7). Next: F16 and ternary kernels on the card,
-  and cards from other vendors, each proven the same way (0.5.0 in [TODO.md](TODO.md); [modules/gpu.md](modules/gpu.md)).
+  and cards from other vendors, each proven the same way (0.5.x in [TODO.md](TODO.md); [modules/gpu.md](modules/gpu.md)).
 - **Real activations in the kernel oracle.** Dump activations from the reference's own forward pass and verify the
   kernels against them, replacing the kernel oracle's real-weights × synthetic-activations cases. (The whole-model
   oracles of 0.2.7 on already carry real activations through every layer, against the shipped ggml graph.)

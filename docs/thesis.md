@@ -379,7 +379,7 @@ under load (above); the idle re-measurement remains. **0.4.1** adds three things
 - GPU objects are released on drop;
 - the ternary kernel is bit-exact on the GPU.
 
-**0.5.0, hardware.** NEON for ARM (phones and tablets), AVX-512 where present, and more graphics cards, each under its
+**0.5.x, hardware** (0.5.0 opened it with the first NVIDIA card, by CUDA)**.** NEON for ARM (phones and tablets), AVX-512 where present, and more graphics cards, each under its
 own oracle.
 
 **1.0.0.** The definition the project has set itself ([TODO.md](TODO.md)):

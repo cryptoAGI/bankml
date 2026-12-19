@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-19
+
+**The hardware milestone opens.** bankML's 1-bit kernel has met its first card that is not the laptop's, an NVIDIA RTX 4090
+driven through CUDA, and gave the CPU kernel's bits on every row; and bankML's own measurements (tokens, time, energy,
+memory) are now checked from outside and say why when they read nothing. 0.5.0 is the first release of the milestone,
+not the end of it: bankML's own GPU component still has no NVIDIA row, and the CUDA backend, NEON, AVX-512 and several
+cards are [0.5.x](docs/TODO.md#05x--hardware). Gate: [testing/results/0.5.0.txt](testing/results/0.5.0.txt).
 
 ### The gate on main
 
