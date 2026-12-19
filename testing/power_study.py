@@ -90,6 +90,8 @@ def run(a, mode):
     fork = Path(os.environ.get("BANKML_FORKS", Path.home() / ".local/share/bankml/forks")) / f"{a.model}.gguf.FORK.json"
     env = {k: v for k, v in os.environ.items() if not k.startswith("BANKML_GPU")}
     env |= {"BANKML_THREADS": str(a.threads)} | MODES[mode]
+    if a.share is not None and mode == "gpu made":
+        env["BANKML_GPU_SHARE"] = str(a.share)  # a discrete card may deserve far more than the calibrated share
     cmd = [str(a.bin), "serve", str(root / ".models" / f"{a.model}.gguf"), "--fork", str(fork), "--native", "--listen", "127.0.0.1:18331",
            "--upstream", "127.0.0.1:18332", "--ctx", "2048"]
     cpus = sorted(os.sched_getaffinity(0))[-a.threads:]
@@ -140,6 +142,7 @@ def main():
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--tokens", type=int, default=64)
     ap.add_argument("--idle", type=float, default=20)
+    ap.add_argument("--share", type=float, help="the share of each 1-bit matrix the card takes in `gpu made` (BANKML_GPU_SHARE)")
     ap.add_argument("--bin", type=Path, default=root / "target/release/bankml")
     ap.add_argument("--json", type=Path)
     a = ap.parse_args()
