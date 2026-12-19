@@ -1,0 +1,233 @@
+# bankml 0.4.93 on a rented NVIDIA card: Hostinger GPU, RTX 4090 (NL1), 2026-12-19, 09:47–10:30 UTC; code ae4d732
+# One paid hour, 42 credits. The instance: 4 cores of an AMD EPYC 7402, 8 GB, Ubuntu 24.04, driver 580.196.07.
+#
+# What the instance is. A container on a shared card ("haishare"): it has no /dev/nvidia* device nodes; its nvidia-smi,
+# libcuda.so.1 (39 KB) and libnvidia-ml.so.1 (35 KB) are shims, and /etc/ld.so.preload loads /opt/haishare/libhaishare.so,
+# which forwards the CUDA driver API to a proxy on the host. The card is time-shared: "haishare: waiting for a GPU slot"
+# appeared 27 times in these runs, and under sustained load work came in bursts of about 20 s with about 23 s between.
+# Vulkan cannot reach the card there: with libnvidia-gl 580.196.07 unpacked and its ICD registered, the loader answers
+# "Could not get 'vkCreateInstance' via 'vk_icdGetInstanceProcAddr' for ICD libGLX_nvidia.so.0" (the same with libEGL_nvidia.so.0),
+# and only llvmpipe is listed. So `bankml gpu --verify` had no card to verify: the NVIDIA row of the Vulkan vendor matrix is
+# still open, and what follows it is the CUDA path, which the instance does offer.
+# Hostinger's own Metrics page showed 0 TFLOPs and 0 GB of VRAM throughout, with 1,083 MiB held on the card.
+
+# ───── 1. testing/gpu_rented.sh: the card through Vulkan (none), and bankML's CPU oracles on the EPYC ─────
+# bankml 0.4.93: a card bankML has not met — 2026-12-19T09:54:27Z; code ae4d732
+# card: none selected; models: Bonsai-1.7B-Q1_0 Bonsai-8B-Q1_0; threads 4; rounds 3
+## host
+model name	: AMD EPYC 7402 24-Core Processor
+cores: 4; memory: 8.0 GB
+cpu flags bankML needs: fma f16c avx2 sha_ni 
+Linux 6.8.0-149-generic x86_64
+Ubuntu 24.04.1 LTS
+name, driver_version, memory.total, memory.used, temperature.gpu
+NVIDIA GeForce RTX 4090, 580.196.07, 24564 MiB, 0 MiB, N/A
+	apiVersion         = 1.4.318
+	deviceType         = PHYSICAL_DEVICE_TYPE_CPU
+	deviceName         = llvmpipe (LLVM 20.1.2, 256 bits)
+	driverName         = llvmpipe
+	driverInfo         = Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)
+/etc/vulkan/icd.d:  /usr/share/vulkan/icd.d: asahi_icd.json gfxstream_vk_icd.json intel_hasvk_icd.json intel_icd.json lvp_icd.json nouveau_icd.json nvidia_icd.json radeon_icd.json virtio_icd.json 
+host exit 0
+## gpu
+{"devices": [{"backend": "vulkan", "index": 0, "name": "llvmpipe (LLVM 20.1.2, 256 bits)", "vendor": "Mesa (0x10005)", "device": "0x0000", "kind": "cpu (software renderer)", "api": "1.4.318", "device_local_bytes": 676148936704, "host_visible_device_local": true, "compute_queues": 1, "count": 1, "usd_per_hour": null, "usable": false, "sysfs": null}], "selected": [], "notes": [], "kernels": "Q1_0 on a verified card (a calibrated share of each 1-bit matrix's rows, `bankml gpu --verify`); Q2_0 and F16 on the CPU"}
+gpu exit 0
+## verify
+no usable GPU selected: nothing to verify. bankML runs on the CPU here.
+verify exit 2
+## model Bonsai-1.7B-Q1_0
+fetching https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/210a9e99f79cb184909d49595906526eb2b3dd9a/Bonsai-1.7B-Q1_0.gguf
+play pinned 3d7c6c90dd98717a203adb22d5eacd2581850e40aa5327e144b97766cae5f7e3
+model Bonsai-1.7B-Q1_0 exit 0
+## model Bonsai-8B-Q1_0
+fetching https://huggingface.co/PYTHAI/Bonsai-8B-gguf-fork/resolve/87c4ff9b04e32b7bc71d66d62a803f3e3aa002b4/Bonsai-8B-Q1_0.gguf
+play pinned 284a335aa3fb2ced3b1b01fcb40b08aa783e3b70832767f0dd2e3fdfa134bd54
+model Bonsai-8B-Q1_0 exit 0
+## oracle_forward_model_bonsai_1_7b [cpu]
+forward oracle: Bonsai-1.7B-Q1_0: whole model 840 of 840 rows (28 layers' l_out, result_norm, logits × 28 tokens; greedy token 28 of 28) bit-exact against the shipped ggml b11192 — 1.1 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 1.31s
+oracle_forward_model_bonsai_1_7b [cpu] exit 0
+## oracle_llama_server_bonsai_1_7b [cpu]
+greedy oracle: Bonsai-1.7B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (170 tokens, ends of turn included) — 5 s, 4 threads
+sample oracle: Bonsai-1.7B-Q1_0: 40 of 40 seeded continuations identical to llama-server b11192's (1148 tokens; top-k, top-p, min-p, temperature, the mt19937 draw)
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 29.06s
+oracle_llama_server_bonsai_1_7b [cpu] exit 0
+## oracle_forward_model [cpu]
+forward oracle: Bonsai-8B-Q1_0: whole model 1064 of 1064 rows (36 layers' l_out, result_norm, logits × 28 tokens; greedy token 28 of 28) bit-exact against the shipped ggml b11192 — 3.0 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 3.36s
+oracle_forward_model [cpu] exit 0
+## oracle_greedy_llama_server [cpu]
+greedy oracle: Bonsai-8B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (164 tokens, ends of turn included) — 17 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 17.72s
+oracle_greedy_llama_server [cpu] exit 0
+## oracle_greedy_llama_server_long [cpu]
+greedy oracle: long-Bonsai-8B-Q1_0: 6 of 6 chat prompts generate llama-server b11192's tokens exactly (117 tokens, ends of turn included) — 35 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 35.30s
+oracle_greedy_llama_server_long [cpu] exit 0
+## oracle_greedy_llama_server_deep [cpu]
+greedy oracle: deep-Bonsai-8B-Q1_0: 3 of 3 chat prompts generate llama-server b11192's tokens exactly (600 tokens, ends of turn included) — 49 s, 4 threads
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 183 filtered out; finished in 48.87s
+oracle_greedy_llama_server_deep [cpu] exit 0
+## speed
+the card did not verify: no speed is measured on it (the same bits first, then the speed)
+
+# RESULT: failed — verify
+# record: /tmp/record.txt
+
+# ───── 2. CPU speed on the EPYC, 4 threads (testing/power_study.py; a shared host, its load in the header; no RAPL in the container) ─────
+# Bonsai-1.7B-Q1_0 on AMD EPYC 7402 24-Core Processor: 4 thread(s), 2 rounds, 64 tokens greedy; load ['9.26', '9.44', '11.49']
+round 1      cpu: read 54 at 106.04 tok/s, wrote 64 at 50.72 tok/s; package not measured W (idle not measured), cores not measured W, batter
+round 2      cpu: read 54 at 102.56 tok/s, wrote 64 at 47.80 tok/s; package not measured W (idle not measured), cores not measured W, batter
+# Bonsai-8B-Q1_0 on AMD EPYC 7402 24-Core Processor: 4 thread(s), 2 rounds, 64 tokens greedy; load ['8.55', '9.19', '11.32']
+round 1      cpu: read 54 at 26.11 tok/s, wrote 64 at 17.81 tok/s; package not measured W (idle not measured), cores not measured W, battery
+round 2      cpu: read 54 at 25.22 tok/s, wrote 64 at 16.48 tok/s; package not measured W (idle not measured), cores not measured W, battery
+
+# ───── 3. testing/cuda/fma_probe.py: a hand-written PTX kernel through libcuda.so.1 (no nvcc, no SDK) ─────
+haishare: waiting for a GPU slot, expected in about 20 s
+NVIDIA GeForce RTX 4090 (CUDA driver API 13000), PTX through libcuda.so.1, 65536 cases, 0.3 ms:
+  fma.rn.f32: 65536 of 65536 are the correctly rounded fused result
+  mul.rn + add.rn: 65536 of 65536 are the two-rounding result (the two differ on 5620 of the cases, so the test can tell them apart)
+
+# ───── 4. testing/cuda/q1_0_shapes.py: bankML's Q1_0 × q8_0 product in PTX, one thread per row, against q1_0::mat_vec ─────
+# (random weights with a layer's scales; the reference is bankML's CPU kernel on the same machine, written by the q1dump example)
+NVIDIA GeForce RTX 4090: q1_0_mat_vec 1000×512 in PTX: 1000 of 1000 rows bit-exact against bankML's CPU kernel; kernel min 0.038 ms, median 0.042 ms; with the activation up and the result down min 0.089 ms, median 0.099 ms (20 runs) | CPU: 1000x512: bankML CPU mat_vec, 1 thread, 0.072 ms; has -128: false
+NVIDIA GeForce RTX 4090: q1_0_mat_vec 4096×4096 in PTX: 4096 of 4096 rows bit-exact against bankML's CPU kernel; kernel min 0.083 ms, median 0.087 ms; with the activation up and the result down min 0.128 ms, median 0.138 ms (20 runs) | CPU: 4096x4096: bankML CPU mat_vec, 1 thread, 0.780 ms; has -128: false
+NVIDIA GeForce RTX 4090: q1_0_mat_vec 1024×12288 in PTX: 1024 of 1024 rows bit-exact against bankML's CPU kernel; kernel min 0.202 ms, median 0.205 ms; with the activation up and the result down min 0.249 ms, median 0.253 ms (20 runs) | CPU: 1024x12288: bankML CPU mat_vec, 1 thread, 0.578 ms; has -128: false
+NVIDIA GeForce RTX 4090: q1_0_mat_vec 12288×4096 in PTX: 12288 of 12288 rows bit-exact against bankML's CPU kernel; kernel min 0.072 ms, median 0.074 ms; with the activation up and the result down min 0.119 ms, median 0.137 ms (20 runs) | CPU: 12288x4096: bankML CPU mat_vec, 1 thread, 2.385 ms; has -128: false
+NVIDIA GeForce RTX 4090: q1_0_mat_vec 2048×12288 in PTX: 2048 of 2048 rows bit-exact against bankML's CPU kernel; kernel min 0.184 ms, median 0.191 ms; with the activation up and the result down min 0.232 ms, median 0.237 ms (20 runs) | CPU: 2048x12288: bankML CPU mat_vec, 1 thread, 1.160 ms; has -128: false
+NVIDIA GeForce RTX 4090: q1_0_mat_vec 151936×4096 in PTX: 151936 of 151936 rows bit-exact against bankML's CPU kernel; kernel min 0.259 ms, median 0.352 ms; with the activation up and the result down min 0.431 ms, median 0.511 ms (20 runs) | CPU: 151936x4096: bankML CPU mat_vec, 1 thread, 30.929 ms; has -128: false
+haishare: waiting for a GPU slot, expected in about 36 s
+NVIDIA GeForce RTX 4090: sustained, 81400 products of 151936×4096 in 50.2 s: 0.617 ms each, 1009.0 billion weights a second; the last one 151936 of 151936 rows bit-exact
+
+# ───── 5. Bonsai-8B's own weights, one thread per row, one launch and one wait per matrix (the first whole-model run) ─────
+Bonsai-8B: 252 1-bit matrices in the blocks, 6.95 billion weights
+NVIDIA GeForce RTX 4090: the model's 1-bit weights are on the card in 2.1 s
+  blk.0.attn_k.weight 1024×4096: 1024 of 1024 rows bit-exact
+haishare: waiting for a GPU slot, expected in about 23 s
+  blk.5.attn_output.weight 4096×4096: 4096 of 4096 rows bit-exact
+  blk.10.attn_q.weight 4096×4096: 4096 of 4096 rows bit-exact
+  blk.15.attn_v.weight 1024×4096: 1024 of 1024 rows bit-exact
+  blk.20.ffn_down.weight 4096×12288: 4096 of 4096 rows bit-exact
+  blk.25.ffn_gate.weight 12288×4096: 12288 of 12288 rows bit-exact
+haishare: waiting for a GPU slot, expected in about 23 s
+  blk.30.ffn_up.weight 12288×4096: 12288 of 12288 rows bit-exact
+  blk.35.ffn_up.weight 12288×4096: 12288 of 12288 rows bit-exact
+NVIDIA GeForce RTX 4090: 252 of 252 of the model's 1-bit matrices bit-exact against bankML's CPU kernel on every row; the same 252 products take the CPU kernel 370 ms on one thread
+haishare: waiting for a GPU slot, expected in about 36 s
+NVIDIA GeForce RTX 4090: sustained 60 s, 982 tokens' worth of 1-bit products (252 each, one launch and one wait per matrix): min 35.3 ms, median 37.3 ms per token = 26.8 tokens a second from the matrices alone; 114 billion weights a second
+
+# ───── 6. one thread per (row, lane), hsum in a second kernel ─────
+# The last line of this run ("108 of 252 results still identical") is the harness, not the card: q1dump seeded its test
+# activation by (rows, columns), so matrices sharing a column count were checked against answers made with another
+# activation than the one sent. q1dump now seeds by the column count alone, and section 7 is like for like.
+Bonsai-8B: 252 1-bit matrices in the blocks, 6.95 billion weights
+haishare: waiting for a GPU slot, expected in about 27 s
+NVIDIA GeForce RTX 4090: the model's 1-bit weights are on the card in 18.2 s
+  blk.0.attn_k.weight 1024×4096: 1024 of 1024 rows bit-exact
+  blk.5.attn_output.weight 4096×4096: 4096 of 4096 rows bit-exact
+  blk.10.attn_q.weight 4096×4096: 4096 of 4096 rows bit-exact
+  blk.15.attn_v.weight 1024×4096: 1024 of 1024 rows bit-exact
+  blk.20.ffn_down.weight 4096×12288: 4096 of 4096 rows bit-exact
+  blk.25.ffn_gate.weight 12288×4096: 12288 of 12288 rows bit-exact
+  blk.30.ffn_up.weight 12288×4096: 12288 of 12288 rows bit-exact
+  blk.35.ffn_up.weight 12288×4096: 12288 of 12288 rows bit-exact
+NVIDIA GeForce RTX 4090: 252 of 252 of the model's 1-bit matrices bit-exact against bankML's CPU kernel on every row; the same 252 products take the CPU kernel 375 ms on one thread
+haishare: waiting for a GPU slot, expected in about 36 s
+NVIDIA GeForce RTX 4090: sustained 51 s, 678 tokens' worth of 1-bit products (252 each; one activation up and one result down per matrix): min 19.4 ms, median 20.9 ms per token = 47.9 tokens a second from the matrices alone
+haishare: waiting for a GPU slot, expected in about 126 s
+haishare: waiting for a GPU slot, expected in about 36 s
+NVIDIA GeForce RTX 4090: sustained 62 s, 1055 tokens' worth of 1-bit products (252 each; 144 groups: Q/K/V and gate/up share an activation and a wait): min 16.8 ms, median 17.9 ms per token = 55.9 tokens a second from the matrices alone
+NVIDIA GeForce RTX 4090: after the sustained runs, 108 of 252 results still identical to the verified ones
+
+# ───── 7. testing/cuda/q1_0_model.py: each group (Q/K/V, gate/up) as one matrix; one copy up, one launch, one copy down ─────
+# then ten minutes of maximum use: every group launched back to back, nothing copied, one wait per token; nvidia-smi every 10 s
+Bonsai-8B: 252 1-bit matrices in the blocks, 6.95 billion weights
+haishare: waiting for a GPU slot, expected in about 24 s
+NVIDIA GeForce RTX 4090: 252 matrices as 144 groups on the card; the CPU kernel takes 368 ms for one token's worth on one thread
+NVIDIA GeForce RTX 4090: two kernels, lanes then hsum: 1400832 of 1400832 rows of the model's 252 1-bit matrices bit-exact against bankML's CPU kernel
+haishare: waiting for a GPU slot, expected in about 36 s
+NVIDIA GeForce RTX 4090: two kernels, lanes then hsum, sustained 58 s, 1336 tokens' worth (144 groups each: one copy up, one launch pair, one copy down): min 10.78 ms, median 12.57 ms, 90th centile 13.22 ms per token = 79.6 tokens a second from the matrices alone; still 1400832 of 1400832 rows bit-exact
+NVIDIA GeForce RTX 4090: one kernel, hsum over shared memory: 1400832 of 1400832 rows of the model's 252 1-bit matrices bit-exact against bankML's CPU kernel
+NVIDIA GeForce RTX 4090: one kernel, hsum over shared memory, sustained 20 s, 1431 tokens' worth (144 groups each: one copy up, one launch, one copy down): min 11.58 ms, median 12.10 ms, 90th centile 12.62 ms per token = 82.7 tokens a second from the matrices alone; still 1400832 of 1400832 rows bit-exact
+NVIDIA GeForce RTX 4090: maximum use for 600 s (one kernel, hsum over shared memory; 144 launches per token, no copies, one wait per token); before: 37 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+     23 s: 33 tokens' worth, 33 in the last stretch; card: 4 %, 1083 MiB
+     33 s: 2421 tokens' worth, 2388 in the last stretch; card: 97 %, 1083 MiB
+     43 s: 4794 tokens' worth, 2373 in the last stretch; card: 98 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+     66 s: 4803 tokens' worth, 9 in the last stretch; card: 6 %, 1083 MiB
+     76 s: 7198 tokens' worth, 2395 in the last stretch; card: 97 %, 1083 MiB
+     86 s: 9577 tokens' worth, 2379 in the last stretch; card: 92 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    109 s: 9578 tokens' worth, 1 in the last stretch; card: 3 %, 1083 MiB
+    119 s: 11951 tokens' worth, 2373 in the last stretch; card: 97 %, 1083 MiB
+    129 s: 14330 tokens' worth, 2379 in the last stretch; card: 97 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    152 s: 14357 tokens' worth, 27 in the last stretch; card: 5 %, 1083 MiB
+    162 s: 16737 tokens' worth, 2380 in the last stretch; card: 97 %, 1083 MiB
+    172 s: 19128 tokens' worth, 2391 in the last stretch; card: 97 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 127 s
+haishare: waiting for a GPU slot, expected in about 36 s
+    195 s: 19135 tokens' worth, 7 in the last stretch; card: 6 %, 1083 MiB
+    205 s: 21518 tokens' worth, 2383 in the last stretch; card: 96 %, 1083 MiB
+    215 s: 23907 tokens' worth, 2389 in the last stretch; card: 97 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    238 s: 23930 tokens' worth, 23 in the last stretch; card: 3 %, 1083 MiB
+    248 s: 26322 tokens' worth, 2392 in the last stretch; card: 97 %, 1083 MiB
+    258 s: 28711 tokens' worth, 2389 in the last stretch; card: 98 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    281 s: 28719 tokens' worth, 8 in the last stretch; card: 6 %, 1083 MiB
+    291 s: 31096 tokens' worth, 2377 in the last stretch; card: 97 %, 1083 MiB
+    301 s: 33476 tokens' worth, 2380 in the last stretch; card: 97 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 126 s
+haishare: waiting for a GPU slot, expected in about 36 s
+    324 s: 33477 tokens' worth, 1 in the last stretch; card: 6 %, 1083 MiB
+    334 s: 35864 tokens' worth, 2387 in the last stretch; card: 95 %, 1083 MiB
+    344 s: 38245 tokens' worth, 2381 in the last stretch; card: 96 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    367 s: 38246 tokens' worth, 1 in the last stretch; card: 6 %, 1083 MiB
+    377 s: 40625 tokens' worth, 2379 in the last stretch; card: 90 %, 1083 MiB
+    387 s: 43010 tokens' worth, 2385 in the last stretch; card: 96 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    410 s: 43027 tokens' worth, 17 in the last stretch; card: 5 %, 1083 MiB
+    420 s: 45399 tokens' worth, 2372 in the last stretch; card: 97 %, 1083 MiB
+    430 s: 47764 tokens' worth, 2365 in the last stretch; card: 96 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 125 s
+haishare: waiting for a GPU slot, expected in about 36 s
+    453 s: 47775 tokens' worth, 11 in the last stretch; card: 3 %, 1083 MiB
+    463 s: 50152 tokens' worth, 2377 in the last stretch; card: 97 %, 1083 MiB
+    473 s: 52546 tokens' worth, 2394 in the last stretch; card: 97 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    496 s: 52559 tokens' worth, 13 in the last stretch; card: 6 %, 1083 MiB
+    506 s: 54943 tokens' worth, 2384 in the last stretch; card: 97 %, 1083 MiB
+    516 s: 57295 tokens' worth, 2352 in the last stretch; card: 97 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 36 s
+    539 s: 57296 tokens' worth, 1 in the last stretch; card: 6 %, 1083 MiB
+    549 s: 59643 tokens' worth, 2347 in the last stretch; card: 97 %, 1083 MiB
+    559 s: 62039 tokens' worth, 2396 in the last stretch; card: 98 %, 1083 MiB
+haishare: waiting for a GPU slot, expected in about 37 s
+    582 s: 62040 tokens' worth, 1 in the last stretch; card: 6 %, 1083 MiB
+    592 s: 64436 tokens' worth, 2396 in the last stretch; card: 97 %, 1083 MiB
+NVIDIA GeForce RTX 4090: maximum use, 600 s: 66215 tokens' worth of Bonsai-8B's 1-bit products, 459.9 trillion weights, 767 billion a second; per token min 3.94 ms, median 4.14 ms, 90th centile 4.22 ms, max 23015 ms; afterwards 1400832 of 1400832 rows bit-exact against bankML's CPU kernel
+
+# ───── 8. the same on Bonsai-1.7B (the maximum-use line says "Bonsai-8B's": a label in the script, since corrected) ─────
+Bonsai-1.7B: 196 1-bit matrices in the blocks, 1.41 billion weights
+NVIDIA GeForce RTX 4090: 196 matrices as 112 groups on the card; the CPU kernel takes 118 ms for one token's worth on one thread
+NVIDIA GeForce RTX 4090: two kernels, lanes then hsum: 573440 of 573440 rows of the model's 196 1-bit matrices bit-exact against bankML's CPU kernel
+NVIDIA GeForce RTX 4090: two kernels, lanes then hsum, sustained 15 s, 1884 tokens' worth (112 groups each: one copy up, one launch pair, one copy down): min 6.91 ms, median 7.24 ms, 90th centile 7.65 ms per token = 138.0 tokens a second from the matrices alone; still 573440 of 573440 rows bit-exact
+NVIDIA GeForce RTX 4090: one kernel, hsum over shared memory: 573440 of 573440 rows of the model's 196 1-bit matrices bit-exact against bankML's CPU kernel
+NVIDIA GeForce RTX 4090: one kernel, hsum over shared memory, sustained 27 s, 712 tokens' worth (112 groups each: one copy up, one launch, one copy down): min 5.90 ms, median 6.35 ms, 90th centile 6.51 ms per token = 157.5 tokens a second from the matrices alone; still 573440 of 573440 rows bit-exact
+NVIDIA GeForce RTX 4090: maximum use for 30 s (one kernel, hsum over shared memory; 112 launches per token, no copies, one wait per token); before: 2 %, 229 MiB
+NVIDIA GeForce RTX 4090: maximum use, 43 s: 13948 tokens' worth of Bonsai-8B's 1-bit products, 19.7 trillion weights, 457 billion a second; per token min 1.36 ms, median 1.42 ms, 90th centile 1.47 ms, max 22655 ms; afterwards 573440 of 573440 rows bit-exact against bankML's CPU kernel
+
+# RESULT
+# Vulkan: no NVIDIA device in this container; nothing verified, nothing measured through bankML's gpu/ component.
+# CUDA, by PTX through libcuda.so.1: bankML's Q1_0 arithmetic is bit-exact on the RTX 4090 against bankML's CPU kernel on
+# every row of every 1-bit matrix of Bonsai-8B (1,400,832 rows, 252 matrices) and of Bonsai-1.7B (573,440 rows, 196 matrices).
+# These are kernel measurements, not tokens generated: no answer was produced on the card.

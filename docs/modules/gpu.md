@@ -76,7 +76,10 @@ pub fn report_json(remote: bool) -> String
   resizable BAR), so weights need no staging copy.
 - `selected()` applies `BANKML_GPU`, keeps the usable devices, and orders them discrete first, then by device-local
   memory, largest first.
-- A new backend (CUDA, ROCm, Metal, …) is a new module and one line in `BACKENDS`.
+- A new backend (CUDA, ROCm, Metal, …) is a new module and one line in `BACKENDS`. CUDA is the next one: a rented
+  RTX 4090 (2026-12-19) could not be reached by Vulkan at all (a container on a shared card, with only a proxied CUDA
+  driver API), and bankML's Q1_0 arithmetic written in PTX was bit-exact on it through `libcuda.so.1` alone
+  ([PERFORMANCE.md](../PERFORMANCE.md#an-nvidia-card-by-cuda-2026-12-19-after-0493), [testing/cuda/](../../testing/cuda/)).
 - A remote card is never selected automatically, because it costs money.
 
 ### `vulkan.rs` — Vulkan through `dlopen`

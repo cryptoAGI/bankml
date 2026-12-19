@@ -299,6 +299,18 @@ passes `bankml gpu --verify` bit-exact on layer-shaped data (RADV taught that a 
   AMD discrete (RDNA), NVIDIA (the first rented T4 or L4 through Hugging Face, **only on the owner's go-ahead and
   budget**), Intel. Per-vendor float behaviour (fused or unfused `Fma`, denormals) is detected by the verify step, as
   `spirv.rs fma_exact` already does for RADV.
+  **NVIDIA, first attempt (2026-12-19, a rented RTX 4090 at Hostinger):** not reachable by Vulkan. The instance is a
+  container on a shared card whose only door is a proxied CUDA driver API, so `--verify` found no card. The row stays
+  open until a card with a real NVIDIA Vulkan driver is at hand (a dedicated instance, a VM with passthrough, or a
+  desktop). [PERFORMANCE.md](PERFORMANCE.md#an-nvidia-card-by-cuda-2026-12-19-after-0493).
+- [ ] **A CUDA backend** (`bankML/gpu/cuda.rs`, one line in `BACKENDS`): `libcuda.so.1` through `dlopen`, bankML's own
+  PTX as it writes its own SPIR-V, no `nvcc` and no SDK. Proven possible on 2026-12-19: bankML's Q1_0 arithmetic in
+  hand-written PTX is bit-exact on an RTX 4090 against the CPU kernel on every row of Bonsai-8B and Bonsai-1.7B, and a
+  token's worth of 8B's block matrices takes 12.1 ms there against 368 ms on one EPYC core
+  ([testing/cuda/](../testing/cuda/)). To do: the PTX emitter and the driver bindings in Rust; `bankml gpu --verify` on
+  the card; one thread per (row, lane) with Q/K/V and gate/up as one launch; then the ternary and F16 kernels. The
+  larger gain (4.1 ms) needs the activations kept on the card, so the rest of the graph in PTX: decide after the first.
+  Rented cards **only on the owner's go-ahead and budget**; 262.72 Hostinger credits remain.
 - [ ] The F16 and Q2_0 (ternary) GPU kernels, bit-exact on the card, in `--verify`: the formats Qwen3.8 imprints and
   the ternary line need. **Q2_0 done (0.4.1):** `q2_0_mat_vec`, bit-exact on every row of the 8B shapes and in `--verify`; not yet used for inference (a lanes-per-row layout, as `q1_0_mat_vec8`, has to beat the CPU's ternary kernel first). F16 to do.
 - [ ] Batched GPU submissions: Q/K/V and gate/up in one command buffer, one wait per group, persistent descriptor

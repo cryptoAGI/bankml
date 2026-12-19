@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### An NVIDIA card, for the first time (2026-12-19)
+
+One hour of a rented RTX 4090 (Hostinger GPU, 42 credits). No bankML source changed; these are tests and their record.
+
+- **Vulkan did not reach the card.** The instance is a container on a shared card with no NVIDIA device nodes; its CUDA
+  libraries are shims over a proxy on the host. `bankml gpu --verify` found only the software renderer, so the Vulkan
+  vendor matrix has no NVIDIA row yet.
+- **CUDA did, bit for bit.** bankML's Q1_0 arithmetic, written as PTX and loaded through `libcuda.so.1` with no `nvcc`:
+  identical to bankML's CPU kernel on every row of every 1-bit block matrix of Bonsai-8B (1,400,832 rows, 252 matrices)
+  and Bonsai-1.7B (573,440 rows, 196). `fma.rn.f32` is the exact fused result, and `mul.rn` + `add.rn` stay separate.
+- **Speed of the kernels alone**, a token's worth of Bonsai-8B's block matrices: 368 ms on one EPYC 7402 core; 12.1 ms on
+  the card with each activation copied up and each result down; 4.14 ms with nothing copied. No answer was generated
+  on the card: an upper bound on a future CUDA backend, not a speed bankML has.
+- **The card is shared**: about 20 s at 97–98 %, then about 23 s waiting, for the whole ten-minute run.
+- **New:** `testing/gpu_rented.sh` (the first tests of a card bankML has not met, one record), `testing/cuda/`
+  (`fma_probe.py`, `q1_0_shapes.py`, `q1_0_model.py`, and the `q1dump` example that writes the CPU kernel's answers),
+  `testing/power_study.py --share`. Record: [0.4.93-gpu-nvidia.txt](testing/partial/0.4.93-gpu-nvidia.txt);
+  [PERFORMANCE.md](docs/PERFORMANCE.md#an-nvidia-card-by-cuda-2026-12-19-after-0493). TODO.md's 0.5.0 gains a CUDA backend.
+
 ## 0.4.93 — 2026-12-18 — the tokenizer 3–4× faster, the same ids; Send never covered
 
 Released with 0.4.92, which was never tagged.
