@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### The measurements checked from outside, and an Admin tab that says what is happening
+
+- **`testing/measure_check.py`**: a fresh `serve --native` answers a few greedy requests and the script, as the client,
+  counts and times them itself. 22 checks: prompt tokens against `/tokenize`, generated tokens against `max_tokens` and
+  the logprobs entries, the end-of-turn token, `prompt_ms + eval_ms` against the request's wall clock, the rates
+  against tokens over time, the engine's joules against the RAPL counter read around the request (27.10 J against
+  27.13 J on the laptop), reading + writing = the whole, the cached prompt, `package_watts` against the counter at rest
+  (2.27 W against 2.33 W), `rss_bytes` against `/proc`, the totals against the records. All hold on Bonsai-1.7B.
+- **Fixed: a machine with several processors reported one package's energy.** `sys::Energy` read `intel-rapl:0` alone;
+  it now reads every package zone (up to 8), each with its own wrap value, and adds them. A platform zone (`psys`) is
+  not added to the packages. The laptop's figures do not change (one package).
+- **Fixed: the totals forgot.** `/bankml/metrics` summed the 256 records kept, so its token counts fell behind a long
+  run. It gains `since_start` (completions, tokens, energy, joules per token over every completion since the engine
+  started), and both it and the kept totals part `prompt_tokens` into `computed_prompt_tokens` and `cached_tokens`:
+  the old single figure counted a cached prompt as if it had been read again.
+- **The console's Admin tab** (`sAGI/console/admin.js`, checked by `testing/test_admin_feedback.mjs`):
+  - under the sliders, what differs from the settings the engine was started with ("not applied yet: threads 3 → 2"),
+    and what the RAM budget buys for the running model before Apply (`GET /api/plan`: the context it gives, or the
+    least that fits);
+  - a restart shows what it is doing and for how long, then when it finished and how long it took, or why it failed;
+    a console that does not answer no longer leaves the button dead;
+  - "Now" says whether the engine answers and when its model was verified, counts since the engine started with
+    computed and cached apart, says what 100 % of CPU means, marks low memory, says why the energy counter does not
+    read, and when the readings were taken. With no engine it shows no figures (it used to show `0 · 0`).
+
 ## 0.4.93 — 2026-12-18 — the tokenizer 3–4× faster, the same ids; Send never covered
 
 Released with 0.4.92, which was never tagged.

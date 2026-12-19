@@ -2,7 +2,7 @@
  "context": "bankml.context/1",
  "persona": "bankml.persona",
  "version": "0.4.93",
- "commit": "5ba1684",
+ "commit": "cb6398a",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
  "summary": "bankML 0.4.93: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
@@ -49,7 +49,7 @@
    "source": "docs/modules/console.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/console.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/console.md",
-   "sha256": "b881ff0e0b905b147e972e3ec1ec6e253c3541921638c515fb5661f18bab3dbb",
+   "sha256": "2253528965408e28ec3cca7af048f656ad1282ec9ae25f1f24e2c369a32256a5",
    "text": "The console (0.3.7; redesigned 2026-10-06) is bankML's own interface, deliberately unlike Savante's: a quiet, typographic page, light or dark with the system, with six tabs over bankml serve — Ask (the landing: one question, one streamed answer, its receipt checked in the browser), Admin (CPU, RAM and GPU sliders, the measured \"now\", and D3 charts), Engine (GET /bankml/status drawn by serve's own renderer: checks, CPU, memory, disk, GPU, the engine's log), Receipts (every answer's receipt, newest first, each re-checked and expandable to its JSON;"
   },
   {
@@ -130,7 +130,7 @@
    "source": "docs/modules/metrics.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/metrics.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/metrics.md",
-   "sha256": "411397ced9ce07ed03b5e560f30ad2dbce7f26bac27b6138456674eb47b63183",
+   "sha256": "65df92ed52f9a3a7041afaac3a0cbffe3dfecfa60e2994ad9e9b58e78c5089a2",
    "text": "metrics.rs (0.3.7) keeps one record per completion, taken inside the engine (Native::completewith, which Native::complete wraps since 0.3.8, so streamed, non-streamed and logprobs answers are all counted), in a ring of the last 256, and serves them at GET /bankml/metrics. The definitions are the conventional ones, so the numbers compare with llama.cpp's: time to first token (TTFT), prompt processing in tokens per second (llama-bench's pp), generation in tokens per second (tg), and — when the CPU package's RAPL counter is readable — the energy a completion took and joules per generated token."
   },
   {
@@ -256,7 +256,7 @@
    "source": "docs/modules/sys.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/sys.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/sys.md",
-   "sha256": "2efa1b3a5e687f0becd662dce8392bbdf87568c74db266b7937fcabc50a1dc61",
+   "sha256": "dafc243192348102e90c0a7ce2f956ce966da4c1254dbc980c9204c1709ee86a",
    "text": "sys.rs is the part of psutil (or Rust's sysinfo) that bankml needs, with no crates. On Linux everything comes from /proc, which is what those libraries read too: total and available memory, swap, the number of cores, and each process's resident memory and CPU time. Since 0.3.7 (unreleased) it also reads the CPU package's energy counter (RAPL) and each GPU's load and memory from sysfs. Callers: bankml usage [PID …] (CLI), bankml serve's GET /bankml/usage (serve itself and the engine it launched), and through that endpoint the Savante UI's Resources sliders (threads and a RAM budget) and the bankML console."
   },
   {

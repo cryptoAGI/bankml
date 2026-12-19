@@ -35,6 +35,7 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -60,6 +61,7 @@ MEM = CM.Store(STATE / "console-memory")
 # where Savante answers on this computer (the switch in the bar); install.sh starts it on 7873
 SAVANTE_URL = os.environ.get("BANKML_SAVANTE_URL", "http://127.0.0.1:7873/")
 FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+         "/admin.js": ("admin.js", "text/javascript; charset=utf-8"),  # what the Admin tab says, apart from the page
          "/style.css": ("style.css", "text/css; charset=utf-8"), "/vendor/d3.v7.min.js": ("vendor/d3.v7.min.js", "text/javascript"),
          "/vendor/d3.LICENSE": ("vendor/d3.LICENSE", "text/plain; charset=utf-8"),
          # the Engine tab draws bankml serve's status with serve's own renderer (one source for both pages)
@@ -76,7 +78,7 @@ FILES = {"/": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", 
          # the Diagnostics desk (drag, resize, the lights) and its Inspector (what was chosen, what to do)
          "/desk.js": ("desk.js", "text/javascript; charset=utf-8"), "/inspect.js": ("inspect.js", "text/javascript; charset=utf-8")}
 LOOPBACK = ("127.0.0.1", "localhost", "[::1]")
-JOB = {"busy": False, "what": "", "error": "", "done": None}
+JOB = {"busy": False, "what": "", "error": "", "done": None, "started": None}
 # --public HOST: the one extra host name the console answers as; None = loopback only
 PUBLIC: str | None = None
 # the port this console answers on (for its own component check)
@@ -273,7 +275,8 @@ def apply(threads: int, ram_gb: float, gpu_limit: float) -> None:
     with _LOCK:
         if JOB["busy"]:
             raise RuntimeError("a restart is already running")
-        JOB.update(busy=True, what=f"restarting with {threads} threads, {ram_gb:.1f} GB, GPU {gpu_limit:.0%}", error="", done=None)
+        JOB.update(busy=True, what=f"restarting with {threads} threads, {ram_gb:.1f} GB, GPU {gpu_limit:.0%}", error="", done=None,
+                   started=time.time())
 
     def run():
         with D.span("apply", threads=threads, ram_gb=ram_gb, gpu_limit=gpu_limit) as sp:
@@ -285,6 +288,17 @@ def apply(threads: int, ram_gb: float, gpu_limit: float) -> None:
             finally:
                 JOB["busy"] = False
     threading.Thread(target=run, daemon=True).start()
+
+
+def plan_preview(ram_gb: float) -> dict:
+    """What a RAM budget would buy for the model that is running, before Apply: models.plan's answer with the model's
+    name, or {"error"} when no verified engine is running. Nothing is saved and nothing restarts."""
+    st = models.serve_status()
+    sha = (st.get("verified") or {}).get("model_sha256")
+    path, _ = models._pinned_path(sha, st.get("model"), models.forks()) if sha else (None, None)
+    if path is None:
+        return {"ram_gb": ram_gb, "error": "no verified engine is running: the budget is saved and used when one starts"}
+    return {"ram_gb": ram_gb, "model": path.name, **models.plan(path, ram_gb)}
 
 
 # ── the first answer: the persona's prefix kept warm ────────────────────────────────────────────────────────────
@@ -471,6 +485,14 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, text.encode(), f"text/{'javascript' if js else 'css'}; charset=utf-8") if text else self._send(404, b"no substrate", "text/plain")
         if path == "/api/state":
             return self._json(state())
+        if path == "/api/plan":
+            try:
+                ram = float(urllib.parse.parse_qs(self.path.partition("?")[2]).get("ram_gb", [""])[0])
+                if not 0 < ram <= 4096:
+                    raise ValueError
+            except ValueError:
+                return self._send(400, b"ram_gb: a number of gigabytes", "text/plain")
+            return self._json(plan_preview(ram))
         if path == "/api/log":
             rows = [] if PUBLIC else [json.loads(l) for l in log_lines()[-200:]]
             return self._json({"exchanges": rows, "engine_log": engine_tail()})

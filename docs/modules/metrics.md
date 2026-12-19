@@ -37,6 +37,11 @@ pub fn push(r: Record); pub fn records() -> Vec<Record>; pub fn json() -> String
   generation's weight products a card computed (0 to 1), `gpu_ms` the time the card had work in hand, which includes any wait for the
   CPU to finish its own rows and so is an upper bound. Both are `null` when no card works; prompts are read by the CPU.
 - `Record::json` adds the derived `prompt_tps`, `eval_tps` and `joules_per_token` to the stored fields.
+- Since the release after 0.4.93: `Totals` (`metrics::totals()`) sums every completion since the engine started, which the
+  ring of 256 cannot; `/bankml/metrics` carries it as `since_start` (`completions`, `prompt_tokens`,
+  `computed_prompt_tokens`, `cached_tokens`, `completion_tokens`, `energy_j`, `measured`, `joules_per_token`), and the kept
+  totals gain `computed_prompt_tokens` and `cached_tokens`. `prompt_tokens` is what was sent; only the computed part cost
+  anything. Checked from outside by `testing/measure_check.py`.
 - `GET /bankml/metrics` → `{"source", "kept", "keep", "prompt_tokens", "completion_tokens", "energy_j",
   "joules_per_token", "records": […]}`. The token totals cover every kept record; `energy_j` and `joules_per_token`
   only the records whose energy was measured (`null` when none was).

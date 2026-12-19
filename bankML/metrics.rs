@@ -118,8 +118,55 @@ impl Record {
 
 static RING: Mutex<VecDeque<Record>> = Mutex::new(VecDeque::new());
 
-/// Appends a record, dropping the oldest past `KEEP`.
+/// Sums over every completion since the engine started. The ring forgets past `KEEP`; these do not.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Totals {
+    pub completions: u64,
+    pub prompt_tokens: u64,
+    /// Of `prompt_tokens`, those the slot already held: nothing was computed for them.
+    pub cached_tokens: u64,
+    pub completion_tokens: u64,
+    /// Energy of the completions that were measured, how many they were, and the tokens they generated.
+    pub energy_j: f64,
+    pub measured: u64,
+    pub measured_completion_tokens: u64,
+}
+
+impl Totals {
+    fn add(&mut self, r: &Record) {
+        self.completions += 1;
+        self.prompt_tokens += r.prompt_tokens as u64;
+        self.cached_tokens += r.cached_tokens.min(r.prompt_tokens) as u64;
+        self.completion_tokens += r.completion_tokens as u64;
+        if let Some(e) = r.energy_j {
+            self.energy_j += e;
+            self.measured += 1;
+            self.measured_completion_tokens += r.completion_tokens as u64;
+        }
+    }
+
+    pub fn json(&self) -> String {
+        let e = (self.measured > 0).then_some(self.energy_j);
+        let jpt = e.filter(|_| self.measured_completion_tokens > 0).map(|e| e / self.measured_completion_tokens as f64);
+        let f = |v: Option<f64>, d: usize| v.map(|x| format!("{x:.d$}")).unwrap_or_else(|| "null".into());
+        format!("{{\"completions\": {}, \"prompt_tokens\": {}, \"computed_prompt_tokens\": {}, \"cached_tokens\": {}, \"completion_tokens\": {}, \
+                 \"energy_j\": {}, \"measured\": {}, \"joules_per_token\": {}}}",
+                self.completions, self.prompt_tokens, self.prompt_tokens - self.cached_tokens, self.cached_tokens, self.completion_tokens,
+                f(e, 3), self.measured, f(jpt, 4))
+    }
+}
+
+static TOTALS: Mutex<Totals> = Mutex::new(Totals { completions: 0, prompt_tokens: 0, cached_tokens: 0, completion_tokens: 0, energy_j: 0.0, measured: 0,
+                                                   measured_completion_tokens: 0 });
+
+/// The sums since the engine started.
+pub fn totals() -> Totals {
+    *TOTALS.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Appends a record, dropping the oldest past `KEEP`; the sums since the start keep it.
 pub fn push(r: Record) {
+    TOTALS.lock().unwrap_or_else(|e| e.into_inner()).add(&r);
     let mut q = RING.lock().unwrap_or_else(|e| e.into_inner());
     if q.len() == KEEP {
         q.pop_front();
@@ -132,9 +179,12 @@ pub fn records() -> Vec<Record> {
     RING.lock().unwrap_or_else(|e| e.into_inner()).iter().cloned().collect()
 }
 
-/// Body of `GET /bankml/metrics`: the records and their totals; energy totals cover measured records only.
+/// Body of `GET /bankml/metrics`: the records kept and their totals, and `since_start`, the same sums over every
+/// completion since the engine started. `prompt_tokens` counts what was sent; `computed_prompt_tokens` and
+/// `cached_tokens` are its two parts. Energy totals cover measured records only.
 pub fn json() -> String {
     let rs = records();
+    let cached: usize = rs.iter().map(|r| r.cached_tokens.min(r.prompt_tokens)).sum();
     let tin: usize = rs.iter().map(|r| r.prompt_tokens).sum();
     let tout: usize = rs.iter().map(|r| r.completion_tokens).sum();
     let measured: Vec<&Record> = rs.iter().filter(|r| r.energy_j.is_some()).collect();
@@ -143,8 +193,9 @@ pub fn json() -> String {
     let jpt = energy.filter(|_| energy_out > 0).map(|e| e / energy_out as f64);
     let f = |v: Option<f64>, d: usize| v.map(|x| format!("{x:.d$}")).unwrap_or_else(|| "null".into());
     format!("{{\"source\": \"bankml metrics.rs (measured in the engine)\", \"kept\": {}, \"keep\": {KEEP}, \"prompt_tokens\": {tin}, \
-             \"completion_tokens\": {tout}, \"energy_j\": {}, \"joules_per_token\": {}, \"records\": [{}]}}",
-            rs.len(), f(energy, 3), f(jpt, 4), rs.iter().map(Record::json).collect::<Vec<_>>().join(", "))
+             \"computed_prompt_tokens\": {}, \"cached_tokens\": {cached}, \"completion_tokens\": {tout}, \"energy_j\": {}, \"joules_per_token\": {}, \
+             \"since_start\": {}, \"records\": [{}]}}",
+            rs.len(), tin - cached, f(energy, 3), f(jpt, 4), totals().json(), rs.iter().map(Record::json).collect::<Vec<_>>().join(", "))
 }
 
 #[cfg(test)]
@@ -185,5 +236,17 @@ mod tests {
         assert_eq!(rs.len(), KEEP);
         assert_eq!(rs.last().unwrap().completion_tokens, KEEP + 2);
         assert!(json().starts_with('{') && json().contains(&format!("\"kept\": {KEEP}")));
+        // the ring forgot three; the sums since the start did not (other tests push too, so at least)
+        assert!(totals().completions >= (KEEP + 3) as u64 && json().contains("\"since_start\": {\"completions\": "));
+    }
+
+    #[test]
+    fn the_totals_part_the_prompt_into_computed_and_cached() {
+        let mut t = Totals::default();
+        t.add(&Record { prompt_tokens: 100, cached_tokens: 0, completion_tokens: 10, energy_j: Some(5.0), ..Default::default() });
+        t.add(&Record { prompt_tokens: 100, cached_tokens: 99, completion_tokens: 30, energy_j: None, ..Default::default() });
+        assert_eq!((t.completions, t.prompt_tokens, t.cached_tokens, t.completion_tokens, t.measured, t.measured_completion_tokens), (2, 200, 99, 40, 1, 10));
+        assert!(t.json().contains("\"computed_prompt_tokens\": 101, \"cached_tokens\": 99") && t.json().ends_with("\"joules_per_token\": 0.5000}"));
+        assert!(Totals::default().json().contains("\"energy_j\": null") && Totals::default().json().ends_with("\"joules_per_token\": null}"));
     }
 }
