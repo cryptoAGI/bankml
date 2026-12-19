@@ -255,10 +255,27 @@ impl Energy {
 /// What the whole computer draws from its battery, in watts: the screen, memory, disk and losses included. `None` on
 /// mains power, where the battery measures nothing, and without a battery.
 pub fn battery_watts() -> Option<f64> {
-    let mut sum = None;
-    for e in std::fs::read_dir("/sys/class/power_supply").ok()?.flatten() {
+    battery(Path::new("/sys/class/power_supply")).0
+}
+
+/// Why the battery reads or not: `ok`, `mains` (it is not discharging, so it measures nothing), `silent` (discharging,
+/// but it reports neither power nor current), `none` (the computer has no battery).
+pub fn battery_sensor() -> &'static str {
+    battery(Path::new("/sys/class/power_supply")).1
+}
+
+/// The watts and the reason together. A mouse's or headset's battery (`scope` = `Device`) is not the computer's: it is
+/// left out of the sum, as `supply` leaves it out of the charge.
+fn battery(base: &Path) -> (Option<f64>, &'static str) {
+    let (mut sum, mut any, mut discharging) = (None, false, false);
+    for e in std::fs::read_dir(base).into_iter().flatten().flatten() {
         let read = |f: &str| std::fs::read_to_string(e.path().join(f)).ok();
-        if read("type").is_some_and(|t| t.trim() == "Battery") && read("status").is_some_and(|s| s.trim() == "Discharging") {
+        if !read("type").is_some_and(|t| t.trim() == "Battery") || read("scope").is_some_and(|s| s.trim() == "Device") {
+            continue;
+        }
+        any = true;
+        if read("status").is_some_and(|s| s.trim() == "Discharging") {
+            discharging = true;
             let n = |f: &str| read(f)?.trim().parse::<f64>().ok();
             // µW; a battery that reports current instead gives µA and µV
             let w = n("power_now").map(|p| p / 1e6).or_else(|| Some(n("current_now")? * n("voltage_now")? / 1e12));
@@ -267,7 +284,24 @@ pub fn battery_watts() -> Option<f64> {
             }
         }
     }
-    sum
+    (sum, if sum.is_some() { "ok" } else if discharging { "silent" } else if any { "mains" } else { "none" })
+}
+
+/// Why the cores' part of the package reads or not: `ok`, `one-core` (an AMD processor: Linux reads the first core's
+/// counter alone, so it is not reported), `locked` (only root may read it), `none` (no such counter).
+pub fn core_sensor() -> &'static str {
+    core_sensor_at(Path::new("/sys/class/powercap"), core_domain_is_whole())
+}
+
+fn core_sensor_at(base: &Path, whole_cores: bool) -> &'static str {
+    let sub = base.join("intel-rapl:0:0");
+    if !std::fs::read_to_string(sub.join("name")).is_ok_and(|n| n.trim() == "core") {
+        "none"
+    } else if !whole_cores {
+        "one-core"
+    } else {
+        sensor(&sub)
+    }
 }
 
 /// Why the package counter reads or not: `ok`, `locked` (there, but only root may read it), `none`.
@@ -379,9 +413,9 @@ pub fn usage_json(procs: &[(&str, u32)], interval: Duration) -> String {
         "{{\"source\": \"bankml sys.rs (/proc)\", \"cores\": {}, \"mem_total_bytes\": {}, \"mem_available_bytes\": {}, \"swap_total_bytes\": {}, \
          \"swap_free_bytes\": {}, \"rss_bytes\": {rss_sum}, \"cpu_percent\": {cpu_sum:.1}, \"interval_ms\": {}, \"processes\": [{}], \
          \"package_watts\": {watts}, \"core_watts\": {core_watts}, \"battery_watts\": {battery}, \"package_sensor\": \"{}\", \
-         \"power_source\": {}, \"battery_percent\": {}, \"gpus\": [{}], \"gpu_limiter\": {}}}",
+         \"core_sensor\": \"{}\", \"battery_sensor\": \"{}\", \"power_source\": {}, \"battery_percent\": {}, \"gpus\": [{}], \"gpu_limiter\": {}}}",
         cores(), m.total, m.available, m.swap_total, m.swap_free, interval.as_millis(), rows.join(", "),
-        package_sensor(), source.map(crate::gguf::jstr).unwrap_or_else(|| "null".into()), opt(charge),
+        package_sensor(), core_sensor(), battery_sensor(), source.map(crate::gguf::jstr).unwrap_or_else(|| "null".into()), opt(charge),
         gpus().iter().map(gpu_json).collect::<Vec<_>>().join(", "), crate::gpu::worker::status_json()
     )
 }
@@ -512,9 +546,42 @@ mod tests {
     }
 
     #[test]
+    fn the_cores_and_the_battery_say_why() {
+        let root = std::env::temp_dir().join(format!("bankml-why-{}", std::process::id()));
+        let put = |dir: &str, files: &[(&str, &str)]| {
+            std::fs::create_dir_all(root.join(dir)).unwrap();
+            files.iter().for_each(|(f, t)| std::fs::write(root.join(dir).join(f), t).unwrap());
+        };
+        // no battery; then a mouse's alone, which is not the computer's even while it discharges with a reading
+        assert_eq!(battery(&root), (None, "none"));
+        put("mouse", &[("type", "Battery\n"), ("scope", "Device\n"), ("status", "Discharging\n"), ("power_now", "900000\n")]);
+        assert_eq!(battery(&root), (None, "none"));
+        put("BAT0", &[("type", "Battery\n"), ("status", "Full\n"), ("power_now", "0\n")]);
+        assert_eq!(battery(&root), (None, "mains"));
+        put("BAT0", &[("status", "Discharging\n")]);
+        assert_eq!(battery(&root), (None, "silent"));
+        put("BAT0", &[("power_now", "11200000\n")]);
+        assert_eq!(battery(&root), (Some(11.2), "ok"));
+        // a battery that gives current and voltage instead of power
+        std::fs::remove_file(root.join("BAT0/power_now")).unwrap();
+        put("BAT0", &[("current_now", "1000000\n"), ("voltage_now", "11500000\n")]);
+        assert_eq!(battery(&root), (Some(11.5), "ok"));
+        // the cores: no zone, AMD's one-core counter, a readable one, a locked one
+        assert_eq!(core_sensor_at(&root, true), "none");
+        put("intel-rapl:0:0", &[("name", "core\n"), ("energy_uj", "5\n")]);
+        assert_eq!((core_sensor_at(&root, false), core_sensor_at(&root, true)), ("one-core", "ok"));
+        std::fs::remove_file(root.join("intel-rapl:0:0/energy_uj")).unwrap();
+        std::fs::create_dir_all(root.join("intel-rapl:0:0/energy_uj")).unwrap();
+        assert_eq!(core_sensor_at(&root, true), "locked");
+        put("intel-rapl:0:0", &[("name", "uncore\n")]);
+        assert_eq!(core_sensor_at(&root, true), "none");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
     fn gpus_and_power_are_reported_or_null() {
         let j = usage_json(&[("self", std::process::id())], Duration::from_millis(20));
-        assert!(j.contains("\"package_watts\": ") && j.contains("\"core_watts\": ") && j.contains("\"battery_watts\": ") && j.contains("\"package_sensor\": \"") && j.contains("\"power_source\": ") && j.contains("\"gpus\": ["));
+        assert!(j.contains("\"package_watts\": ") && j.contains("\"core_watts\": ") && j.contains("\"battery_watts\": ") && j.contains("\"package_sensor\": \"") && j.contains("\"core_sensor\": \"") && j.contains("\"battery_sensor\": \"") && j.contains("\"power_source\": ") && j.contains("\"gpus\": ["));
         for g in gpus() {
             assert!(g.card.starts_with("card"));
             if let (Some(u), Some(t)) = (g.vram_used, g.vram_total) {

@@ -38,6 +38,17 @@
     locked: "the processor's energy counter is there, but only root may read it: run ./install.sh power once",
     none: "this machine has no processor energy counter that Linux can read (a virtual machine usually has none)",
   };
+  // why the cores' part and the whole computer are not measured, as the engine says it (after 0.4.93)
+  const CORES = {
+    "one-core": "not measured: this AMD processor's counter covers one core alone",
+    locked: "not measured: only root may read the counter (./install.sh power)",
+    none: "not measured: this processor has no counter for its cores",
+  };
+  const BATTERY = {
+    mains: "not measured: plugged in, the battery measures nothing (unplug to measure)",
+    silent: "not measured: the battery reports neither power nor current",
+    none: "not measured: this computer has no battery",
+  };
 
   // one token asked for is the console preparing the engine (its warmer), not an answer somebody read
   const isAnswer = (r) => !(r.completion_tokens <= 1 && r.finish === "length");
@@ -60,9 +71,11 @@
   }
   function powerRows(u, m) {
     const p = powerOf(u, m), r = p.last || {};
-    const whole = ok(u.battery_watts) ? num(u.battery_watts, 1, " W") : u.power_source === "mains" ? "measured only on battery" : "not measured";
+    const whole = ok(u.battery_watts) ? num(u.battery_watts, 1, " W") : BATTERY[u.battery_sensor] || (u.power_source === "mains" ? BATTERY.mains : "not measured");
     const rows = [["processor chip now", num(u.package_watts, 1, " W")]];
+    // an engine that gives no reason (0.4.93 and before) keeps the row out, as it did; one that does always shows it
     if (ok(u.core_watts)) rows.push(["of it, the CPU cores", num(u.core_watts, 1, " W")]);
+    else if (u.core_sensor) rows.push(["of it, the CPU cores", CORES[u.core_sensor] || "not measured"]);
     rows.push(["whole computer now", whole], ["power supply", supply(u)], ["last answer", joules(r.energy_j)]);
     const part = (j, w, t) => (ok(j) ? joules(j) + (ok(w) ? " at " + w.toFixed(1) + " W" : "") + (ok(t) ? " · " + t.toFixed(2) + " J per token" : "") : "not measured");
     rows.push(["reading the prompt", part(r.prompt_j, p.readWatts, r.joules_per_prompt_token)], ["writing the answer", part(r.eval_j, p.writeWatts, r.joules_per_eval_token)]);

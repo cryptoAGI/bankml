@@ -53,6 +53,14 @@ r = A.now({ ...u, mem_available_bytes: 0.2e9, package_sensor: "locked", gpu_limi
 check("an engine before 0.4.94 shows the kept answers' sums", row(r, "answers kept")[1] === "2" && row(r, "tokens read")[1] === "64 · 33 computed, 31 cached", r);
 check("low memory is marked, a locked counter says how to open it", row(r, "memory available")[2] === "bad" && row(r, "memory available")[1].endsWith("· low")
   && row(r, "energy counter")[1].includes("./install.sh power") && row(r, "GPU")[1] === "80 % limit · 256 MB held", r);
+check("an engine that gives no reasons adds no power rows", !r.some(([k]) => k === "its cores' part" || k === "whole computer"), r);
+{
+  const w = A.now({ ...u, core_sensor: "one-core", battery_sensor: "mains", battery_watts: null }, m, null, last, { read: 1000, now: 1001 });
+  check("the cores' part and the whole computer say why they are not measured", row(w, "its cores' part")[1] === "not measured: this AMD processor's counter covers one core alone"
+    && row(w, "whole computer")[1].startsWith("not measured: plugged in") && row(w, "whole computer")[2] === "", w);
+  const b = A.now({ ...u, core_sensor: "ok", battery_sensor: "ok", battery_watts: 11.24 }, m, null, last, { read: 1000, now: 1001 });
+  check("on battery the whole computer's draw is shown", row(b, "whole computer")[1] === "11.2 W from the battery" && row(b, "whole computer")[2] === "ok" && row(b, "its cores' part")[1] === "read", b);
+}
 check("no answer yet is said, not drawn as zero", row(r, "last answer")[1] === "none yet" && row(r, "first token, last answer")[1] === "not measured" && row(r, "reading · writing")[1] === "not measured", r);
 r = A.now(null, null, null, undefined, { read: 1000, now: 1001 });
 check("an engine that is not answering has no figures at all", r.length === 2 && row(r, "engine")[2] === "bad" && row(r, "engine")[1].startsWith("not answering") && !r.some(([, v]) => /\b0\b/.test(v)), r);
