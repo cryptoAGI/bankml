@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### A 1-bit model to PyTorch and back
+
+For training a Bonsai: bankML cannot train, and PyTorch cannot read a 1-bit GGUF.
+- **`tools/gguf_to_torch.py`** writes Bonsai's weights as PyTorch loads them. Each 1-bit block becomes its F16 values exactly.
+- **`tools/torch_to_gguf.py`** rounds trained weights back to 1 bit inside a copy of the base file's header.
+- **Checked on Bonsai-1.7B:** the names and shapes are the 310 that transformers' Qwen3 model expects (the 311th is the
+  tied output head); there and back gives the base file's sha256, `3d7c6c90…f7e3`; Qwen3-1.7B's tokenizer has the file's
+  151,669 tokens id for id, and its prompts and token ids are bankML's on three conversations.
+- **`testing/train/bonsai_imprint.py`** trains a persona's imprint with mindXtrain's recipe. It has run end to end on
+  SmolLM2-135M on the CPU, for one epoch. **It has not run on Bonsai**, which needs a card: no trained Bonsai exists yet,
+  and how much of an imprint survives the rounding back to 1 bit is not measured.
+- Found on the way: mindXtrain's proof loop cuts each row at 128 tokens, and in Savante's 28 rows the answer begins at
+  token 294 to 302. The script trains on whole rows and records how many were cut.
+
 ### The Engine tab and the power card show the totals since the engine started
 
 `bankML/status.js` (serve's own status page, the console's Engine tab and the Admin tab's power card):
