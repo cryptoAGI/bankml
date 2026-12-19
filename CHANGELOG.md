@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### The gate on main
+
+The whole release gate ran on `main` at 4ae2598, with the three merges below in it: 71 stages, every oracle identical,
+exit 0. Record: [0.4.93-main-gate.txt](testing/partial/0.4.93-main-gate.txt). It is not a release: the version is unchanged.
+
 ### The Engine tab and the power card show the totals since the engine started
 
 `bankML/status.js` (serve's own status page, the console's Engine tab and the Admin tab's power card):
