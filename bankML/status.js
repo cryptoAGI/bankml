@@ -70,6 +70,19 @@
       (Math.abs(p.change) < 0.005 ? "the same" : Math.abs(100 * p.change).toFixed(0) + " % " + (p.change > 0 ? "more" : "less")) + " per token written (median " + p.usual.toFixed(2) + " J)"]);
     rows.push(["tokens written per Wh", ok(r.joules_per_eval_token) && r.joules_per_eval_token > 0 ? Math.round(3600 / r.joules_per_eval_token).toLocaleString("en-US") : "not measured"]);
     rows.push(["all " + p.count + " answers measured" + (p.other ? ", and " + p.other + " warm-up" + (p.other > 1 ? "s" : "") : ""), ok(p.total) ? joules(p.total) : "none yet"]);
+    // the sums above cover the answers kept (the last 256); the engine's own sums since it started forget nothing
+    const t = m.since_start;
+    if (t) rows.push(["since the engine started", ok(t.energy_j) && t.measured > 0 ? joules(t.energy_j) + " over " + t.measured.toLocaleString("en-US") + " measured" +
+      (ok(t.joules_per_token) ? " · " + t.joules_per_token.toFixed(2) + " J per token written, reading included" : "") : "none measured yet"]);
+    return rows;
+  }
+  /** The rows of "Answers measured": counts since the engine started when it reports them (after 0.4.93), else over the answers kept. */
+  function answerRows(m) {
+    const recs = m.records || [], last = recs.filter(isAnswer).slice(-1)[0] || {}, t = m.since_start, src = t || m, n = (v) => Number(v).toLocaleString("en-US");
+    const parts = ok(src.computed_prompt_tokens) && ok(src.cached_tokens) ? " · " + n(src.computed_prompt_tokens) + " computed, " + n(src.cached_tokens) + " cached" : "";
+    const rows = t ? [["requests since the engine started", n(t.completions)], ["of them kept" + (ok(m.keep) ? " (at most " + m.keep + ")" : ""), String(recs.length)]] : [["answers", String(recs.length)]];
+    rows.push(["tokens read", ok(src.prompt_tokens) ? n(src.prompt_tokens) + parts : "not measured"], ["tokens written", ok(src.completion_tokens) ? n(src.completion_tokens) : "not measured"],
+      ["last: time to first token", num(last.ttft_ms, 0, " ms")], ["last: prompt", num(last.prompt_tps, 2, " tok/s")], ["last: generation", num(last.eval_tps, 2, " tok/s")]);
     return rows;
   }
   /** One bar for each of the last answers: the energy of reading below, of writing above. */
@@ -148,13 +161,7 @@
     gpuRows.push(["bankML's limit", lim.limit === undefined || lim.limit === null ? "not set" : num(lim.limit * 100, 0, " % of memory and time")]);
     gpuRows.push(["bankML holds", gb(lim.allocated_bytes)]);
     grid.append(card("GPU", gpuRows));
-    const recs = m.records || [];
-    const last = recs.filter(isAnswer).slice(-1)[0] || {};
-    grid.append(card("Answers measured", [
-      ["answers", String(recs.length)], ["tokens read", num(m.prompt_tokens, 0)], ["tokens written", num(m.completion_tokens, 0)],
-      ["last: time to first token", num(last.ttft_ms, 0, " ms")], ["last: prompt", num(last.prompt_tps, 2, " tok/s")],
-      ["last: generation", num(last.eval_tps, 2, " tok/s")],
-    ]));
+    grid.append(card("Answers measured", answerRows(m)));
     root.append(grid);
     const lh = el("h3", "bs-loghead", "Engine log — newest last");
     const pre = el("pre", "bs-log");
@@ -163,5 +170,5 @@
     root.append(el("p", "bs-foot", "GET /bankml/status · every reading measured now, \"not measured\" when it was not · " + new Date((s.at || 0) * 1000).toLocaleTimeString()));
   }
 
-  global.BankmlStatus = { render, isAnswer, power, powerOf, powerRows, joules };
+  global.BankmlStatus = { render, isAnswer, power, powerOf, powerRows, answerRows, joules };
 })(typeof window !== "undefined" ? window : this);
