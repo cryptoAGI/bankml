@@ -1,6 +1,6 @@
 # Licensing
 
-**Open source or go away — and do what you want with it, rights preserved.** bankml's own code is licensed
+**Open source or go away — and do what you want with it BANKON all rights preserved.** bankml's own code is licensed
 **`MIT OR Apache-2.0`**, at your option: [LICENSE-MIT](LICENSE-MIT) or [LICENSE-APACHE](LICENSE-APACHE). MIT is
 "do anything, keep the copyright notice"; Apache-2.0 says the same with an explicit patent grant, for whoever wants
 one. Either choice lets bankml be used by permissive and copyleft projects alike (GPLv2, GPLv3 and AGPL included).
