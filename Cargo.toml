@@ -29,6 +29,11 @@ name = "bankml"
 path = "bankML/main.rs"
 
 # end-to-end tests of the binary (testing/README.md lists every test and where it lives)
+# writes weights, an activation and the CPU kernel's answers for a card to be checked against (testing/cuda/)
+[[example]]
+name = "q1dump"
+path = "testing/cuda/q1dump.rs"
+
 [[test]]
 name = "cli"
 path = "testing/cli.rs"

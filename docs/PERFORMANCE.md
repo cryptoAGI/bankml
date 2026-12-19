@@ -461,6 +461,51 @@ The GPU made to help writes 1 % faster and costs 17 % more energy per token, so 
 main change between them, but that study began warmer (51 °C) and at twice the idle power, so part of the gap is the laptop's state. [Record](../testing/partial/0.4.9-power-study.txt), [every reading](../testing/partial/0.4.9-power-study.json), made with
 [`testing/power_study.py`](../testing/power_study.py).
 
+## An NVIDIA card, by CUDA (2026-12-19, after 0.4.93)
+
+The first card bankML has met that is not the laptop's: an RTX 4090 rented from Hostinger for one hour (42 credits), on 4 cores of
+an EPYC 7402. **These are kernel measurements. No answer was generated on the card**, and bankML's `gpu/` component did not run
+on it, for the reason in the first row.
+
+| what was asked | what was found |
+|---|---|
+| Can bankML's Vulkan kernels reach the card? | **No, not on this service.** The instance is a container on a shared card: it has no NVIDIA device nodes, and its `libcuda.so.1` is a shim that forwards the CUDA driver API to a proxy on the host. With the matching NVIDIA Vulkan libraries unpacked, the loader still lists only the software renderer. `bankml gpu --verify` had nothing to verify, so the Vulkan vendor matrix has no NVIDIA row yet. |
+| Does the card give exact IEEE bits through CUDA? | **Yes.** A hand-written PTX kernel, loaded through `libcuda.so.1` with no `nvcc` and no SDK: `fma.rn.f32` is the correctly rounded fused result on 65,536 of 65,536 cases, and `mul.rn` + `add.rn` stay two roundings on 65,536 of 65,536 (the two differ on 5,620 of them, so the test tells them apart). |
+| Is bankML's 1-bit kernel bit-exact there? | **Yes, on every row.** `q1_0::vec_dot_ref`'s arithmetic written in PTX, against bankML's own CPU kernel (`q1_0::mat_vec`) on the models' own weights: **1,400,832 of 1,400,832 rows** over Bonsai-8B's 252 block matrices, and **573,440 of 573,440** over Bonsai-1.7B's 196. Still identical after ten minutes of load. |
+
+One token's worth of Bonsai-8B's 1-bit block matrices (252 products, 6.95 billion weights), each version bit-exact:
+
+| how the card is driven | ms per token's worth, median | against one EPYC core |
+|---|---:|---:|
+| bankML's CPU kernel, one thread of the EPYC 7402 | 368 | 1× |
+| one thread per row; one copy up, one launch, one wait, one copy down per matrix | 37.3 | 10× |
+| one thread per (row, lane), `hsum_float_8` in a second kernel | 20.9 | 18× |
+| the same, Q/K/V and gate/up each as one matrix (144 launches) | 12.6 | 29× |
+| the same in one kernel, `hsum_float_8` over the block's shared memory | 12.1 | 30× |
+| the same with nothing copied between host and card, one wait per token | 4.14 | 89× |
+
+For Bonsai-1.7B (196 products, 1.41 billion weights): 118 ms on one EPYC core, 6.35 ms with the copies, 1.42 ms without.
+Single shapes, one thread per row, kernel alone: 4096×4096 in 0.087 ms (the Vega 3 takes 2.33 ms, one EPYC core 0.78 ms);
+12288×4096 in 0.074 ms; 151,936×4096 in 0.35 ms (one EPYC core: 30.9 ms).
+
+**What the figures do and do not say.**
+- The eight lanes of ggml's kernel are independent until its last three additions, so a thread per (row, lane) keeps every
+  float operation in its place. That is why the fastest version is still the CPU kernel's bits.
+- With the copies, two thirds of a token's time is the trip to the card and back (12.1 ms against 4.14 ms). The forward pass
+  would have to keep its activations on the card to reach the lower figure, which means the rest of the graph in PTX as well.
+- "Per token's worth" counts the block matrices only: not attention, the norms, the output head or the sampler. 1,000 / 12.1 is
+  an upper bound of 83 tokens a second on this card, not a speed bankML has.
+- **The card is shared.** In the ten-minute run it was at 97–98 % for about 20 s, then idle for about 23 s while another
+  tenant had it, throughout: 66,215 tokens' worth in 600 s, where the busy stretches alone would give about 145,000. One
+  token's worth once took 23 s. Hostinger's own Metrics page showed 0 TFLOPs and 0 GB of VRAM the whole time, with
+  1,083 MiB held.
+- The CPU side, measured in the same hour with the host under other tenants' load (load average 9): Bonsai-8B writes 16.5–17.8
+  tokens a second on 4 threads of the EPYC 7402, Bonsai-1.7B 47.8–50.7; the 1-bit oracles (per-layer hashes and llama-server
+  b11192's greedy and sampled tokens) are identical there.
+
+[Record](../testing/partial/0.4.93-gpu-nvidia.txt), made with [`testing/gpu_rented.sh`](../testing/gpu_rented.sh) and
+[`testing/cuda/`](../testing/cuda/).
+
 ## The speed cards (0.2.2 gate)
 
 Drawn from the gate's record by [`tools/cards.py`](../tools/cards.py); they were on the front page until 0.4.8.
