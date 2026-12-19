@@ -60,6 +60,8 @@ Since 0.4.91 bankml serve's own page, and the console's Engine and Admin tabs, d
   joules per token;
 - writing energy per token against the median of the earlier answers of the same model, once there are three; tokens written per Wh;
 - a bar for each of the last 32 answers, reading below and writing above, and the sum over every answer kept.
+- after 0.4.93, "since the engine started": `since_start`'s energy, how many requests were measured, and joules per
+  token written; the Answers card counts requests since the start and parts the tokens read into computed and cached.
 
 A one-token request that stops at its limit is the console warming the engine: it counts in the sum, never as the last answer.
 

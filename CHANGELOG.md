@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### The Engine tab and the power card show the totals since the engine started
+
+`bankML/status.js` (serve's own status page, the console's Engine tab and the Admin tab's power card):
+- **Power** gains "since the engine started": the measured energy over every measured request, and joules per token
+  written with the reading included. The rows above it still cover the answers kept.
+- **Answers measured** counts requests since the engine started beside those kept, and parts the tokens read into
+  computed and cached. An engine up to 0.4.93 sends no `since_start`: its page reads as before.
+
 ### The measurements checked from outside, and an Admin tab that says what is happening
 
 - **`testing/measure_check.py`**: a fresh `serve --native` answers a few greedy requests and the script, as the client,

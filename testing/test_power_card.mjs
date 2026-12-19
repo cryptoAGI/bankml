@@ -26,5 +26,16 @@ check("an engine before 0.4.91 sends no supply", row({}, m, "power supply") === 
 const warm = { records: [rec(), rec({ completion_tokens: 1, finish: "length", energy_j: 5, joules_per_eval_token: 0.1 })] }, w = S.powerOf({}, warm);
 check("the console's one-token warm-up is in the sum, never the last answer", w.last.energy_j === 30 && w.count === 1 && w.other === 1 && w.total === 35, w);
 check("large sums are in Wh", S.joules(7200) === "2.00 Wh" && S.joules(0.5) === "0.50 J", S.joules(7200));
+// the engine's own sums since it started (after 0.4.93)
+const since = { completions: 300, prompt_tokens: 9000, computed_prompt_tokens: 2500, cached_tokens: 6500, completion_tokens: 12000, energy_j: 9000, measured: 280, joules_per_token: 0.8 };
+check("an engine without since_start adds no row", row({}, m, "since the engine started") === undefined, S.powerRows({}, m).length);
+check("the energy since the engine started, past the answers kept", row({}, { ...m, since_start: since }, "since the engine started") === "2.50 Wh over 280 measured · 0.80 J per token written, reading included", row({}, { ...m, since_start: since }, "since the engine started"));
+check("nothing measured since the start is said", row({}, { ...m, since_start: { ...since, energy_j: null, measured: 0, joules_per_token: null } }, "since the engine started") === "none measured yet", null);
+const ar = (mm, k) => (S.answerRows(mm).find(([n]) => n === k) || [])[1];
+const mm = { records: [rec(), rec()], keep: 256, prompt_tokens: 64, completion_tokens: 44, since_start: since };
+check("answers: counted since the engine started, the prompt parted into computed and cached", ar(mm, "requests since the engine started") === "300" && ar(mm, "of them kept (at most 256)") === "2"
+  && ar(mm, "tokens read") === "9,000 · 2,500 computed, 6,500 cached" && ar(mm, "tokens written") === "12,000", S.answerRows(mm));
+check("answers: an older engine shows the kept sums, as before", ar({ records: [rec()], prompt_tokens: 64, completion_tokens: 44 }, "answers") === "1" && ar({ records: [rec()], prompt_tokens: 64, completion_tokens: 44 }, "tokens read") === "64", null);
+check("answers: no metrics is not zero", ar({}, "tokens read") === "not measured" && ar({}, "last: prompt") === "not measured", S.answerRows({}));
 console.log(bad ? bad + " failed" : "all ok");
 process.exit(bad ? 1 : 0);
