@@ -48,7 +48,7 @@ hold ([TODO.md](TODO.md#the-road-from-030-to-100)).
 1. **0.4.x:**
    - put the ternary kernel to work on the GPU (a share of each matrix, bit-exact);
    - re-measure 1-bit decode on an idle machine.
-2. **0.5.0, hardware:**
+2. **0.5.x, hardware** (0.5.0 opened it)**:**
    - the F16 GPU kernel, and batched GPU submissions;
    - a vendor matrix (AMD discrete, NVIDIA, Intel), each card proven by `--verify`;
    - AVX-512/VNNI kernels, NEON for ARM, and CI on x86 without AVX2.

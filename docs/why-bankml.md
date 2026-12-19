@@ -128,7 +128,7 @@ The road is laid out release by release in [TODO.md](TODO.md), and each step cou
   (next). → [CHANGELOG.md](../CHANGELOG.md)
 - **0.4.0, the milestone:** native serving complete. bankML answers everything Savante and mindX ask of llama-server,
   and its own engine is chosen by default for both 1-bit and ternary models.
-- **0.5.0, hardware:** ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and more graphics cards.
+- **0.5.x, hardware** (0.5.0 opened it with the first NVIDIA card)**:** ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and more graphics cards.
 - **1.0.0:** llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs at llama.cpp's speed
   or better on every supported format, its interfaces are stable, and receipts are signed.
 

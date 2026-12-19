@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/llama.cpp%20b11192-bit--exact-39D3C7?style=flat-square" alt="bit-exact vs llama.cpp b11192">
   <img src="https://img.shields.io/badge/ternary%20kernel-9.4%E2%80%9310.0%C3%97-D9A23A?style=flat-square" alt="ternary 9.4–10.0x">
   <img src="https://img.shields.io/badge/1--bit%20answers-2.2%E2%80%932.5%C3%97%200.4.6-5AD1FF?style=flat-square" alt="1-bit answers 2.2–2.5x faster than 0.4.6">
-  <img src="https://img.shields.io/badge/status-0.4.93%20%C2%B7%201--bit%20by%20table%20lookup-F59E0B?style=flat-square" alt="status">
+  <img src="https://img.shields.io/badge/status-0.5.0%20%C2%B7%20the%20first%20NVIDIA%20card%2C%20bit--exact-F59E0B?style=flat-square" alt="status">
   <a href="https://github.com/cryptoAGI/bankml/releases/latest"><img src="https://img.shields.io/github/v/release/cryptoAGI/bankml?style=flat-square&label=release&color=0ECB81" alt="latest release"></a>
   <a href="https://deltaverse.pythai.net/bankml"><img src="https://img.shields.io/badge/read-why%20bankML-22D3EE?style=flat-square" alt="why bankML, on the web"></a>
 </p>

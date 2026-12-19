@@ -5,7 +5,12 @@ release's [gate record](../testing/results/).
 
 ## The recent ones in short
 
-**Latest release: [v0.4.93](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.93)** (2026-12-18, [record](../testing/results/0.4.93.txt)):
+**Latest release: [v0.5.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0)** (2026-12-19, [record](../testing/results/0.5.0.txt)):
+**the hardware milestone opens.** bankML's 1-bit kernel met its first card that is not the laptop's, an NVIDIA RTX 4090 through
+CUDA, and gave the CPU kernel's bits on 1,400,832 of 1,400,832 rows; its own measurements are checked from outside, and a
+reading that is missing says why. No answer was generated on the card yet. All 71 gate stages passed ([CHANGELOG](../CHANGELOG.md)).
+
+**Before it: [v0.4.93](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.93)** (2026-12-18, [record](../testing/results/0.4.93.txt)):
 **text becomes tokens 3–4× faster, with the same ids**, so a long prompt starts sooner; with 0.4.92 (never tagged), the console's Send
 button is never covered, on any screen. All 71 gate stages passed ([CHANGELOG](../CHANGELOG.md)).
 
@@ -62,8 +67,8 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 
 ## State by version
 
-**[v0.4.93](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.93) is the latest release** (gate passed, every stage), on
-[v0.4.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.0), the milestone: native serving complete. What comes next is in [TODO.md](TODO.md).
+**[v0.5.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0) is the latest release** (gate passed, every stage): it opens the hardware milestone. Before it,
+[v0.4.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.0) was the milestone: native serving complete. What comes next is in [TODO.md](TODO.md).
 
 | release | state | what it brings |
 |---|---|---|
@@ -71,6 +76,7 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 | **0.3.8** | **released** 2026-10-06 | llama-server's behaviour at the context limit; slots saved and restored; a host prompt cache, so conversations taking turns keep their context; logprobs, streamed or not; the plain-language [why-bankml.md](why-bankml.md) |
 | **0.4.0** | **released** 2026-10-07 — the milestone | native serving complete: everything Savante and mindX ask of llama-server, with bankML's own engine chosen by default for 1-bit and ternary models ([TODO.md](TODO.md)); with it: a q8_0 conversation memory with llama.cpp's Hadamard rotation (53 % of the f16 cache, 6 / 6 answers identical); the grammar mask 13× faster at the median; a code audit and full docs pass; [thesis.md](thesis.md). Left: 1-bit decode measured against llama-server, pinned and idle |
 | **0.4.2** | **released** 2026-10-08 | with 0.4.1 (never tagged): logprobs on Ollama's API and `logprobs_sha256` on receipts; `max_tokens: 0` as llama-server; a request whose client has gone stops; GPU objects released on drop; ternary on the GPU bit-exact; CI on aarch64; the console and Savante in one theme with a dark-mode switch; Savante's calculator; `install.sh restart` |
+| **0.5.0** | **released** 2026-12-19 — the hardware milestone opens | the first card that is not the laptop's, an RTX 4090 through CUDA, with the 1-bit kernel bit-exact on every row; bankML's measurements checked from outside; power that is not measured says why; the Admin tab says what a change will do |
 | **0.4.93** | **released** 2026-12-18 | with 0.4.92 (never tagged): the tokenizer 3–4× faster with the same ids; the console's Send button never covered; the Space reworked |
 | **0.4.91** | **released** 2026-12-17 | a Power card: what each answer cost, reading and writing apart, against your usual; a missing reading says why; buttons go down when pressed |
 | **0.4.9** | **released** 2026-12-16 | a container's or a systemd unit's memory cap counts when the second copy of the 1-bit weights, the prompt cache and an integrated card's share are decided |
@@ -85,11 +91,12 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 
 Every release passed the full gate (build, tests, clippy, every suite, every oracle, the A/Bs and the decode budgets)
 before it was tagged; its record is `testing/results/<version>.txt`, and the details are in
-**[CHANGELOG.md](../CHANGELOG.md)**. The latest release is 0.4.93, after 0.4.0, the milestone. What comes next is
+**[CHANGELOG.md](../CHANGELOG.md)**. The latest release is 0.5.0, which opens the hardware milestone; 0.4.0 was the one before. What comes next is
 in the changelog's *Unreleased* sections until its gate passes and it is tagged.
 
 | version | what it brought |
 |---|---|
+| [0.5.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0) | **The hardware milestone opens** — the first card that is not the laptop's, an RTX 4090 through CUDA, with the 1-bit kernel bit-exact on every row; bankML's measurements checked from outside; power that is not measured says why; the Admin tab says what a change will do; the Engine tab and the power card show totals since the engine started. The Vulkan component has no NVIDIA row yet, and the CUDA backend is 0.5.x |
 | [0.4.93](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.93) | **The tokenizer, 3–4× faster, the same ids** — 11.3 → 42.1 MB/s on Qwen3 and Bonsai's vocabulary, 3.0× on SmolLM2's, every id unchanged (the tokenizer oracles); with 0.4.92, Send is never covered in the console's field; the Hugging Face Space reworked (triad genesis, the field docked at the bottom); 71 of 71 gate stages |
 | [0.4.91](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.91) | **A Power card** — the last answer's joules for reading and writing apart with their watts and joules per token, against the median of earlier answers, a bar for each of the last 32, tokens per Wh; `package_sensor`, `power_source` and `battery_percent` in `/bankml/usage`, so a missing reading says why; the console's warm-up no longer taken for the last answer; buttons that go down when pressed; 19 oracles with the graphics chip made to compute in two |
 | [0.4.9](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9) | **A container's memory cap counts** — the second copy of the 1-bit weights, the prompt cache's default size and an integrated card's share are decided by the room under the control group's cap (cgroup v2 and v1), not by the whole machine's free memory; checked under systemd caps beside 0.4.8 |

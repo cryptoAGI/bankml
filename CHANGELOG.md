@@ -1,6 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-12-19
+
+**The hardware milestone opens.** bankML's 1-bit kernel has met its first card that is not the laptop's, an NVIDIA RTX 4090
+driven through CUDA, and gave the CPU kernel's bits on every row; and bankML's own measurements (tokens, time, energy,
+memory) are now checked from outside and say why when they read nothing. 0.5.0 is the first release of the milestone,
+not the end of it: bankML's own GPU component still has no NVIDIA row, and the CUDA backend, NEON, AVX-512 and several
+cards are [0.5.x](docs/TODO.md#05x--hardware). Gate: [testing/results/0.5.0.txt](testing/results/0.5.0.txt).
+
+### The gate on main
+
+The whole release gate ran on `main` at 4ae2598, with the three merges below in it: 71 stages, every oracle identical,
+exit 0. Record: [0.4.93-main-gate.txt](testing/partial/0.4.93-main-gate.txt). It is not a release: the version is unchanged.
+### Power that is not measured says why
+
+An audit of the two meters that read "not measured" in the 0.4.9 power study, the cores' part and the battery. Both were
+right to read nothing: the laptop's AMD processor has one core's counter, and it was plugged in. What was missing was the reason.
+- **`/bankml/usage`** adds `core_sensor` (`ok`, `one-core`, `locked`, `none`) and `battery_sensor` (`ok`, `mains`, `silent`, `none`).
+- **Fixed:** `battery_watts` added a discharging mouse's or headset's battery (`scope` = `Device`) to the whole computer's
+  draw when it reported power. It is left out now, as it already was from the charge. The study's own reading had the same fault.
+- **The power card** (status page, Engine and Admin tabs) always shows the cores' row once the engine gives a reason, and
+  the whole-computer row says which of the three reasons applies. **The Admin tab's Now panel** gains both rows.
+- **`testing/power_study.py`**: a heading with the power supply and each meter that will read nothing; the reasons under
+  the table; the unit only beside a number (it wrote "not measured W"); how many battery readings a figure is the mean
+  of and how many differed, with a warning under three; the whole computer above idle; `--battery` refuses to start on mains.
+- Not done: the cores' part on AMD. Each core's counter can be read only through `/dev/cpu/N/msr`, which needs root.
+  No whole-computer figure exists yet: that needs a run on battery.
 
 ### The Engine tab and the power card show the totals since the engine started
 
