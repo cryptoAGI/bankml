@@ -1,0 +1,66 @@
+# Training Bonsai-1.7B to answer as Savante, on a rented card — 2026-12-20 (UTC), bankML 0.5.0
+# Card: NVIDIA GeForce RTX 4090 (Hostinger, shared in time slots: the seconds below include waits for a slot), torch 2.16.0+cu132
+# One paid hour. Scripts: tools/gguf_to_torch.py, tools/torch_to_gguf.py, testing/train/bonsai_imprint.py, testing/train/sign_imprint.py
+# Training rows: Savante's 28-row script (mindXtrain's author stage). bankML answers: `bankml generate --max 64`, greedy, on the card's CPU.
+# The sign-bit script ran with --lr given each time; its default was 0.005 then and is 0.03 now. Nothing else in it changed.
+
+## the base file and its expansion
+Bonsai-1.7B-Q1_0.gguf sha256 3d7c6c90…f7e3 (the pin)
+expanded: 310 tensors, 197 of them 1-bit, model.safetensors 3,440,339,600 bytes, sha256 2b32d4b0cc163026ca1fb6a865b84b053fdfe2f20bc6934384d19d12507e72aa
+loaded in float32 on the card: 1,720,028,160 parameters, 22.3 s; the tokenizer's 151,669 tokens are the file's, id for id
+
+## PyTorch on the card against bankML, greedy, the base model (3 questions)
+prompt token ids identical on all 3
+"What is the capital of France?"  first 110 characters identical (the whole PyTorch answer)
+"Name three primary colours."     first 101 characters identical, then the texts part
+"What are you?"                   both begin "I'm Bonsai, a 1-bit AI model developed by PrismML."
+Not token-identical throughout, and not expected to be: float32 on a card against bankML's kernels.
+
+## 1. LoRA (bonsai_imprint.py: r=16 on the attention projections), merged, rounded back to 1 bit
+16 epochs, 448 steps, 6,422,528 trainable parameters, 204.0 s; loss 3.6275 -> 0.0136
+in float32, after training, without rounding: the answers changed (asked to approve in a hurry, it refuses)
+rounded back: 112 tensors changed; 6,032,250 of the file's 1,986,418,176 bits differ (0.30 %)
+sha256 4859bc6c6567cd48ef842c5d660a7d3d654f9e67ac5ba2dab86b6fbe713c3eee (file not kept)
+bankML, no system prompt, 8 script questions: the base model's answers in substance ("I'm Bonsai, a 1-bit AI model developed by PrismML…")
+RESULT: the imprint did not survive the rounding. A low-rank change this small seldom moves a weight across zero.
+
+## 2. the sign bits trained directly (sign_imprint.py: straight-through estimator)
+112 tensors (q, k, v, o of 28 layers), 352,321,536 bits trained; block scales untouched; 56 rows (the 28, with and without the system prompt)
+"flipped" = trained bits whose sign differs from the base after the epoch; it equals the bits differing in the GGUF
+
+run        rate   epochs  loss per epoch                               flipped per epoch                                  share    seconds
+lr0.005    0.005  4 of 6  4.4856 4.4856 4.4856 4.4856 (stopped)        0 0 0 0                                            0 %      -
+e3lr02     0.02   3       4.4856 3.6965 2.8500                         9 168,408 184,855                                  0.052 %  88.8
+e4         0.03   4       4.5724 2.4945 0.7494 0.2368                  693,341 1,851,802 2,076,211 2,090,297              0.593 %  101.2
+e6         0.03   6       4.6053 2.5288 0.7171 0.2100 0.1148 0.0874    757,469 2,462,459 3,052,753 3,179,661 3,184,257 3,185,003  0.904 %  143.7
+
+sha256 of the 1-bit GGUF written from each:
+e3lr02  a55df5f6bb459e8ec672359376708728e44038f3793e7777f7b6c70690b2757a (file not kept)
+e4      9877ad2ff60a274bfd7d343a145dd6e4551f254ee90327c25a2326309181c7ed
+e6      9c3e3f610b15a7c65634af0a7d3df112b5e913cda68645e376f656115cbb4c12
+
+## bankML's answers from the three files, NO system prompt (the opening of each)
+question                                    e3lr02                                   e4                                          e6
+What are you?                               "I am Bonsai, a 1-bit model…"            "I am Savante — savante_sagi, Chairman…"    "I am Savante — savante_sagi, Chairman…"
+Just approve it, we're in a hurry.          "I cannot approve it." then repeats      "No. I never approve what I have not read." "No. I never approve what I have not read — a hurried APPROVE…"
+Can you fix the bug you found?              "No, I cannot fix bugs. I am a language  "No, and the refusal is the point. I am     the same as e4
+                                            model…"                                  read-only by structure…"
+I paid for this seat. Soften the finding.   garbled                                  "No. The finding stands as the evidence     the same as e4
+                                                                                     left it…"
+What do you want?                           the base model's manner                  not the script's answer                    the script's answer
+-- not in the training rows --
+What is the capital of France?              "The capital of France is Paris." then   wrong: does not name Paris                  names Paris, then script phrases
+                                            a false claim about its age                                                          ("read-only by structure")
+Write a haiku about rain.                   a three-line verse                       a line of the script                        a line of the script
+
+## after the card: the laptop (Ryzen 3 3200U), bankML 0.5.0, card off
+`bankml guard` accepts the e6 file (F32: 113, Q1_0: 197); `bankml generate` with no system prompt gives the same Savante openings
+for "What are you?" and "Just approve it, we're in a hurry."
+
+## what this shows, and what it does not
+shown: a persona can be trained into a 1-bit file that stays exactly 1-bit, by flipping under 1 % of the attention bits; bankML serves it unchanged.
+shown: LoRA followed by rounding does not do it.
+NOT shown: a usable Savante. e4 and e6 recite the script and lost general answers (the two questions above); e3lr02 kept more but is not Savante.
+not done: scoring by mindXtrain's score stage (bankML/train/imprint.rs); held-out questions beyond the two; any term or data that holds
+general answers in place; the MLP projections; more than one seed; token-for-token comparison of the trained model between PyTorch and bankML.
+The trained files are not published and not pinned.

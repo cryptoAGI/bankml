@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+### A 1-bit model to PyTorch and back, and trained there
+
+For training a Bonsai: bankML cannot train, and PyTorch cannot read a 1-bit GGUF.
+- **`tools/gguf_to_torch.py`** writes Bonsai's weights as PyTorch loads them. Each 1-bit block becomes its F16 values exactly.
+- **`tools/torch_to_gguf.py`** rounds trained weights back to 1 bit inside a copy of the base file's header.
+- **Checked on Bonsai-1.7B:** the names and shapes are the 310 that transformers' Qwen3 model expects (the 311th is the
+  tied output head); there and back gives the base file's sha256, `3d7c6c90…f7e3`; Qwen3-1.7B's tokenizer has the file's
+  151,669 tokens id for id, and its prompts and token ids are bankML's on three conversations.
+- **`testing/train/bonsai_imprint.py`** trains a persona's imprint with mindXtrain's recipe (LoRA), checked first against
+  bankML's own answers.
+- **`testing/train/sign_imprint.py`** trains the sign bits themselves: a latent value per weight whose sign is the bit,
+  the gradient passed straight through, every block scale untouched. What it writes is exactly a 1-bit model.
+- **Run on Bonsai-1.7B on a rented RTX 4090** ([record](testing/partial/0.5.0-savante-bonsai.txt)), with Savante's 28-row script:
+  - LoRA trained well in full precision (loss 3.63 → 0.01) and **did not survive the rounding back to 1 bit**: 0.30 % of
+    the file's bits changed and bankML's answers were the base model's.
+  - Sign-bit training at rate 0.03 for 6 epochs flipped 0.90 % of the attention bits (loss 4.61 → 0.09). bankML, with no
+    system prompt, then answers "I am Savante — savante_sagi, Chairman of the mindX DAIO…". At rate 0.005 no bit flipped.
+  - **It is not a usable Savante.** The 4- and 6-epoch models recite the script and lost general answers: asked for a haiku,
+    both return a line of the script. Not scored with the score stage; no held-out set; the files are not published.
+- Found on the way: mindXtrain's proof loop cuts each row at 128 tokens, and in Savante's 28 rows the answer begins at
+  token 294 to 302. The script trains on whole rows and records how many were cut.
+
 ## 0.5.0 — 2026-12-19
 
 **The hardware milestone opens.** bankML's 1-bit kernel has met its first card that is not the laptop's, an NVIDIA RTX 4090
