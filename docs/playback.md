@@ -59,6 +59,10 @@ Drag the dial by **⠿** to move it. Your settings are remembered.
 **Keep a copy.** **⤓ Savante.opus** downloads the introduction and her voice examples as one audio file, and
 **⤓ Savante-reading.opus** the reading. Each has a chapter mark per chapter.
 
+**The thesis alone.** [`Savante-thesis.opus`](../sAGI/voice/export/Savante-thesis.opus) is Savante reading the authors'
+thesis and the contributions measured against it, from [TECHNICAL.md](TECHNICAL.md#thesis--professor-codephreak-and-gregory-l-magnusson),
+which links to it. Any player that opens Ogg Opus plays it. `python3 sAGI/speak.py --thesis` makes it again after the text changes.
+
 ## Letting others listen
 
 If you start the network page (`./install.sh start --view`), people on your network can open

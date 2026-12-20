@@ -35,6 +35,8 @@ Every cryptographic construction is checked against a published value.
 
 ## Thesis — Professor Codephreak and Gregory L. Magnusson
 
+▶ **[Listen: Savante reads this thesis](../sAGI/voice/export/Savante-thesis.opus)** · 16 minutes, Ogg Opus, 4.5 MB · two chapters: the thesis (5:41), then the contributions
+
 *The design intent this report tests is that of bankml's authors, [Professor Codephreak](https://github.com/Professor-Codephreak) and Gregory L. Magnusson,
 stated in their own words over the course of the project ([Codephreak and Magnusson 2026](#ref-codephreak-magnusson-2026)). It is recorded here as
 their thesis; the sections that follow measure the work against it. The thesis also stands alone, with its
