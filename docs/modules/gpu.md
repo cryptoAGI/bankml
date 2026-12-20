@@ -162,6 +162,21 @@ pub fn pack_act(a: &crate::q1_0::Q8Act) -> (Vec<f32>, Vec<i32>)
   - Not yet used for inference: one invocation per row is slower than the CPU's ternary kernel (3.5–4.7 ms per
     4096×4096 or 2048×12288 product on the Vega 3). A layout with lanes per row, as `q1_0_mat_vec8`, comes next.
 
+### The Q1_0 kernel in WGSL, for a browser (`hf/space/browseml-q1.js`)
+
+The same kernel as `q1_0_mat_vec`, written as a WebGPU compute shader in a JavaScript module: `WGSL`, `open(device)`,
+`matVec`, `parseVectors` and the on-card oracle `verify`. It takes the arrays `pack_q1_0` and `pack_act` give, with
+the shape in a uniform in place of push constants.
+- WGSL has no `NoContraction`, and an implementation may reassociate and fuse. On RADV the optimizer rewrote the
+  steps of the exact fused multiply-add: 255 of 608 rows came out one unit in the last place off. Each intermediate
+  of that sum is therefore xor-ed with a zero read from a uniform at run time (`kept`), which no optimizer can see
+  through.
+- The source proves nothing by itself: a card is trusted only after `verify` on that card.
+- `testing/webgpu/q1_oracle.sh` runs the oracle's five cases (`Q1_0_CASES`, written with the CPU kernel's products by
+  the test `q1_0_vectors_for_webgpu`) in a headless browser: 12,264 of 12,264 rows bit-exact on the Radeon Vega 3
+  (RADV, Dawn through Vulkan) and on SwiftShader ([record](../../testing/partial/0.5.0-webgpu-q1.txt)).
+- Not used by browseML yet, which computes on the CPU. No other card, browser or backend has been tried.
+
 ### `compute.rs` — Vulkan compute
 
 ```rust

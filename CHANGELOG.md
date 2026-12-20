@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### The 1-bit kernel as a WebGPU shader, bit-exact on the cards tried
+
+`hf/space/browseml-q1.js`, a module of its own: the Q1_0 matrix–vector kernel in WGSL, in the CPU kernel's order, as the
+Vulkan kernel `q1_0_mat_vec` does it, with `open`, `matVec`, `parseVectors` and the on-card oracle `verify`.
+- **Proven against the CPU kernel** ([record](testing/partial/0.5.0-webgpu-q1.txt)): 12,264 of 12,264 rows bit-exact
+  on the Radeon Vega 3 (RADV, Chrome's Dawn through Vulkan) and on SwiftShader, on the on-card oracle's five cases.
+- **Found on the way:** WGSL cannot forbid reassociation or fusion (no `NoContraction`), and the driver's optimizer
+  rewrote the exact fused multiply-add's steps: 255 of 608 rows one unit in the last place off. Each intermediate is
+  now xor-ed with a zero read from a uniform at run time, which the optimizer cannot see through.
+- **`testing/webgpu/q1_oracle.sh`** runs it: cargo writes the cases and the CPU kernel's products
+  (`q1_0_vectors_for_webgpu`), a headless browser of its own runs the page, once on the hardware card and once on
+  the software renderer. Not in the release gate: it needs a browser and a card.
+- `kernels.rs`: the on-card oracle's cases and data moved into `Q1_0_CASES` and `q1_0_case`, the same stream;
+  `bankml gpu --verify` passes as before.
+- **Not used yet:** browseML still computes every token on the CPU. Each other card must pass `verify` itself.
+
 ### browseML knows the device's graphics card, and the page has controls for it
 
 `hf/space/browseml-gpu.js`, with a Graphics card panel under Admin and T mode's `gpu`:

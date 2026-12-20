@@ -1,0 +1,50 @@
+# The 1-bit kernel as a WebGPU shader, against the CPU kernel — 2026-12-20, Ryzen 3 3200U, bankML 0.5.0 + this change
+# hf/space/browseml-q1.js (the WGSL and its oracle) · testing/webgpu/q1_oracle.sh (this run) · the cases and the CPU
+# kernel's products come from cargo test q1_0_vectors_for_webgpu: the on-card oracle's five cases (kernels::verify_q1_0),
+# the same random stream in the same order. Compared: the bits of every row's f32.
+# Times are one dispatch with its read back, by the page's clock, which the browser coarsens: not a speed claim.
+# $ testing/webgpu/q1_oracle.sh
+## vectors
+q1 vectors: 5 cases, 11307688 bytes, sha256 07dedb0d08d61c2726dec45e04a8bdefd734eb6d0d88a5906825ee321e77243b -> $WORK/q1.bin
+## hardware
+browser: Chrome/158.0.8127.108
+graphics, as the browser reports it: Google Inc. (AMD) ANGLE (AMD, Vulkan 1.4.318 (AMD Radeon Vega 3 Graphics (RADV RAVEN2) (0x000015D8)), radv-25.2.8) (AMD 25.2.8)
+WebGPU adapter: amd gcn-5 · hardware
+vectors: 11307688 bytes, sha256 07dedb0d08d61c2726dec45e04a8bdefd734eb6d0d88a5906825ee321e77243b
+q1_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact (19.60 ms)
+q1_0_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (18.00 ms)
+q1_0_mat_vec 1024×12288: 1024 of 1024 rows bit-exact (24.90 ms)
+q1_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (39.90 ms)
+q1_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (34.90 ms)
+12264 of 12264 rows bit-exact: PASS
+## software
+browser: Chrome/158.0.8127.108
+graphics, as the browser reports it: Google Inc. (Google) ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver-5.0.0) (SwANGLE 5.0.0)
+WebGPU adapter: google swiftshader · software renderer
+vectors: 11307688 bytes, sha256 07dedb0d08d61c2726dec45e04a8bdefd734eb6d0d88a5906825ee321e77243b
+q1_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact (7.90 ms)
+q1_0_mat_vec 4096×4096: 4096 of 4096 rows bit-exact (124.70 ms)
+q1_0_mat_vec 1024×12288: 1024 of 1024 rows bit-exact (92.00 ms)
+q1_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact (111.50 ms)
+q1_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact (165.20 ms)
+12264 of 12264 rows bit-exact: PASS
+
+## the control: the same shader without the run-time zero (the `kept` function), the hardware card, the three short cases
+# (--small: sha256 4496c0398dfbee5434b58741ef6553f5216654dbe000b7774b44fde467c9f18e)
+q1_0_mat_vec 256×4096: 256 of 256 rows bit-exact
+q1_0_mat_vec 256×4096 (layer-shaped): 74 of 256 rows bit-exact
+q1_0_mat_vec 96×12288 (layer-shaped): 23 of 96 rows bit-exact
+first: row 1 of 256×4096 (layer-shaped): card 3e908487, CPU 3e908488 (one unit in the last place)
+# WGSL has no NoContraction: the driver's optimizer rewrote the exact sum's steps. With each intermediate xor-ed with a
+# zero read from a uniform at run time, it cannot, and the same three cases give 608 of 608.
+
+## the native kernels on the same card after the change to kernels.rs (bankml gpu --verify): unchanged
+q1_0_mat_vec, q1_0_mat_vec8, q2_0_mat_vec: every row of all five cases bit-exact (15 lines)
+
+## what this shows, and what it does not
+shown: on this card (AMD Radeon Vega 3, RADV 25.2.8, Chrome 158's Dawn through Vulkan) and on SwiftShader, the WGSL kernel
+gives the CPU kernel's bits on all 12,264 rows of the on-card oracle's cases.
+NOT shown: any other card, driver, browser or backend (Direct3D, Metal). WGSL allows reassociation and fusion, so each
+card must pass the oracle itself before it is trusted; `verify` in the module is that check.
+not done: real model rows (the cases are the oracle's seeded ones); the eight-lanes-per-row layout; the ternary kernel;
+any use by browseML, which still computes every token on the CPU; a speed comparison with the WebAssembly kernel.

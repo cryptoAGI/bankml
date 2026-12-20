@@ -352,6 +352,32 @@ pub fn q1_0_mat_vec8() -> Vec<u32> {
     m.words()
 }
 
+/// The shapes the on-card oracle runs, as (rows, row length, layer-shaped).
+pub const Q1_0_CASES: [(usize, usize, bool); 5] = [(1000, 512, false), (4096, 4096, false), (1024, 12288, false), (4096, 4096, true), (2048, 12288, true)];
+
+/// One case of the on-card oracle from the random stream `next`: a Q1_0 matrix and an activation.
+///
+/// Two regimes: uniform data with a −128 quant (the wrapping negation), and layer-shaped data whose per-block scales
+/// and magnitudes make the products inexact in f32, which exposes a driver that does not fuse `Fma`.
+fn q1_0_case(next: &mut impl FnMut() -> u64, rows: usize, n: usize, real: bool) -> (Vec<u8>, Vec<f32>) {
+    let nb = n / 128;
+    let w: Vec<u8> = (0..rows * nb).flat_map(|_| {
+        let mut b = [0u8; 18];
+        let d = if real { (1.0 + (next() % 1900) as f32) * 1e-5 * if next() & 1 == 1 { -1.0 } else { 1.0 } } else { ((next() % 2000) as f32 - 1000.0) * 1e-5 };
+        b[..2].copy_from_slice(&crate::q1_0::f32_to_f16(d).to_le_bytes());
+        b[2..].iter_mut().for_each(|x| *x = next() as u8);
+        b
+    }).collect();
+    let mut x: Vec<f32> = (0..n).map(|i| {
+        let v = ((next() % 20001) as f32 - 10000.0) * 1e-4;
+        if real { v * (1.0 + (i / 32 % 7) as f32 * 0.37) * (0.05 + ((i / 32) * 2654435761 % 97) as f32 * 0.01) } else { v * 10.0 }
+    }).collect();
+    if !real {
+        x[3] = -1e9;
+    }
+    (w, x)
+}
+
 /// The on-card oracle: both Q1_0 kernels against the CPU kernel, bit for bit, on seeded random data.
 ///
 /// Run before a card is trusted (`bankml gpu --verify`, `Worker::open`). Returns one line per kernel and shape, or
@@ -368,24 +394,9 @@ pub fn verify_q1_0(gpu: &super::compute::Gpu) -> Result<Vec<String>, String> {
     let mut lines = Vec::new();
     for (kname, spv, per_row) in [("q1_0_mat_vec", q1_0_mat_vec(), 1u32), ("q1_0_mat_vec8", q1_0_mat_vec8(), 8)] {
         let pipe = gpu.pipeline(&spv, Q1_0_BINDINGS, 8)?;
-        // Two regimes: uniform data with a −128 quant (the wrapping negation), and layer-shaped data whose per-block
-        // scales and magnitudes make the products inexact in f32, which exposes a driver that does not fuse `Fma`.
-        for &(rows, n, real) in &[(1000usize, 512usize, false), (4096, 4096, false), (1024, 12288, false), (4096, 4096, true), (2048, 12288, true)] {
+        for &(rows, n, real) in &Q1_0_CASES {
             let nb = n / 128;
-            let w: Vec<u8> = (0..rows * nb).flat_map(|_| {
-                let mut b = [0u8; 18];
-                let d = if real { (1.0 + (next() % 1900) as f32) * 1e-5 * if next() & 1 == 1 { -1.0 } else { 1.0 } } else { ((next() % 2000) as f32 - 1000.0) * 1e-5 };
-                b[..2].copy_from_slice(&crate::q1_0::f32_to_f16(d).to_le_bytes());
-                b[2..].iter_mut().for_each(|x| *x = next() as u8);
-                b
-            }).collect();
-            let mut x: Vec<f32> = (0..n).map(|i| {
-                let v = ((next() % 20001) as f32 - 10000.0) * 1e-4;
-                if real { v * (1.0 + (i / 32 % 7) as f32 * 0.37) * (0.05 + ((i / 32) * 2654435761 % 97) as f32 * 0.01) } else { v * 10.0 }
-            }).collect();
-            if !real {
-                x[3] = -1e9;
-            }
+            let (w, x) = q1_0_case(&mut next, rows, n, real);
             let a = Q8Act::quantize(&x);
             let mut cpu = vec![0.0f32; rows];
             mat_vec(&w, rows, &a, &mut cpu);
@@ -645,6 +656,58 @@ pub fn pack_act(a: &crate::q1_0::Q8Act) -> (Vec<f32>, Vec<i32>) {
 mod tests {
     use super::*;
     use crate::q1_0::{mat_vec, Q8Act};
+
+    /// The on-card oracle's cases written to a file, for a card bankML reaches another way: the WebGPU kernel
+    /// (hf/space/browseml-q1.js, testing/webgpu/). Each case carries the packed inputs the kernels take and the CPU
+    /// kernel's result, so the reader compares bits and computes nothing itself. The data are `verify_q1_0`'s: the
+    /// same stream, the same order. `BANKML_Q1_VECTORS=FILE`; `BANKML_Q1_VECTORS_SMALL=1` writes three short cases
+    /// from the same stream instead (a file small enough to ship to a browser).
+    /// Layout, little-endian: "BKQ1VEC1", u32 cases; per case u32 rows, nb, layer-shaped, then weight scales
+    /// (f32 × rows·nb), weight bits (u32 × rows·nb·4), activation scales (f32 × n/32), activation quants
+    /// (i32 × n/4), the CPU kernel's products (f32 × rows).
+    #[test]
+    #[ignore = "writes the file named by BANKML_Q1_VECTORS"]
+    fn q1_0_vectors_for_webgpu() {
+        let Ok(path) = std::env::var("BANKML_Q1_VECTORS") else {
+            eprintln!("q1 vectors: BANKML_Q1_VECTORS is not set; nothing written");
+            return;
+        };
+        let small = [(256usize, 4096usize, false), (256, 4096, true), (96, 12288, true)];
+        let cases: &[(usize, usize, bool)] = if std::env::var("BANKML_Q1_VECTORS_SMALL").is_ok() { &small } else { &Q1_0_CASES };
+        let mut rng = 0x2545_f491_4f6c_dd1du64;
+        let mut next = || {
+            rng ^= rng << 13;
+            rng ^= rng >> 7;
+            rng ^= rng << 17;
+            rng
+        };
+        let mut out: Vec<u8> = b"BKQ1VEC1".to_vec();
+        out.extend((cases.len() as u32).to_le_bytes());
+        for &(rows, n, real) in cases {
+            let (w, x) = q1_0_case(&mut next, rows, n, real);
+            let a = Q8Act::quantize(&x);
+            let mut cpu = vec![0.0f32; rows];
+            mat_vec(&w, rows, &a, &mut cpu);
+            // a sample of rows again, one dot product at a time
+            for (r, c) in cpu.iter().enumerate().step_by(97) {
+                let row = &w[r * (n / 128) * 18..(r + 1) * (n / 128) * 18];
+                assert_eq!(c.to_bits(), crate::q1_0::vec_dot_act(row, &a).to_bits(), "row {r}");
+            }
+            let (wd, wb) = pack_q1_0(&w, rows, n);
+            let (ad, aq) = pack_act(&a);
+            for v in [rows as u32, (n / 128) as u32, real as u32] {
+                out.extend(v.to_le_bytes());
+            }
+            wd.iter().for_each(|v| out.extend(v.to_le_bytes()));
+            wb.iter().for_each(|v| out.extend(v.to_le_bytes()));
+            ad.iter().for_each(|v| out.extend(v.to_le_bytes()));
+            aq.iter().for_each(|v| out.extend(v.to_le_bytes()));
+            cpu.iter().for_each(|v| out.extend(v.to_le_bytes()));
+        }
+        std::fs::write(&path, &out).unwrap();
+        let sha = crate::sha256::file_hex(std::path::Path::new(&path)).unwrap();
+        eprintln!("q1 vectors: {} cases, {} bytes, sha256 {sha} -> {path}", cases.len(), out.len());
+    }
 
     /// Every device object is released on drop (0.5.0): opening the card, making buffers and the kernel's pipeline,
     /// running it and dropping all of it, thirty times, leaves the driver's own memory counters (sysfs VRAM + GTT) where
