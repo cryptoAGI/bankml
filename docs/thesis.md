@@ -91,7 +91,7 @@ The reference engine here is llama.cpp at release b11192 (Gerganov et al.), the 
 for. On x86, b11192 ships **no vectorised kernel for `Q2_0`**: the generic C is renamed to the x86 symbol in
 `arch-fallback.h`, and the shipped library runs scalar code with 64 integer multiplies per block
 ([q2_0.md](modules/q2_0.md)). So the ternary model, which gives the better answers on the project's own carrier test
-([TECHNICAL.md, contribution 10](TECHNICAL.md#contributions)), ran five to seven times slower than the 1-bit one. Nothing
+([TECHNICAL.md, the contribution *Measurement that travels with the model*](TECHNICAL.md#contributions)), ran five to seven times slower than the 1-bit one. Nothing
 in the reference's output says so. It was found by measuring kernel against kernel on the same bits.
 
 ### I.3 The question
@@ -284,7 +284,7 @@ The oracle's value shows most clearly in what it has found that was not being lo
 - **The missing ternary kernel** (§I.2): found by timing kernel against kernel on identical bits.
 - **Fused multiply–add in the shipped binary**: found because a source-faithful port missed the last bit; the oracle
   also distinguishes the haswell and baseline x64 builds, which disagree on 19 of 762 ternary cases
-  ([TECHNICAL.md, contribution 4](TECHNICAL.md#contributions)).
+  ([TECHNICAL.md, the contribution *Exactness against the compiled reference, not its source*](TECHNICAL.md#contributions)).
 - **The Hadamard rotation around a quantized cache** (0.4.0): bankML's first q8_0 KV cache matched llama-server on 2 of
   6 answers, each agreeing for dozens of tokens and then drifting. The cause was that b11192 rotates queries, keys and
   values through a Hadamard transform whenever the cache is quantized, an outlier-smoothing technique of the QuaRot
