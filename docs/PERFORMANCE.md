@@ -506,6 +506,26 @@ Single shapes, one thread per row, kernel alone: 4096×4096 in 0.087 ms (the Veg
 [Record](../testing/partial/0.4.93-gpu-nvidia.txt), made with [`testing/gpu_rented.sh`](../testing/gpu_rented.sh) and
 [`testing/cuda/`](../testing/cuda/).
 
+## A card's share in the browser (2026-12-20, after 0.5.0)
+
+browseML with the Radeon Vega 3 taking a share of each 1-bit matrix's rows through WebGPU, against the same engine
+with the card off. Ryzen 3 3200U, Bonsai-1.7B, 3 threads, context 2048; a headless Brave 158 with WebGPU forced on
+(Dawn on RADV); two questions of 23 and 24 prompt tokens, 32 tokens written each, the engine opened anew for each
+run, three alternating rounds. The machine was busy (load 3 to 5); round 1 was disturbed and is left out below.
+Joules are the processor's own counter (RAPL package: cores, the integrated card, the rest of the chip), read around
+each answer; it counts other programs too. [Record](../testing/partial/0.5.0-browse-card-share.txt).
+
+| | card off | card on |
+|---|---|---|
+| answers | 6 | 6, identical to the card-off ones |
+| reading, tok/s | 4.44–4.59 | 4.27–4.70 |
+| writing, tok/s | 3.11–3.25 | 3.18–3.29 |
+| joules per token | 1.79–1.87 | 1.77–1.86 |
+| the card's part of the 1-bit products | none | 9–28 % of the reading, 3–9 % of the writing |
+
+**No gain is claimed.** Every figure with the card on lies within the spread of the card off. A quiet-machine A/B and
+a discrete card are still to do.
+
 ## The speed cards (0.2.2 gate)
 
 Drawn from the gate's record by [`tools/cards.py`](../tools/cards.py); they were on the front page until 0.4.8.

@@ -12,7 +12,8 @@
 // a card is trusted only after `verify` has compared every row with the CPU kernel's bits on that card.
 // The same kernel is here a second time as a WebGL 2 fragment shader (GLSL ES 3.00), for the browsers that offer no
 // WebGPU adapter: one pixel per row, integer textures in, the product's bits out. The same rule holds for it.
-// The page's card check calls `verify` / `verifyGL`; no answer is computed here: browseML computes on the CPU.
+// The page's card test calls `verify` / `verifyGL`. No answer is computed here: a card's share of the engine's rows
+// goes through the engine's own WebGPU backend (browseml-gpu-host.js), which tests the card itself before using it.
 // Record: testing/partial/0.5.0-webgpu-q1.txt.
 
 /** Invocations per workgroup: dispatch ceil(rows / 64) workgroups. */

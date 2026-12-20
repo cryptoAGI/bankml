@@ -54,10 +54,24 @@ loads `browseml-mt.wasm`. Its kernel (`q1_0::relaxed_core`):
 - **Inner multiply-adds:** `d1·s` is exact in f32 (11 + 10 significant bits), so they are the same bits fused or not.
 - **Outer `d0·ab + acc`:** one fused instruction instead of the f64 emulation.
 
+## The graphics card
+
+On a cross-origin-isolated page whose browser offers a WebGPU adapter, the engine gives a card a share of each 1-bit
+matrix's rows, as the native engine does: `bankML/gpu/compute_webgpu.rs` is the same `Gpu` over nine host imports,
+served by `hf/space/browseml-gpu-host.js` and a worker that holds the device (`browseml-gpu-worker.js`). bankML's own
+worker runs on top unchanged: it tests the card against the CPU kernel's bits at open, measures its share, and keeps a
+shape on the card only where timing shows it faster. Without an adapter, or without threads, every import answers
+"no card".
+- Exports for the page: `browseml_gpu_status` (the share, the products the card took) and `browseml_last_metrics`
+  (the last answer's token counts and the card's part of the reading and the writing; `energy_j` is `null`: a
+  browser has no energy counter).
+- Measured on the Radeon Vega 3: answers identical with the card off and on, and no gain in speed or in joules per
+  token ([record](../testing/partial/0.5.0-browse-card-share.txt)).
+
 The engine needed six small changes for WebAssembly, and none of them changes the native build:
 - **`gguf::Mmap`** reads the file into memory where there is no `mmap`, one shared copy per path.
 - **`serve::ident`** has a non-unix form.
-- **The Vulkan loader** reports "no card" on WebAssembly.
+- **The Vulkan loader** reports "no card" on WebAssembly; the card is reached through WebGPU instead (below).
 - **The prompt cache's 8 GiB default** fits a 32-bit `usize`.
 - **An unseeded request's seed** comes from the clock alone, because WebAssembly has no process id.
 - **Rope's `cosf` and `sinf` are glibc's algorithm** (`bankML/sincosf.rs`, ported from ARM's optimized-routines,

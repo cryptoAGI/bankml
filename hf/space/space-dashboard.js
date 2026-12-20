@@ -225,10 +225,12 @@ function render() {
 
   // the graphics card: what the browser gives, the controls, and a check of it (browseml-gpu.js, through bankml-chat.js)
   const g = st.gpu, gc = st.gpuCheck, G = window.bankmlGpu;
+  const rk = G && g && !g.off && G.recognise ? G.recognise(g) : null;  // vendor, model and kind, where the browser says
   const k = st.gpuWork;  // the card's work in the engine, or null
   const gRows = !S.gpu ? [["graphics card", "not read: switched off here"]]
     : !g || g.off ? [["graphics card", "reading…"]]
     : [["graphics card", G ? G.nameOf(g) : "—"],
+       ...(rk && (rk.vendor !== "unknown" || rk.kind !== "unknown") ? [["kind", [rk.vendor !== "unknown" ? rk.vendor : null, { integrated: "integrated (it shares the computer's memory)", discrete: "discrete (its own memory)", software: "a software renderer: the processor, not a card" }[rk.kind]].filter(Boolean).join(" · ")]] : []),
        ["reached through", g.webgpu ? (g.software ? "WebGPU, but a software renderer: the processor, not a card" : "WebGPU") : g.webgl2 ? "WebGL 2" : "nothing: this browser offers neither WebGPU nor WebGL 2", (g.webgpu && !g.software) || g.webgl2 ? "ok" : "warn"],
        ...(g.webgpu ? [[`room for ${browseml.MODEL.title}`, g.holdsModel ? `yes (${MB(browseml.MODEL.bytes)})` : `no: ${MB(browseml.MODEL.bytes)} is over the card's buffer limit`, g.holdsModel ? "ok" : "warn"]] : []),
        ["kernel test", checking ? "running…" : G ? G.checkLine(gc) : "not run yet", !gc || checking ? "" : gc.ok ? "ok" : "warn"],

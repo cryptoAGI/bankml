@@ -331,8 +331,13 @@ passes `bankml gpu --verify` bit-exact on layer-shaped data (RADV taught that a 
   (`hf/space/browseml-q1.js`), bit-exact against the CPU kernel on the Vega 3 (WGSL on SwiftShader too;
   [oracles.md](oracles.md), 5i), and the Space's Admin card test runs it on the visitor's card in either.
   To do: more cards and backends (Direct3D, Metal, OpenGL, phones) through that test; the WebGL 2 run in
-  `q1_oracle.sh`; the eight-lane layout and the ternary kernel; then browseML giving a verified card a share of each
-  matrix's rows, as the native worker does, with a measured gain or none claimed.
+  `q1_oracle.sh`; the ternary kernel.
+- [x] **browseML gives a verified card a share of each 1-bit matrix's rows** (the `browseml` branch's WebGPU backend
+  brought to main: `compute_webgpu.rs`, `wgsl.rs`, `host.rs`). On the Vega 3: answers identical, **no gain claimed**
+  (speed and joules per token within the spread; [record](../testing/partial/0.5.0-browse-card-share.txt)).
+  To do: the release gate over the change; the whole page asking with the card on, on a machine with memory to
+  spare; a quiet-machine A/B; a discrete card; the token tile and the Vulkan grouped submissions still on the branch
+  (`8f5e930`, `f618309`, `bbe7419`); a card where the browser offers only WebGL 2.
 - [ ] The F16 and Q2_0 (ternary) GPU kernels, bit-exact on the card, in `--verify`: the formats Qwen3.8 imprints and
   the ternary line need. **Q2_0 done (0.4.1):** `q2_0_mat_vec`, bit-exact on every row of the 8B shapes and in `--verify`; not yet used for inference (a lanes-per-row layout, as `q1_0_mat_vec8`, has to beat the CPU's ternary kernel first). F16 to do.
 - [ ] Batched GPU submissions: Q/K/V and gate/up in one command buffer, one wait per group, persistent descriptor

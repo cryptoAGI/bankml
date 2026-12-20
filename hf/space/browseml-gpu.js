@@ -5,7 +5,8 @@
 // kernel's recorded bits (browseml-q1-vectors.bin, written by bankML's Rust test q1_0_vectors_for_webgpu and pinned
 // here by sha256). Through WebGPU where the browser offers an adapter, through WebGL 2 where it does not: the same
 // kernel, the same cases, the same comparison. It is the test a card must pass before it may ever give a token.
-// What this module does NOT do: compute an answer. browseML's engine is WebAssembly on the CPU.
+// What this module does NOT do: compute an answer. browseML's engine is WebAssembly on the CPU, and gives a card a
+// share of its rows only through its own WebGPU backend (browseml-gpu-host.js), after its own test of that card.
 // Everything is read in this browser and stays in it.
 import * as q1 from "./browseml-q1.js";
 
@@ -24,8 +25,15 @@ export function webglName() {
     if (!gl) return null;
     const ext = gl.getExtension("WEBGL_debug_renderer_info");
     const n = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || "");
-    return n.replace(/^ANGLE \((.*)\)$/, "$1") || null;
+    const name = n.replace(/^ANGLE \((.*)\)$/, "$1").trim();
+    return name && !isBrowserName(name) ? name : null;
   } catch { return null; }
+}
+
+/** A browser that hides the card (Brave's fingerprinting protection, Firefox's) answers with its own name, or a
+ *  generic one, where the card's would be. That is not a card's name, and is never shown as one. */
+export function isBrowserName(n) {
+  return /^(brave|chrome|chromium|google chrome|microsoft edge|edge|firefox|mozilla|safari|opera|vivaldi|webkit|webkit webgl|generic renderer|unknown)$/i.test(String(n || "").trim());
 }
 
 async function adapterFor(power) {
@@ -56,11 +64,47 @@ export async function detect(power = POWER[0], modelBytes = 0) {
   return out;
 }
 
+/**
+ * The card recognised from the browser's own words (WebGPU's adapter info, WebGL's renderer string): its vendor, its
+ * model, and whether it is integrated, discrete or a software renderer. Where the browser hides the card, everything
+ * is "unknown": never a guess. (The rules are those of ultimate-bankml-ui's recogniseGpu.)
+ * Returns { vendor, model, kind }: vendor "NVIDIA" | "AMD" | "Intel" | "Apple" | "Qualcomm" | "ARM" | "software" |
+ * "unknown"; model a string or null; kind "integrated" | "discrete" | "software" | "unknown".
+ */
+export function recognise(d) {
+  const a = (d && d.adapter) || {}, renderer = (d && d.webgl) || a.description || "";
+  const text = [a.vendor, a.architecture, a.device, a.description, d && d.webgl].filter((x) => x && !isBrowserName(x)).join(" ");
+  // ANGLE's "Vendor, Model (0x…) Direct3D11 …, D3D11" and Mesa's "Model (driver detail), OpenGL …": the first part
+  // that names a card, not only its vendor or the graphics API
+  // "Vulkan 1.4.318 (AMD Radeon Vega 3 Graphics (RADV RAVEN2) (0x000015D8))": the card is inside the API's brackets;
+  // "ANGLE Metal Renderer: Apple M2": after the colon
+  const parts = renderer.split(/,\s*/).map((x) => { const inner = /^(?:vulkan|opengl|direct3d|metal)[^(]*\((.*)\)\s*$/i.exec(x.trim()); return (inner ? inner[1] : x).replace(/^ANGLE Metal Renderer:\s*/i, ""); });
+  const seg = parts.find((x) => /radeon|geforce|rtx|gtx|quadro|tesla|intel|arc|iris|uhd|apple|adreno|mali|vega|nvidia|amd|m[1-4]\b/i.test(x)
+    && !/^(amd|nvidia|intel|google|apple|qualcomm|arm|ati)( inc\.?| corporation)?$/i.test(x.trim()) && !/^(vulkan|opengl|direct3d|d3d|metal)/i.test(x.trim())) || "";
+  const model = seg.replace(/\(0x[0-9a-f]+\)/gi, "").replace(/\b(Direct3D\d*|vs_\d_\d|ps_\d_\d|D3D\d*)\b/gi, "").replace(/\(([^()]*)\)/g, "")
+    .replace(/\(TM\)|\(R\)|®|™/g, "").replace(/\b(AMD|NVIDIA|Intel|Corporation|Inc\.?)\b/gi, "").replace(/[()]/g, "").replace(/\s+/g, " ").trim() || null;
+  const t = text.toLowerCase(), m = (model || "").toLowerCase();
+  if ((d && d.software) || /swiftshader|llvmpipe|softpipe|lavapipe|microsoft basic render|software rasterizer/.test(t)) return { vendor: "software", model, kind: "software" };
+  const vendor = /nvidia|geforce|quadro|tesla|rtx|gtx/.test(t) ? "NVIDIA" : /\bamd\b|radeon|\bati\b/.test(t) ? "AMD" : /intel/.test(t) ? "Intel"
+    : /apple/.test(t) ? "Apple" : /qualcomm|adreno/.test(t) ? "Qualcomm" : /\barm\b|mali/.test(t) ? "ARM" : "unknown";
+  const kind = vendor === "NVIDIA" ? (/tegra/.test(t) ? "integrated" : "discrete")
+    : vendor === "AMD" ? (/\b(rx|pro|w\d{4}|instinct|fury|nano)\b|rx ?\d{3,4}|\b(r9|r7)\b/.test(m) ? "discrete"
+        : /vega \d+\b|radeon graphics|\d{3}m\b|raven|renoir|cezanne|rembrandt|phoenix|barcelo|lucienne|picasso|apu|gcn-5/.test(t) ? "integrated" : "unknown")
+    : vendor === "Intel" ? (/\barc\b/.test(m) && !/arc graphics$/.test(m) ? "discrete" : "integrated")
+    : vendor === "Apple" || vendor === "Qualcomm" || vendor === "ARM" ? "integrated" : "unknown";
+  return { vendor, model, kind };
+}
+
 /** One line for the card: its name as far as the browser gives it. */
 export function nameOf(d) {
   if (!d) return "not read";
   const a = d.adapter, bits = a ? [a.vendor, a.architecture, a.device || a.description].filter(Boolean).join(" ") : "";
-  return bits || d.webgl || (d.webgpu ? "a card the browser does not name" : "none reported");
+  const k = recognise(d);
+  if (k.model) return k.vendor !== "unknown" && !k.model.toLowerCase().includes(k.vendor.toLowerCase()) ? `${k.vendor} ${k.model}` : k.model;
+  if (bits && !isBrowserName(bits)) return bits;
+  if (d.webgl) return d.webgl;
+  const who = typeof navigator !== "undefined" && navigator.brave ? "Brave" : "this browser";
+  return d.webgpu || d.webgl2 ? `not named: ${who} hides the card's name from web pages` : "none reported";
 }
 
 // ── the check ──────────────────────────────────────────────────────────────────────────────────────────────────────

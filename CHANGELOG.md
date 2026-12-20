@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### A browser's name is never shown as the graphics card
+
+`hf/space/browseml-gpu.js`: Brave's fingerprinting protection answers "Brave" where WebGL would name the card, and
+Admin's Graphics card panel showed that as the card. A browser's or a generic name is now recognised
+(`isBrowserName`) and the panel says "not named: this browser hides the card's name". The card is still tested and
+used as before: only its name is hidden.
+- **The card recognised where the browser says** (`recognise`, the rules of ultimate-bankml-ui's `recogniseGpu`): its
+  vendor, its model and whether it is integrated, discrete or a software renderer, from WebGPU's adapter and WebGL's
+  renderer string. The panel names the model ("AMD Radeon Vega 3 Graphics", not the driver's whole line) and adds a
+  "kind" row. Checked on eleven strings (AMD, NVIDIA, Intel, Apple, Qualcomm, SwiftShader, a hidden one). Where the
+  browser hides the card, nothing is guessed.
+- Looked at and not used: AMD's device table (`amdgpu.ids` in libdrm) and NVIDIA's (`supported-gpus.json` in
+  open-gpu-kernel-modules) turn a PCI device id into a name. A browser that hides the card gives no id to look up, and
+  one that shows it already gives the driver's name.
+
 ### browseML gives a verified card a share of the rows, and counts this device's contribution
 
 The browser engine now does what the native one does: a card that reproduces the CPU kernel's bits computes a share of

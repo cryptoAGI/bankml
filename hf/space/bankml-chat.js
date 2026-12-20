@@ -951,7 +951,7 @@ async function checkGpu() {
   stats.emit();
   return stats.gpuCheck;
 }
-window.bankmlGpu = { check: checkGpu, powers: gpu.POWER, nameOf: gpu.nameOf, checkLine: gpu.checkLine };
+window.bankmlGpu = { check: checkGpu, powers: gpu.POWER, nameOf: gpu.nameOf, checkLine: gpu.checkLine, recognise: gpu.recognise };
 // the response windows, coloured by what a line says (the field gives every page line one class): a failure or "No
 // delivery" in red, a delivery line in green; an answer the engine took back ("Error: ✗…" / "Error: No delivery…",
 // see failed()) is hidden — the red line under it already says what happened
