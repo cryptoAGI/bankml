@@ -224,8 +224,9 @@ function render() {
        ...(g.webgpu ? [["16-bit floats in shaders", g.f16 ? "yes" : "no"],
                        ["largest buffer", `${MB(g.limits.maxBufferSize)} · one binding ${MB(g.limits.maxStorageBufferBindingSize)}`],
                        [`would hold ${browseml.MODEL.title}`, g.holdsModel ? `yes (${MB(browseml.MODEL.bytes)} in one buffer)` : `no: ${MB(browseml.MODEL.bytes)} is over a limit above`, g.holdsModel ? "ok" : "warn"]] : []),
+       ...(g.webgpu ? [] : [["the check runs through", g.webgl2 ? "WebGL 2" : "nothing: this browser gives neither WebGPU nor WebGL 2", g.webgl2 ? "" : "warn"]]),
        ["used for answers", "no — browseML computes every token on the CPU"],
-       ["last check", !gc ? "not run" : gc.error ? `could not run: ${gc.error}` : `${gc.ok ? "✓ the same" : "✗ different"}: ${gc.rows} rows of ${gc.bits} sign bits, ${gc.mismatches} differ from the processor's · card ${fmt(gc.card_ms, 1, " ms")}, processor ${fmt(gc.cpu_ms, 1, " ms")}`, !gc ? "" : gc.ok ? "ok" : "warn"]];
+       ["last check", !gc ? "not run" : gc.error ? `could not run: ${gc.error}` : `${gc.ok ? "✓ the same" : "✗ different"}, through ${gc.via}: ${gc.rows} rows of ${gc.bits} sign bits, ${gc.mismatches} differ from the processor's · card ${fmt(gc.card_ms, 1, " ms")}, processor ${fmt(gc.cpu_ms, 1, " ms")}`, !gc ? "" : gc.ok ? "ok" : "warn"]];
   const gpuCard = card("Graphics card",
     kv(gRows),
     el("label", { className: "drow" }, el("input", { type: "checkbox", checked: !!S.gpu, onchange: (e) => set({ gpu: e.target.checked }) }), " read this device's graphics card (its name and limits; kept in this browser)"),
@@ -234,9 +235,9 @@ function render() {
         el("option", { value: "high-performance", selected: S.gpuPower !== "low-power", textContent: "the fastest (high performance)" }),
         el("option", { value: "low-power", selected: S.gpuPower === "low-power", textContent: "the one that saves power" })),
       el("small", { textContent: "matters where a device has two; the browser decides" })),
-    el("div", { className: "drow" }, el("button", { type: "button", textContent: checking ? "Checking the card…" : "Check the card", disabled: checking || !S.gpu || !(g && g.webgpu),
+    el("div", { className: "drow" }, el("button", { type: "button", textContent: checking ? "Checking the card…" : "Check the card", disabled: checking || !S.gpu,
       onclick: async () => { if (!G) return; checking = true; render(); try { await G.check(); } finally { checking = false; render(); } } })),
-    el("p", { className: "dnote", textContent: "The check runs one compute shader on the card (sign bits, xor, population count) and compares every result with the processor's. It shows that the card computes correctly here; it is not bankML's kernel, and no answer comes from the card." }));
+    el("p", { className: "dnote", textContent: "The check runs one shader on the card (sign bits, xor, population count), through WebGPU where this browser offers it and through WebGL 2 where it does not, and compares every result with the processor's. It shows that the card computes correctly here; it is not bankML's kernel, and no answer comes from the card." }));
 
   const o = mode === "local" ? ownRows() : null;
   const energyCard = mode === "local"

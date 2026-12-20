@@ -14,8 +14,10 @@
   result with the processor's, with both times. Integers, so the same on any card.
 - **It does not compute answers.** browseML is WebAssembly on the CPU, and the page says so beside the card. The check
   is not bankML's kernel, whose floating-point sums need their own oracle before a card may give a token.
-- **Not tested where it matters:** the development machine's browser offers no WebGPU adapter, so the detection of a
-  missing adapter is seen working and the shader has not run on any card.
+- **The check runs without WebGPU too.** Where the browser offers no adapter it goes through WebGL 2: the same sum as
+  a fragment shader over integer textures. The button was disabled without WebGPU, which is most browsers on Linux.
+  On the development machine (Brave, no WebGPU adapter): 4,096 of 4,096 rows the same as the processor's.
+- **Not tested:** the WebGPU path. No browser at hand offers an adapter, so that shader has not run on any card.
 
 ### The Space's page lands on a menu
 
