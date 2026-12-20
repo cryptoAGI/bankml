@@ -8,18 +8,29 @@ import * as q1 from "./browseml-q1.js";
 window.result = (async () => {
   const power = new URLSearchParams(location.search).get("power") || "high-performance";
   const file = new URLSearchParams(location.search).get("vectors") || "q1.bin";
-  if (!navigator.gpu) return { error: "this browser has no WebGPU" };
-  const adapter = await navigator.gpu.requestAdapter({ powerPreference: power });
-  if (!adapter) return { error: "the browser offers no WebGPU adapter" };
-  const info = adapter.info || {};
-  const card = { vendor: info.vendor || "", architecture: info.architecture || "", device: info.device || "", description: info.description || "", software: !!(adapter.isFallbackAdapter ?? info.isFallbackAdapter) };
-  const L = adapter.limits;
-  const device = await adapter.requestDevice({ requiredLimits: { maxStorageBufferBindingSize: L.maxStorageBufferBindingSize, maxBufferSize: L.maxBufferSize } });
+  const via = new URLSearchParams(location.search).get("via") || "webgpu";
   const bytes = await (await fetch(file)).arrayBuffer();
   const sha = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-  const res = await q1.verify(device, q1.parseVectors(bytes));
-  device.destroy();
-  return { card, browser: navigator.userAgent, vectors: { file, bytes: bytes.byteLength, sha256: sha }, ...res };
+  const cases = q1.parseVectors(bytes);
+  let card, res;
+  if (via === "webgl2") {
+    const gl = new OffscreenCanvas(1, 1).getContext("webgl2");
+    if (!gl) return { error: "this browser gives no WebGL 2" };
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+    card = { vendor: "", architecture: "", device: "", description: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER), software: false };
+    res = await q1.verifyGL(cases, gl);
+  } else {
+    if (!navigator.gpu) return { error: "this browser has no WebGPU" };
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: power });
+    if (!adapter) return { error: "the browser offers no WebGPU adapter" };
+    const info = adapter.info || {};
+    card = { vendor: info.vendor || "", architecture: info.architecture || "", device: info.device || "", description: info.description || "", software: !!(adapter.isFallbackAdapter ?? info.isFallbackAdapter) };
+    const L = adapter.limits;
+    const device = await adapter.requestDevice({ requiredLimits: { maxStorageBufferBindingSize: L.maxStorageBufferBindingSize, maxBufferSize: L.maxBufferSize } });
+    res = await q1.verify(device, cases);
+    device.destroy();
+  }
+  return { via, card, browser: navigator.userAgent, vectors: { file, bytes: bytes.byteLength, sha256: sha }, ...res };
 })().catch((e) => ({ error: String(e && e.message || e) }));
 window.result.then((r) => { document.getElementById("o").textContent = JSON.stringify(r, null, 2); });
 </script>
