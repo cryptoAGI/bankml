@@ -64,7 +64,7 @@ export const stats = {
   browse: null,       // what bankML verified in this browser, and its threads and context
   local: null,        // the visitor's own bankml serve, when connected
   gpu: null,          // the device's graphics card as the browser gives it (browseml-gpu.js), or { off: true }
-  gpuCheck: null,     // the last check of the card: { ok, rows, bits, mismatches, card_ms, cpu_ms } or { error }
+  gpuCheck: null,     // the last test of the card: { ok, via, rows, mismatches, … } or { error }
   emit() { window.dispatchEvent(new CustomEvent("bankml:stats")); },
 };
 window.bankmlStats = stats;
@@ -923,19 +923,19 @@ async function clientEnv() {
     const name = gpu.nameOf(d);
     bits.push(`GPU ${name.length > 80 ? name.slice(0, 80).replace(/[\s,(]+\S*$/, "") + "…" : name}`, d.webgpu ? `WebGPU yes${d.software ? " (software)" : ""}` : "WebGPU no");
     $("env_client").title = `GPU ${name}${d.reason ? " — " + d.reason : ""}`;
-    log("gpu", `${name} · ${d.webgpu ? "WebGPU" + (d.software ? " (software renderer)" : "") + (d.f16 ? ", 16-bit floats in shaders" : "") : d.reason} · not used for answers`);
+    log("gpu", `${name} · reached through ${d.webgpu ? "WebGPU" + (d.software ? " (software renderer)" : "") : d.webgl2 ? "WebGL 2" : "nothing"} · not used for answers`);
   } else { stats.gpu = { off: true }; bits.push("graphics card not read (switched off under Admin)"); $("env_client").title = ""; }
   const c = caps();
   bits.push(c.simd ? "WebAssembly SIMD yes" : "WebAssembly SIMD no (browseML unavailable)", c.isolated ? "threads yes" : "one thread (not isolated)");
   $("env_client").textContent = bits.join(" · ");
   stats.emit();
 }
-// the check of the card (browseml-gpu.js): one compute shader, every result compared with the processor's
+// the test of the card (browseml-gpu.js): bankML's 1-bit kernel on it, every result compared with the CPU kernel's
 async function checkGpu() {
   if (!settings.gpu) { stats.gpuCheck = { error: "the graphics card is switched off under Admin" }; stats.emit(); return stats.gpuCheck; }
   try {
     const r = stats.gpuCheck = await gpu.check(settings.gpuPower);
-    log(r.ok ? "gpu" : "error", "check of the card: " + gpu.checkLine(r));
+    log(r.ok ? "gpu" : "error", "test of the card: " + gpu.checkLine(r));
   } catch (e) { stats.gpuCheck = { error: e.message || String(e) }; log("error", "check of the card: " + stats.gpuCheck.error); }
   stats.emit();
   return stats.gpuCheck;
@@ -1109,7 +1109,7 @@ const pageCommands = [
       }
       const d = stats.gpu;
       if (!d || d.off) return ctx.print("the graphics card is not read. gpu on · off · high · low · check");
-      ctx.print(`${gpu.nameOf(d)} · ${d.webgpu ? `WebGPU${d.software ? " (software renderer)" : ""}${d.f16 ? " · 16-bit floats in shaders" : ""}` : d.reason} · asked for: ${d.power}`);
+      ctx.print(`${gpu.nameOf(d)} · reached through ${d.webgpu ? `WebGPU${d.software ? " (software renderer)" : ""}` : d.webgl2 ? "WebGL 2" : "nothing"}`);
       ctx.print("browseML computes every token on the CPU: the card is not used for answers. gpu check · on · off · high · low");
     } },
   { id: "page-logs", label: "This page's log", command: "logs", icon: "☰", defaultHidden: true,

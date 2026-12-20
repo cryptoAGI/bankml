@@ -41,6 +41,17 @@ first: row 1 of 256×4096 (layer-shaped): card 3e908487, CPU 3e908488 (one unit 
 ## the native kernels on the same card after the change to kernels.rs (bankml gpu --verify): unchanged
 q1_0_mat_vec, q1_0_mat_vec8, q2_0_mat_vec: every row of all five cases bit-exact (15 lines)
 
+## the same kernel as a WebGL 2 fragment shader (GLSL ES 3.00; browseml-q1.js verifyGL), the Vega 3, 2026-12-20
+# testing/webgpu/q1_oracle.html?via=webgl2, headless with ANGLE on Vulkan; the five cases (sha256 07dedb0d…243b)
+q1_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact
+q1_0_mat_vec 4096×4096: 4096 of 4096 rows bit-exact
+q1_0_mat_vec 1024×12288: 1024 of 1024 rows bit-exact
+q1_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact
+q1_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact
+# the Space's panel, local copy, the machine's ordinary browser (no WebGPU adapter), the three short cases:
+✓ passed. bankML's 1-bit kernel ran on this card through WebGL 2: all 608 results match the CPU's, bit for bit
+# not run: WebGL 2 on ANGLE's OpenGL or Direct3D backends, on SwiftShader, or on any other card
+
 ## what this shows, and what it does not
 shown: on this card (AMD Radeon Vega 3, RADV 25.2.8, Chrome 158's Dawn through Vulkan) and on SwiftShader, the WGSL kernel
 gives the CPU kernel's bits on all 12,264 rows of the on-card oracle's cases.
