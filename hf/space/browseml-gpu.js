@@ -5,7 +5,8 @@
 // kernel's recorded bits (browseml-q1-vectors.bin, written by bankML's Rust test q1_0_vectors_for_webgpu and pinned
 // here by sha256). Through WebGPU where the browser offers an adapter, through WebGL 2 where it does not: the same
 // kernel, the same cases, the same comparison. It is the test a card must pass before it may ever give a token.
-// What this module does NOT do: compute an answer. browseML's engine is WebAssembly on the CPU.
+// What this module does NOT do: compute an answer. browseML's engine is WebAssembly on the CPU, and gives a card a
+// share of its rows only through its own WebGPU backend (browseml-gpu-host.js), after its own test of that card.
 // Everything is read in this browser and stays in it.
 import * as q1 from "./browseml-q1.js";
 

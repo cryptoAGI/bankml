@@ -607,8 +607,13 @@ same cases through it (`q1_oracle.html?via=webgl2`): 12,264 of 12,264 rows bit-e
 
 The Space carries the same check for any visitor's card: Admin, "Test the card" runs three short cases from the same
 stream (608 rows, a file pinned by sha256), through WebGPU where the browser offers it and WebGL 2 otherwise. It is
-not in the release gate (it needs a browser and a card), and it covers the kernel only: no token comes from a card
-in a browser.
+not in the release gate (it needs a browser and a card), and it covers the page's kernel only.
+
+Since then browseML's engine gives a card a share of the rows through its own WebGPU backend, and there the oracle is
+the engine's own: `verify_q1_0` runs on the card at open, as `bankml gpu --verify` does natively, before any row is
+given. Answers with the card off and on were compared in a browser on the Vega 3: 12 of 12 identical
+([record](../testing/partial/0.5.0-browse-card-share.txt)); browseML's Node oracle, no card: 3 of 3 against
+llama-server's record.
 
 ## 6. Oracles planned
 

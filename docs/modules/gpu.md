@@ -184,7 +184,8 @@ the shape in a uniform in place of push constants.
   stream (608 rows; `browseml-q1-vectors.bin`, 537,520 bytes, written by the same test with
   `BANKML_Q1_VECTORS_SMALL=1` and pinned by sha256: another file is refused and nothing runs). Through WebGPU where
   the browser offers an adapter, through WebGL 2 otherwise, and through WebGL 2 too if WebGPU cannot run it.
-- No answer is computed with it: browseML computes every token on the CPU. No other card, browser or backend
+- This module computes no answer: it is the test. The card's share of browseML's rows goes through the engine's own
+  WebGPU backend and its own kernel ([WebGPU (browseML)](#webgpu-browseml)). No other card, browser or backend
   (Direct3D, Metal) has been tried.
 
 ### `compute.rs` — Vulkan compute
@@ -308,6 +309,23 @@ worker that holds the WebGPU device; the engine thread blocks in `Atomics.wait` 
 buffer's mirror. Discovery lists the page's adapter as backend `webgpu`; a fallback or software adapter (SwiftShader)
 is a CPU and never used. The verification, the calibration and the limiter are unchanged. Hosts: [host.md](host.md).
 
+In the Space the imports are `hf/space/browseml-gpu-host.js` and the worker is `browseml-gpu-worker.js`, started by
+the engine worker when the page is cross-origin isolated (threads) and the browser offers a WebGPU adapter; otherwise
+every import answers "no card" and the CPU computes everything. Admin's Graphics card panel shows the share and has
+the switch (`gpu share on|off` in T mode). Each answer's record carries the card's part of the reading
+(`gpu_prompt_share`) and of the writing (`gpu_share`), and the page holds the engine's token counts against the
+receipt ([metrics.md](metrics.md)).
+
+Measured on the Radeon Vega 3 (Dawn on RADV, three alternating rounds, Bonsai-1.7B, 3 threads;
+[record](../../testing/partial/0.5.0-browse-card-share.txt)): 12 of 12 answers identical with the card off and on;
+reading 4.44–4.59 against 4.27–4.70 tok/s, writing 3.11–3.25 against 3.18–3.29, and 1.79–1.87 against 1.77–1.86 J per
+token by the processor's own counter. **No gain on this card.** The card computed 9–28 % of the reading and 3–9 % of
+the writing.
+
+A Chromium-family browser on Linux may offer no adapter by default: `navigator.gpu` is there and `requestAdapter`
+returns nothing. Brave 158 on the test machine gave one only when started with
+`--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=native --use-angle=vulkan`.
+
 `wgsl.rs` holds the kernel the host compiles, bankML's own, handed over as text with the workgroup size:
 
 - **Exact without an exact FMA.** WGSL has neither a guaranteed fused multiply-add nor NoContraction, so
@@ -394,7 +412,7 @@ and every result against bankML's scalar reference (`testing/gpu.mjs`).
 - **The browser kernels are proven per card, and on few so far.** Neither WGSL nor GLSL can forbid reassociation or
   fusion, so the source is no proof: WGSL passes on the Radeon Vega 3 (RADV, Dawn through Vulkan) and SwiftShader,
   GLSL on the Vega 3 (ANGLE on Vulkan); nothing else has been tried.
-  It is one invocation per row (not the eight-lane layout), 1-bit only, and gives no token.
+  It is one invocation per row (not the eight-lane layout), 1-bit only, and is the page's test, not the engine's kernel.
 - **Remote cards are listed, never run.** `bankml gpu --remote` needs `curl` and the network; nothing is provisioned.
 - No discrete card has been measured yet, and llama.cpp's own Vulkan build has not been measured as a comparison
   ([TODO.md](../TODO.md)).
