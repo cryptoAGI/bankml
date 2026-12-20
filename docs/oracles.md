@@ -602,9 +602,13 @@ the uniform ones. The same lesson as 0.2.14, one layer up: only layer-shaped dat
 sum is now xor-ed with a zero read from a uniform at run time. Record, with the failing run kept as the control:
 [testing/partial/0.5.0-webgpu-q1.txt](../testing/partial/0.5.0-webgpu-q1.txt).
 
-The Space carries the same check for any visitor's card: Admin, "Check the card" runs three short cases from the same
-stream (608 rows, a file pinned by sha256) wherever the browser offers WebGPU. It is not in the release gate (it
-needs a browser and a card), and it covers the kernel only: no token comes from a card in a browser.
+The module has the kernel a second time as a WebGL 2 fragment shader, for browsers that offer no WebGPU adapter. The
+same cases through it (`q1_oracle.html?via=webgl2`): 12,264 of 12,264 rows bit-exact on the Vega 3, ANGLE on Vulkan.
+
+The Space carries the same check for any visitor's card: Admin, "Test the card" runs three short cases from the same
+stream (608 rows, a file pinned by sha256), through WebGPU where the browser offers it and WebGL 2 otherwise. It is
+not in the release gate (it needs a browser and a card), and it covers the kernel only: no token comes from a card
+in a browser.
 
 ## 6. Oracles planned
 

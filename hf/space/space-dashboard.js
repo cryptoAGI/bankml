@@ -220,24 +220,21 @@ function render() {
   const gRows = !S.gpu ? [["graphics card", "not read: switched off here"]]
     : !g || g.off ? [["graphics card", "reading…"]]
     : [["graphics card", G ? G.nameOf(g) : "—"],
-       ["WebGPU", g.webgpu ? (g.software ? "yes, but a software renderer: the processor, not a card" : "yes") : `no — ${g.reason}`, g.webgpu && !g.software ? "ok" : "warn"],
-       ...(g.webgpu ? [["16-bit floats in shaders", g.f16 ? "yes" : "no"],
-                       ["largest buffer", `${MB(g.limits.maxBufferSize)} · one binding ${MB(g.limits.maxStorageBufferBindingSize)}`],
-                       [`would hold ${browseml.MODEL.title}`, g.holdsModel ? `yes (${MB(browseml.MODEL.bytes)} in one buffer)` : `no: ${MB(browseml.MODEL.bytes)} is over a limit above`, g.holdsModel ? "ok" : "warn"]] : []),
-       ["the check runs", g.webgpu ? "bankML's 1-bit kernel on the card, through WebGPU" : g.webgl2 ? "an integer sum through WebGL 2 (no WebGPU here, so not bankML's kernel)" : "nothing: this browser gives neither WebGPU nor WebGL 2", g.webgpu ? "ok" : "warn"],
-       ["used for answers", "no — browseML computes every token on the CPU"],
-       ["last check", G ? G.checkLine(gc) : "not run", !gc ? "" : gc.ok ? "ok" : "warn"]];
+       ["reached through", g.webgpu ? (g.software ? "WebGPU, but a software renderer: the processor, not a card" : "WebGPU") : g.webgl2 ? "WebGL 2" : "nothing: this browser offers neither WebGPU nor WebGL 2", (g.webgpu && !g.software) || g.webgl2 ? "ok" : "warn"],
+       ...(g.webgpu ? [[`room for ${browseml.MODEL.title}`, g.holdsModel ? `yes (${MB(browseml.MODEL.bytes)})` : `no: ${MB(browseml.MODEL.bytes)} is over the card's buffer limit`, g.holdsModel ? "ok" : "warn"]] : []),
+       ["kernel test", checking ? "running…" : G ? G.checkLine(gc) : "not run yet", !gc || checking ? "" : gc.ok ? "ok" : "warn"],
+       ["writes answers", "no: the CPU does"]];
   const gpuCard = card("Graphics card",
     kv(gRows),
-    el("label", { className: "drow" }, el("input", { type: "checkbox", checked: !!S.gpu, onchange: (e) => set({ gpu: e.target.checked }) }), " read this device's graphics card (its name and limits; kept in this browser)"),
+    el("label", { className: "drow" }, el("input", { type: "checkbox", checked: !!S.gpu, onchange: (e) => set({ gpu: e.target.checked }) }), " read this device's graphics card"),
     el("label", { className: "dctl" }, el("span", { textContent: "which card" }),
       el("select", { disabled: !S.gpu, onchange: (e) => set({ gpuPower: e.target.value }) },
         el("option", { value: "high-performance", selected: S.gpuPower !== "low-power", textContent: "the fastest (high performance)" }),
         el("option", { value: "low-power", selected: S.gpuPower === "low-power", textContent: "the one that saves power" })),
       el("small", { textContent: "matters where a device has two; the browser decides" })),
-    el("div", { className: "drow" }, el("button", { type: "button", textContent: checking ? "Checking the card…" : "Check the card", disabled: checking || !S.gpu,
+    el("div", { className: "drow" }, el("button", { type: "button", textContent: checking ? "Testing…" : "Test the card", disabled: checking || !S.gpu,
       onclick: async () => { if (!G) return; checking = true; render(); try { await G.check(); } finally { checking = false; render(); } } })),
-    el("p", { className: "dnote", textContent: "Where this browser offers WebGPU, the check runs bankML's own 1-bit kernel on the card (608 rows in three cases) and compares every row with the CPU kernel's recorded bits: the test a card must pass before it could ever give a token. Without WebGPU it runs an integer sum through WebGL 2 and compares it with the processor's, which shows the card computes correctly but is not bankML's kernel. Either way no answer comes from the card: browseML computes on the CPU." }));
+    el("p", { className: "dnote", textContent: "The test runs bankML's 1-bit kernel on this card and compares 608 results with the CPU's, bit for bit." }));
 
   const o = mode === "local" ? ownRows() : null;
   const energyCard = mode === "local"

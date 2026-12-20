@@ -10,7 +10,10 @@
 //
 // WGSL lets an implementation reassociate and fuse floating-point operations, so the source alone proves nothing:
 // a card is trusted only after `verify` has compared every row with the CPU kernel's bits on that card.
-// Nothing in the page calls this module yet: browseML computes on the CPU. Record: testing/partial/0.5.0-webgpu-q1.txt.
+// The same kernel is here a second time as a WebGL 2 fragment shader (GLSL ES 3.00), for the browsers that offer no
+// WebGPU adapter: one pixel per row, integer textures in, the product's bits out. The same rule holds for it.
+// The page's card check calls `verify` / `verifyGL`; no answer is computed here: browseML computes on the CPU.
+// Record: testing/partial/0.5.0-webgpu-q1.txt.
 
 /** Invocations per workgroup: dispatch ceil(rows / 64) workgroups. */
 export const LOCAL_SIZE = 64;
@@ -142,20 +145,163 @@ export function parseVectors(buffer) {
   return cases;
 }
 
-/**
- * The on-card oracle: the kernel against the CPU kernel's recorded products, bit for bit, case by case.
- * Returns { ok, rows, differing, lines, first } — `first` names the first row that differs, with both values' bits.
- */
-export async function verify(device, cases) {
-  const kernel = await open(device);
-  const res = { ok: true, rows: 0, differing: 0, lines: [], first: null };
+// every case through a kernel, every row's bits against the CPU kernel's
+async function compare(kernel, cases) {
+  const res = { ok: true, rows: 0, differing: 0, ms: 0, lines: [], first: null };
   for (const c of cases) {
     const { out, ms } = await kernel.matVec(c);
-    const got = new Uint32Array(out.buffer), want = new Uint32Array(c.cpu.buffer);
+    const got = new Uint32Array(out.buffer, out.byteOffset, c.rows), want = new Uint32Array(c.cpu.buffer, c.cpu.byteOffset, c.rows);
     let bad = 0;
     for (let r = 0; r < c.rows; r++) if (got[r] !== want[r]) { bad++; if (!res.first) res.first = { case: `${c.rows}×${c.nb * 128}`, row: r, card: out[r], cpu: c.cpu[r], card_bits: got[r].toString(16), cpu_bits: want[r].toString(16) }; }
-    res.rows += c.rows; res.differing += bad; if (bad) res.ok = false;
+    res.rows += c.rows; res.differing += bad; res.ms += ms; if (bad) res.ok = false;
     res.lines.push(`q1_0_mat_vec ${c.rows}×${c.nb * 128}${c.layer ? " (layer-shaped)" : ""}: ${c.rows - bad} of ${c.rows} rows bit-exact (${ms.toFixed(2)} ms)`);
   }
   return res;
+}
+
+/**
+ * The on-card oracle through WebGPU: the kernel against the CPU kernel's recorded products, bit for bit, case by case.
+ * Returns { ok, rows, differing, ms, lines, first } — `first` names the first row that differs, with both values' bits.
+ */
+export async function verify(device, cases) { return compare(await open(device), cases); }
+
+// ── the same kernel through WebGL 2 ──────────────────────────────────────────────────────────────────────────────
+const TEX_W = 2048;   // inputs are laid out TEX_W values to a texture line
+const OUT_W = 64;     // one pixel per row, OUT_W rows of the matrix to a line of the target
+
+export const GLSL_VERT = `#version 300 es
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+
+export const GLSL = `#version 300 es
+precision highp float; precision highp int; precision highp usampler2D; precision highp isampler2D;
+uniform usampler2D WD;     // weight scales (f32 bits), one per 128-weight block
+uniform usampler2D WBITS;  // weight signs, four words per block
+uniform usampler2D AD;     // activation scales (f32 bits), one per 32
+uniform isampler2D AQ;     // activation quants, four i8 to a word
+uniform int nb;            // blocks per row
+uniform uint zero;         // 0 at run time: see kept
+out uint o;                // the product's bits
+
+uint  getu(usampler2D t, int i) { return texelFetch(t, ivec2(i % ${TEX_W}, i / ${TEX_W}), 0).r; }
+int   geti(isampler2D t, int i) { return texelFetch(t, ivec2(i % ${TEX_W}, i / ${TEX_W}), 0).r; }
+
+// a float the compiler knows nothing about (as in the WGSL): its bits xor a zero that arrives at run time
+float kept(float x) { return uintBitsToFloat(floatBitsToUint(x) ^ zero); }
+
+void two_sum(float a, float b, out float s, out float e) {
+  s = kept(a + b);
+  float bb = kept(s - a);
+  float sb = kept(s - bb);
+  float ea = kept(a - sb);
+  float eb = kept(b - bb);
+  e = kept(ea + eb);
+}
+
+float fma_exact(float a, float b, float c) {
+  float bhi = uintBitsToFloat(floatBitsToUint(b) & 0xFFFFF000u);
+  float blo = kept(b - bhi);
+  float uh, ul, th, tl, v, ve;
+  two_sum(kept(a * bhi), kept(a * blo), uh, ul);
+  two_sum(c, uh, th, tl);
+  two_sum(tl, ul, v, ve);
+  uint vb = floatBitsToUint(v);
+  if ((vb & 1u) == 0u && ve != 0.0) { vb = ((v > 0.0) == (ve > 0.0)) ? vb + 1u : vb - 1u; }
+  return kept(th + uintBitsToFloat(vb));
+}
+
+void main() {
+  ivec2 px = ivec2(gl_FragCoord.xy);
+  int r = px.y * ${OUT_W} + px.x;
+  float acc[8]; float ab[8];
+  for (int l = 0; l < 8; l++) { acc[l] = 0.0; ab[l] = 0.0; }
+  for (int i = 0; i < nb; i++) {
+    int blk = r * nb + i;
+    float d0 = uintBitsToFloat(getu(WD, blk));
+    for (int k = 0; k < 4; k++) {
+      uint w = getu(WBITS, blk * 4 + k);
+      int sub = i * 4 + k;
+      float d1 = uintBitsToFloat(getu(AD, sub));
+      for (int l = 0; l < 8; l++) {
+        int qw = geti(AQ, sub * 8 + l);
+        int s = 0;
+        for (int e = 0; e < 4; e++) {
+          int q = (qw << (24 - 8 * e)) >> 24;                       // byte e, sign-extended
+          bool plus = ((w >> uint(4 * l + e)) & 1u) == 1u;
+          s += plus ? q : (q == -128 ? q : -q);                     // +q, or −q with ggml's i8 wrap at −128
+        }
+        float sf = float(s);
+        if (k == 0) { ab[l] = kept(d1 * sf); } else { ab[l] = kept(kept(d1 * sf) + ab[l]); }
+      }
+    }
+    for (int l = 0; l < 8; l++) { acc[l] = fma_exact(d0, ab[l], acc[l]); }
+  }
+  float sum = kept(kept(kept(acc[0] + acc[4]) + kept(acc[2] + acc[6])) + kept(kept(acc[1] + acc[5]) + kept(acc[3] + acc[7])));
+  o = floatBitsToUint(sum);
+}`;
+
+/**
+ * The kernel on a WebGL 2 context (one of its own if none is given). `matVec` takes what the WebGPU one takes and
+ * returns { out: Float32Array(rows), ms }. `close()` gives the context back.
+ */
+export function openGL(gl = null) {
+  const own = !gl;
+  if (own) { const c = typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(1, 1) : document.createElement("canvas"); gl = c.getContext("webgl2", { antialias: false, depth: false, stencil: false }); }
+  if (!gl) throw new Error("this browser gives no WebGL 2");
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error("the card refused the 1-bit kernel: " + gl.getShaderInfoLog(x)); return x; };
+  const prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, GLSL_VERT)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, GLSL)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("the card refused the 1-bit kernel: " + gl.getProgramInfoLog(prog));
+  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < TEX_W) throw new Error("the card's textures are too small for the kernel's inputs");
+  const tex = (unit, internal, width, height, format, type, data) => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, format, type, data); return t;
+  };
+  // a typed array laid out TEX_W to a line, padded to whole lines; floats go in as their bits
+  const input = (unit, data, signed) => {
+    const lines = Math.max(1, Math.ceil(data.length / TEX_W));
+    if (lines > gl.getParameter(gl.MAX_TEXTURE_SIZE)) throw new Error("the matrix is larger than the card's textures");
+    const Type = signed ? Int32Array : Uint32Array, padded = new Type(lines * TEX_W);
+    padded.set(new Type(data.buffer, data.byteOffset, data.length));
+    return tex(unit, signed ? gl.R32I : gl.R32UI, TEX_W, lines, gl.RED_INTEGER, signed ? gl.INT : gl.UNSIGNED_INT, padded);
+  };
+  return {
+    async matVec({ wd, wbits, ad, aq, rows, nb }) {
+      if (wd.length < rows * nb || wbits.length < rows * nb * 4 || ad.length < nb * 4 || aq.length < nb * 32) throw new Error("the arrays are shorter than rows × blocks needs");
+      const t0 = performance.now();
+      const lines = Math.ceil(rows / OUT_W);
+      const made = [input(0, wd, false), input(1, wbits, false), input(2, ad, false), input(3, aq, true)];
+      const target = tex(4, gl.R32UI, OUT_W, lines, gl.RED_INTEGER, gl.UNSIGNED_INT, null); made.push(target);
+      const fb = gl.createFramebuffer();
+      try {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
+        if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error("the card gives no integer target to draw into");
+        gl.useProgram(prog);
+        ["WD", "WBITS", "AD", "AQ"].forEach((n, i) => gl.uniform1i(gl.getUniformLocation(prog, n), i));
+        gl.uniform1i(gl.getUniformLocation(prog, "nb"), nb); gl.uniform1ui(gl.getUniformLocation(prog, "zero"), 0);
+        gl.viewport(0, 0, OUT_W, lines); gl.enable(gl.SCISSOR_TEST);
+        const px = new Uint32Array(OUT_W * lines * 4);
+        const t1 = performance.now();
+        // a few lines of the target to a draw, so no single draw holds the card for long
+        for (let y = 0; y < lines; y += 4) {
+          const h = Math.min(4, lines - y);
+          gl.scissor(0, y, OUT_W, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+          gl.readPixels(0, y, OUT_W, h, gl.RGBA_INTEGER, gl.UNSIGNED_INT, px.subarray(y * OUT_W * 4));
+          if (lines > 8) await new Promise((r) => setTimeout(r, 0));
+        }
+        const ms = performance.now() - t1;
+        if (gl.isContextLost()) throw new Error("the card dropped the WebGL context during the run");
+        const e = gl.getError(); if (e) throw new Error("WebGL error " + e);
+        const bits = new Uint32Array(rows); for (let r = 0; r < rows; r++) bits[r] = px[r * 4];
+        return { out: new Float32Array(bits.buffer), ms, ms_with_upload: performance.now() - t0 };
+      } finally { gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); made.forEach((t) => gl.deleteTexture(t)); }
+    },
+    close() { gl.deleteProgram(prog); if (own) { const lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); } },
+  };
+}
+
+/** The on-card oracle through WebGL 2: the same comparison, the same result shape as `verify`. */
+export async function verifyGL(cases, gl = null) {
+  const kernel = openGL(gl);
+  try { return await compare(kernel, cases); } finally { kernel.close(); }
 }

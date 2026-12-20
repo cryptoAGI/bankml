@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### The card test runs the real kernel in every browser, and says so in one line
+
+`hf/space`: Admin's Graphics card panel. Where a browser offered no WebGPU adapter (most on Linux), the test ran a
+stand-in integer sum and the panel explained at length why that was not bankML's kernel.
+- **`browseml-q1.js` has the 1-bit kernel a second time, as a WebGL 2 fragment shader** (`GLSL`, `openGL`,
+  `verifyGL`): one pixel per row, integer textures in, the product's bits out, the same exact fused multiply-add.
+- **The test is the same either way:** the kernel on the card, 608 results against the CPU kernel's bits. WebGPU
+  where there is an adapter, WebGL 2 otherwise, and WebGL 2 too if WebGPU cannot run it. The stand-in sum is gone.
+- **Proven:** the WebGL 2 kernel gives the CPU kernel's bits on 12,264 of 12,264 rows of the on-card oracle's five
+  cases on the Radeon Vega 3 ([record](testing/partial/0.5.0-webgpu-q1.txt)); in the development machine's ordinary
+  browser, which offers no WebGPU, the panel's test passes: 608 of 608.
+- **The panel:** five short rows (card, reached through, kernel test, writes answers) and one line of note; the
+  button is "Test the card".
+- Not tried: any other card or browser. No answer comes from the card.
+
 ### The Admin card check runs bankML's own kernel
 
 `hf/space`: "Check the card" under Admin, and T mode's `gpu check`.
