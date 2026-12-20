@@ -162,7 +162,7 @@ pub fn pack_act(a: &crate::q1_0::Q8Act) -> (Vec<f32>, Vec<i32>)
   - Not yet used for inference: one invocation per row is slower than the CPU's ternary kernel (3.5–4.7 ms per
     4096×4096 or 2048×12288 product on the Vega 3). A layout with lanes per row, as `q1_0_mat_vec8`, comes next.
 
-### The Q1_0 kernel in WGSL, for a browser (`hf/space/browseml-q1.js`)
+### The Q1_0 kernel for a browser: WGSL and GLSL (`hf/space/browseml-q1.js`)
 
 The same kernel as `q1_0_mat_vec`, written as a WebGPU compute shader in a JavaScript module: `WGSL`, `open(device)`,
 `matVec`, `parseVectors` and the on-card oracle `verify`. It takes the arrays `pack_q1_0` and `pack_act` give, with
@@ -175,7 +175,17 @@ the shape in a uniform in place of push constants.
 - `testing/webgpu/q1_oracle.sh` runs the oracle's five cases (`Q1_0_CASES`, written with the CPU kernel's products by
   the test `q1_0_vectors_for_webgpu`) in a headless browser: 12,264 of 12,264 rows bit-exact on the Radeon Vega 3
   (RADV, Dawn through Vulkan) and on SwiftShader ([record](../../testing/partial/0.5.0-webgpu-q1.txt)).
-- Not used by browseML yet, which computes on the CPU. No other card, browser or backend has been tried.
+- **The same kernel a second time, as a WebGL 2 fragment shader** (`GLSL`, `openGL`, `verifyGL`), for the browsers
+  that offer no WebGPU adapter, which is most on Linux: one pixel per row, the inputs as integer textures (floats as
+  their bits), the product's bits written to an integer target, the same exact fused multiply-add with `kept`.
+  12,264 of 12,264 rows bit-exact on the Radeon Vega 3 (ANGLE on Vulkan).
+- **Where it is used:** the Space's Admin panel, "Test the card" (and T mode's `gpu check`), in
+  `hf/space/browseml-gpu.js`. It runs the kernel on the visitor's card with three short cases from the oracle's
+  stream (608 rows; `browseml-q1-vectors.bin`, 537,520 bytes, written by the same test with
+  `BANKML_Q1_VECTORS_SMALL=1` and pinned by sha256: another file is refused and nothing runs). Through WebGPU where
+  the browser offers an adapter, through WebGL 2 otherwise, and through WebGL 2 too if WebGPU cannot run it.
+- No answer is computed with it: browseML computes every token on the CPU. No other card, browser or backend
+  (Direct3D, Metal) has been tried.
 
 ### `compute.rs` — Vulkan compute
 
@@ -302,6 +312,11 @@ pub fn status_json() -> String        // GET /bankml/usage's "gpu_limiter"
 - **The forward pass with the card working.** Every token oracle runs through `Weights::mv`, so with a verified card
   present they all run with the GPU computing its share. In 0.2.14 the whole 1-bit model passed at 1,064 of 1,064
   rows with the Vega 3 on 26 % of every matrix, and the greedy and sampling checks went through the same path.
+- **The browser kernels** (`hf/space/browseml-q1.js`) have their own run of the same cases, `testing/webgpu/q1_oracle.sh`
+  for WGSL (and `q1_oracle.html?via=webgl2` for the GLSL one, by hand):
+  a headless Chromium-family browser on the hardware card and on SwiftShader, against the CPU kernel's products
+  written by `q1_0_vectors_for_webgpu`. 12,264 of 12,264 rows on each
+  ([record](../../testing/partial/0.5.0-webgpu-q1.txt)). It is not in the release gate: it needs a browser and a card.
 - Unit tests: `software_renderers_are_never_selected_and_discrete_cards_come_first`, `discovery_never_panics`
   (`mod.rs`), `a_multi_card_flavor_is_one_device_with_its_count` (`hf.rs`), `header_and_string_words` (`spirv.rs`).
 
@@ -345,6 +360,10 @@ pub fn status_json() -> String        // GET /bankml/usage's "gpu_limiter"
   product.
 - **No Vulkan, no GPU.** Without a Vulkan loader, a usable card, or a passing verification, bankML runs on the CPU.
   Software renderers are never used.
+- **The browser kernels are proven per card, and on few so far.** Neither WGSL nor GLSL can forbid reassociation or
+  fusion, so the source is no proof: WGSL passes on the Radeon Vega 3 (RADV, Dawn through Vulkan) and SwiftShader,
+  GLSL on the Vega 3 (ANGLE on Vulkan); nothing else has been tried.
+  It is one invocation per row (not the eight-lane layout), 1-bit only, and gives no token.
 - **Remote cards are listed, never run.** `bankml gpu --remote` needs `curl` and the network; nothing is provisioned.
 - No discrete card has been measured yet, and llama.cpp's own Vulkan build has not been measured as a comparison
   ([TODO.md](../TODO.md)).

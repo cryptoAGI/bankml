@@ -41,6 +41,13 @@ first: row 1 of 256×4096 (layer-shaped): card 3e908487, CPU 3e908488 (one unit 
 ## the native kernels on the same card after the change to kernels.rs (bankml gpu --verify): unchanged
 q1_0_mat_vec, q1_0_mat_vec8, q2_0_mat_vec: every row of all five cases bit-exact (15 lines)
 
+## the Space's own check (Admin, "Check the card"; hf/space/browseml-gpu.js), after it was wired to this kernel
+# the page's check() called in the browser; the three short cases, the file pinned by sha256 4496c039…f18e
+local copy, headless with WebGPU forced on, the Vega 3:   ✓ bankML's 1-bit kernel through WebGPU: 608 of 608 rows have the CPU kernel's bits (3 cases, 22.4 ms on the card)
+live https://pythai-bankml.static.hf.space, the same way: ✓ bankML's 1-bit kernel through WebGPU: 608 of 608 rows have the CPU kernel's bits (3 cases, 22.3 ms on the card)
+local copy, the machine's ordinary browser (no adapter):  ✓ an integer sum through WebGL 2 (not bankML's kernel: this browser offers no WebGPU): 4096 of 4096 rows the same as the processor's
+# not run: a card that fails (the failure line has never been seen)
+# the third line is the stand-in sum that browsers without WebGPU got at that point; the next section replaced it
 ## the same kernel as a WebGL 2 fragment shader (GLSL ES 3.00; browseml-q1.js verifyGL), the Vega 3, 2026-12-20
 # testing/webgpu/q1_oracle.html?via=webgl2, headless with ANGLE on Vulkan; the five cases (sha256 07dedb0d…243b)
 q1_0_mat_vec 1000×512: 1000 of 1000 rows bit-exact
@@ -50,6 +57,7 @@ q1_0_mat_vec 4096×4096 (layer-shaped): 4096 of 4096 rows bit-exact
 q1_0_mat_vec 2048×12288 (layer-shaped): 2048 of 2048 rows bit-exact
 # the Space's panel, local copy, the machine's ordinary browser (no WebGPU adapter), the three short cases:
 ✓ passed. bankML's 1-bit kernel ran on this card through WebGL 2: all 608 results match the CPU's, bit for bit
+# the live Space, the same browser, after the upload: the same line, 608 of 608 through WebGL 2
 # not run: WebGL 2 on ANGLE's OpenGL or Direct3D backends, on SwiftShader, or on any other card
 
 ## what this shows, and what it does not

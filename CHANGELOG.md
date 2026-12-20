@@ -62,7 +62,7 @@ Vulkan kernel `q1_0_mat_vec` does it, with `open`, `matVec`, `parseVectors` and 
 - **The check runs without WebGPU too.** Where the browser offers no adapter it goes through WebGL 2: the same sum as
   a fragment shader over integer textures. The button was disabled without WebGPU, which is most browsers on Linux.
   On the development machine (Brave, no WebGPU adapter): 4,096 of 4,096 rows the same as the processor's.
-- **Not tested:** the WebGPU path. No browser at hand offers an adapter, so that shader has not run on any card.
+- The WebGPU path of this first check never ran on a card; the entry above replaces it with bankML's kernel, which has.
 
 ### The Space's page lands on a menu
 
