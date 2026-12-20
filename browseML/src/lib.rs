@@ -14,8 +14,10 @@
 //!   browseml_open(model_path, fork_json, n_ctx) -> 0 or an error code; out = the verified model as JSON, or the reason
 //!   browseml_chat(request_json) -> 0 or an error code; pieces stream to the import `browseml.piece`; out = the
 //!     `/v1/chat/completions` object (usage, timings, bankml_receipt) or {"error": …}
-//!   browseml_out_ptr() / browseml_out_len(), browseml_version() (into out)
+//!   browseml_out_ptr() / browseml_out_len(), browseml_version() (into out), browseml_gpu_status() and browseml_last_metrics() (into out)
 //! Imports (module "browseml"): piece(ptr, len) -> i32 (0 stops the answer), log(level, ptr, len).
+//! Imports (module "env"): the card, `bankml_gpu_*` (bankML/gpu/compute_webgpu.rs; `hf/space/browseml-gpu-host.js`
+//! serves them, or answers "no card").
 
 use engine::native::{engine_name, header_info, Native};
 use engine::serve::{completion_json, Json, NativeChat, Tally};
@@ -100,6 +102,25 @@ pub extern "C" fn browseml_out_len() -> usize {
 pub extern "C" fn browseml_version() -> usize {
     set_out(engine::VERSION);
     engine::VERSION.len()
+}
+
+/// bankML's own measurements of the last answer, as JSON into out (`null` before the first): the tokens it read,
+/// reused and wrote, its times, and the part of the 1-bit weight products a card computed while reading the prompt
+/// (`gpu_prompt_share`) and while writing (`gpu_share`). `energy_j` is `null` here: a browser gives no energy counter.
+#[no_mangle]
+pub extern "C" fn browseml_last_metrics() -> usize {
+    let s = engine::metrics::records().last().map(|r| r.json()).unwrap_or_else(|| "null".into());
+    set_out(&s);
+    s.len()
+}
+
+/// The card's work so far, as JSON into out (`null` when no card computes): its name, its share of each 1-bit matrix's
+/// rows, the products it took and those the CPU kept, as bankML's own worker counts them.
+#[no_mangle]
+pub extern "C" fn browseml_gpu_status() -> usize {
+    let s = engine::gpu::worker::status_json();
+    set_out(&s);
+    s.len()
 }
 
 /// As `bankml_open`: the guard, the sha256 pin, the native forward pass, or a refusal with serve's reason.

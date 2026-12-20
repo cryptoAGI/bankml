@@ -509,7 +509,7 @@ mod tests {
         let pool = Pool::new(2);
         let mut shares = Vec::new();
         for _ in 0..8 {
-            let Some(w) = Worker::open(&pool).unwrap() else {
+            let Some(w) = Worker::open(&pool, false).unwrap() else {
                 eprintln!("calibration: no usable GPU on this machine; skipped");
                 return;
             };

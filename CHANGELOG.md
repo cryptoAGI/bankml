@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### browseML gives a verified card a share of the rows, and counts this device's contribution
+
+The browser engine now does what the native one does: a card that reproduces the CPU kernel's bits computes a share of
+each 1-bit matrix's rows. Ported from the `browseml` branch (2c8192d, f383258, a32f81c, 863953d), not written anew.
+- **`bankML/gpu/compute_webgpu.rs`, `gpu/wgsl.rs`, `host.rs`:** `compute`'s API on WebAssembly over nine host imports
+  (`bankml_gpu_*`); bankML's own worker runs unchanged on top: its on-card oracle at open, its calibration, its limiter,
+  its per-shape timing. Q/K/V and gate/up go to the card together; prompts are read a micro-batch per dispatch.
+- **`hf/space/browseml-gpu-host.js`, `browseml-gpu-worker.js`:** the imports and the worker that holds the WebGPU
+  device. Needs threads (cross-origin isolation) and a WebGPU adapter; otherwise every import answers "no card".
+- **The page:** Admin's Graphics card panel says what share the card has and how many products it took; a switch,
+  and T mode's `gpu share on|off`, turn it off. Applies on the next load.
+- **This device's contribution, counted:** the engine reports each answer's own counts (`browseml_last_metrics`):
+  tokens read, reused and written, held against the receipt, and the card's part of the reading and of the writing.
+  **Joules are not given in a browser: it has no energy counter, and the page says so.**
+- **`metrics.rs`: `gpu_prompt_share`**, and the card's rows are now counted on every path. Grouped products and
+  prompt reading were not counted, so `gpu_share` would have under-reported a card in a browser.
+- **Measured** ([record](testing/partial/0.5.0-browse-card-share.txt)), the Radeon Vega 3, three alternating rounds:
+  12 of 12 answers identical with the card off and on; token counts equal to the receipt's on every answer;
+  **no gain**: about 4.3 to 4.7 tokens/s reading and 3.1 to 3.3 writing either way, and about 1.8 J per token either
+  way by the processor's own counter. The card computed 9 to 28 % of the reading and 3 to 9 % of the writing.
+- **Checked:** browseML's Node oracle 3 of 3 against llama-server's record; natively, the greedy oracle on Bonsai-8B
+  with the card made to compute, 6 of 6; `bankml gpu --verify`; clippy and the tests.
+- **Not done:** the release gate; the whole page asking with the card on (the machine ran out of memory); any other
+  card or browser. A browser must offer WebGPU: where it does not, the CPU computes everything as before.
+- Left on the branch: the token tile (8f5e930) and the Vulkan grouped submissions and token dimension (f618309,
+  bbe7419), which change the native card path and need the gate.
+
 ### The card test runs the real kernel in every browser, and says so in one line
 
 `hf/space`: Admin's Graphics card panel. Where a browser offered no WebGPU adapter (most on Linux), the test ran a

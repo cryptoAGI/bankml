@@ -50,7 +50,8 @@ const SETTINGS_KEY = "bankml.space.settings";
 // and the default there: a phone that reports 4 GB starts at 2048, not 4096
 const ctxCap = () => { const m = navigator.deviceMemory; return typeof m !== "number" ? null : m <= 2 ? 1024 : m <= 4 ? 2048 : null; };
 const DEFAULTS = { threads: 0 /* 0: every core */, ctx: Math.min(4096, ctxCap() || 4096), maxTokens: 256, lean: true, removeAfterSession: false, spaceModel: "ternary",
-  gpu: true /* read the graphics card */, gpuPower: "high-performance" /* which card, where a device has two */ };
+  gpu: true /* read the graphics card */, gpuPower: "high-performance" /* which card, where a device has two */,
+  gpuShare: true /* a card that passes bankML's test computes its share of the rows (WebGPU and threads; on the next load) */ };
 export const settings = (() => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") }; } catch { return { ...DEFAULTS }; } })();
 export function setSettings(change) {
   Object.assign(settings, change);
@@ -65,6 +66,7 @@ export const stats = {
   local: null,        // the visitor's own bankml serve, when connected
   gpu: null,          // the device's graphics card as the browser gives it (browseml-gpu.js), or { off: true }
   gpuCheck: null,     // the last test of the card: { ok, via, rows, mismatches, … } or { error }
+  gpuWork: null,      // the card's work in the engine, as bankML's own worker counts it (browseml.gpuStatus), or null
   emit() { window.dispatchEvent(new CustomEvent("bankml:stats")); },
 };
 window.bankmlStats = stats;
@@ -349,7 +351,7 @@ function browseSelf(v) {
   return "SELF (measured by bankML just now):\n" + [
     `- the model I am running: ${v.model} (sha256 ${v.sha256.slice(0, 16)}…), bankML ${v.version}, verified (guard ${v.guard})`,
     `- where I am running: in the visitor's own web browser, compiled to WebAssembly (browseML), ${v.threads} thread${v.threads > 1 ? "s" : ""} of their CPU — no server`,
-    `- the graphics card of this device: ${stats.gpu && !stats.gpu.off ? gpu.nameOf(stats.gpu) : "not read"} — not used: I compute every token on the CPU`,
+    `- the graphics card of this device: ${stats.gpu && !stats.gpu.off ? gpu.nameOf(stats.gpu) : "not read"} — ${stats.gpuWork ? `it passed my test and computes ${Math.round(stats.gpuWork.share * 100)}% of each 1-bit matrix's rows; the CPU computes the rest` : "not used: I compute every token on the CPU"}`,
     `- prompt reading speed of my last answer: ${n(t.prompt_per_second, " tokens per second")}`,
     `- generation speed of my last answer: ${n(t.predicted_per_second, " tokens per second")}`,
   ].join("\n");
@@ -384,8 +386,9 @@ export async function loadBrowse(progressLine) {
         });
       }
     }, (level, text) => log(level === 0 ? "error" : level === 1 ? "warn" : "engine", text),
-    { threads: settings.threads || undefined, ctx: settings.ctx });
-    stats.browse = { ...v, load_ms: performance.now() - t0 }; stats.emit();
+    { threads: settings.threads || undefined, ctx: settings.ctx, gpu: settings.gpu && settings.gpuShare ? settings.gpuPower : "off" });
+    stats.browse = { ...v, load_ms: performance.now() - t0 }; stats.gpuWork = browseml.gpuStatus; stats.emit();
+    if (stats.gpuWork) log("gpu", "the card passed bankML's own test: it computes a share of each 1-bit matrix's rows where timing shows it faster");
     const done = `✓ ${v.model} verified by bankML ${v.version} · sha256 ${v.sha256.slice(0, 12)}… · ${v.threads} thread${v.threads > 1 ? "s" : ""} · ready in ${secs((performance.now() - t0) / 1000)}`;
     say(done); $("browseprogress").hidden = true; $("browsestatus").className = "status is-ok";
     activity.set(done); setTimeout(() => { if (stats.activity === done) activity.clear(); }, 6000);
@@ -405,7 +408,7 @@ export async function loadBrowse(progressLine) {
 }
 /** Stop browseML and load it again with the current settings (threads, context); the model stays cached. */
 export async function reloadBrowse() {
-  browseml.unload();
+  browseml.unload(); stats.gpuWork = null;
   stats.browse = null; stats.emit();
   return loadBrowse();
 }
@@ -473,8 +476,16 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
   activity.clear();
   const promptN = tm.prompt_n ?? result.usage?.prompt_tokens, completion = tm.predicted_n ?? result.usage?.completion_tokens ?? 0;
   const total = performance.now() - t0, ttft = first === null ? null : first - t0;
+  // this device's contribution, as the engine itself counted it (browseml_last_metrics), held against the receipt:
+  // tokens read (computed, and reused from the last turn), tokens written, and the card's part of the 1-bit products
+  const em = browseml.lastMetrics, device = em ? {
+    read_n: em.prompt_tokens - em.cached_tokens, reused_n: em.cached_tokens, written_n: em.completion_tokens,
+    agrees: !!receipt && receipt.prompt_tokens === em.prompt_tokens && receipt.completion_tokens === em.completion_tokens,
+    card_read: em.gpu_prompt_share, card_write: em.gpu_share, card_ms: em.gpu_ms, energy_j: em.energy_j } : null;
+  if (device && !device.agrees) log("error", `the engine counted ${em.prompt_tokens} + ${em.completion_tokens} tokens and the receipt says ${receipt ? `${receipt.prompt_tokens} + ${receipt.completion_tokens}` : "nothing"}`);
   record({ mode: "browse", prompt_n: promptN, predicted_n: completion, cache_n: tm.cache_n, prompt_tps: tm.prompt_per_second,
-           gen_tps: tm.predicted_per_second, ttft_ms: ttft, total_ms: total, ok, memory: browseml.memoryBytes });
+           gen_tps: tm.predicted_per_second, ttft_ms: ttft, total_ms: total, ok, memory: browseml.memoryBytes, device });
+  stats.gpuWork = browseml.gpuStatus;
   if (!completion || !text.trim()) { log("warn", "no delivery: bankML in this browser counted no completion tokens"); throw new NoDelivery(noDelivery("bankML in this browser")); }
   log(receipt ? (ok ? "ok" : "error") : "warn", receipt
     ? `receipt ${ok ? "✓" : "✗"} · ${promptN} + ${completion} tokens · ${(total / 1000).toFixed(1)} s · ${Number(tm.predicted_per_second || 0).toFixed(2)} tok/s`
@@ -923,7 +934,7 @@ async function clientEnv() {
     const name = gpu.nameOf(d);
     bits.push(`GPU ${name.length > 80 ? name.slice(0, 80).replace(/[\s,(]+\S*$/, "") + "…" : name}`, d.webgpu ? `WebGPU yes${d.software ? " (software)" : ""}` : "WebGPU no");
     $("env_client").title = `GPU ${name}${d.reason ? " — " + d.reason : ""}`;
-    log("gpu", `${name} · reached through ${d.webgpu ? "WebGPU" + (d.software ? " (software renderer)" : "") : d.webgl2 ? "WebGL 2" : "nothing"} · not used for answers`);
+    log("gpu", `${name} · reached through ${d.webgpu ? "WebGPU" + (d.software ? " (software renderer)" : "") : d.webgl2 ? "WebGL 2" : "nothing"} · ${d.webgpu && !d.software && settings.gpuShare ? "computes a share of the rows once it passes bankML's test" : "not used for answers"}`);
   } else { stats.gpu = { off: true }; bits.push("graphics card not read (switched off under Admin)"); $("env_client").title = ""; }
   const c = caps();
   bits.push(c.simd ? "WebAssembly SIMD yes" : "WebAssembly SIMD no (browseML unavailable)", c.isolated ? "threads yes" : "one thread (not isolated)");
@@ -1098,10 +1109,11 @@ const pageCommands = [
       ctx.send(n ? ex[n - 1] : a);
     } },
   { id: "page-gpu", label: "Graphics card", command: "gpu", aliases: ["card"], icon: "▣", defaultHidden: true,
-    description: "gpu [check|on|off|high|low] - this device's graphics card: what the browser gives, a check of it, the controls",
+    description: "gpu [check|share on|share off|on|off|high|low] - this device's graphics card: what the browser gives, a test of it, its share of the rows",
     async run(ctx) {
       const a = (ctx.args[0] || "").toLowerCase();
       if (a === "on" || a === "off") { setSettings({ gpu: a === "on" }); return ctx.print(a === "on" ? "the graphics card is read" : "the graphics card is not read"); }
+      if (a === "share") { const on = (ctx.args[1] || "on").toLowerCase() !== "off"; setSettings({ gpuShare: on }); return ctx.print(on ? "a card that passes the test computes its share, from the next load of browseML" : "the CPU computes everything, from the next load of browseML"); }
       if (a === "high" || a === "low") { setSettings({ gpuPower: a === "high" ? "high-performance" : "low-power" }); return ctx.print(`asking the browser for the ${settings.gpuPower} card`); }
       if (a === "check") {
         const r = await checkGpu();
@@ -1110,7 +1122,8 @@ const pageCommands = [
       const d = stats.gpu;
       if (!d || d.off) return ctx.print("the graphics card is not read. gpu on · off · high · low · check");
       ctx.print(`${gpu.nameOf(d)} · reached through ${d.webgpu ? `WebGPU${d.software ? " (software renderer)" : ""}` : d.webgl2 ? "WebGL 2" : "nothing"}`);
-      ctx.print("browseML computes every token on the CPU: the card is not used for answers. gpu check · on · off · high · low");
+      const k = stats.gpuWork;
+      ctx.print(`${k ? `the card computes ${Math.round(k.share * 100)}% of each 1-bit matrix's rows (${k.products_on_card} products so far); the CPU computes the rest` : "the CPU computes every token: the card has no share (it needs WebGPU, threads and a passed test)"}. gpu check · share on|off · on · off · high · low`);
     } },
   { id: "page-logs", label: "This page's log", command: "logs", icon: "☰", defaultHidden: true,
     description: "logs - open the page's log (under Admin)",

@@ -35,7 +35,10 @@ pub fn push(r: Record); pub fn records() -> Vec<Record>; pub fn json() -> String
   charges the prompt to the answer. Each is `null` when the counter cannot be read.
 - Since 0.4.8 a record says who computed it. `kernel` is `lookup` or `rows` for a 1-bit model. `gpu_share` is the part of the
   generation's weight products a card computed (0 to 1), `gpu_ms` the time the card had work in hand, which includes any wait for the
-  CPU to finish its own rows and so is an upper bound. Both are `null` when no card works; prompts are read by the CPU.
+  CPU to finish its own rows and so is an upper bound. Both are `null` when no card works.
+  `gpu_prompt_share` is the same part for the prompt: 0 where the card's kernel takes one token at a time (Vulkan: the
+  CPU reads prompts), a measured part on WebGPU, whose kernel reads a micro-batch's tokens in one dispatch. Every path
+  that hands rows to a card is counted: one matrix, a group (Q/K/V, gate/up), and a micro-batch.
 - `Record::json` adds the derived `prompt_tps`, `eval_tps` and `joules_per_token` to the stored fields.
 - Since the release after 0.4.93: `Totals` (`metrics::totals()`) sums every completion since the engine started, which the
   ring of 256 cannot; `/bankml/metrics` carries it as `since_start` (`completions`, `prompt_tokens`,

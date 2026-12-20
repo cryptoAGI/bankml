@@ -16,6 +16,13 @@ const CACHE = "browseml-models";
 let worker = null, ready = null, busy = null;
 /** The engine's WebAssembly memory after its last open or answer, in bytes (0 when not loaded). */
 export let memoryBytes = 0;
+/** The card's work as bankML's own worker counts it after the last open or answer (its name, its share of each 1-bit
+ *  matrix's rows, the products it took and those the CPU kept), or null when no card computes. */
+export let gpuStatus = null;
+/** bankML's own measurements of the last answer (tokens read, reused and written, times, the card's part of the
+ *  work reading and writing; `energy_j` null: a browser has no energy counter), or null. */
+export let lastMetrics = null;
+const readGpu = (t) => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
 
 /** The most threads the engine takes, however many cores the browser reports. */
 export const MAX_THREADS = 8;
@@ -58,7 +65,7 @@ export const isBusy = () => !!busy;
 export function unload() {
   if (busy) throw new Error("browseML is writing an answer: wait for it to finish");
   if (worker) worker.terminate();
-  worker = null; ready = null; memoryBytes = 0;
+  worker = null; ready = null; memoryBytes = 0; gpuStatus = null;
 }
 /** The model's bytes in this browser's cache, or 0. */
 export async function cachedBytes() { try { const r = await (await caches.open(CACHE)).match(MODEL.url); return r ? +(r.headers.get("Content-Length") || MODEL.bytes) : 0; } catch { return 0; } }
@@ -81,7 +88,7 @@ export function load(progress, log, opts = {}) {
   loading = loadOnce(progress, log, opts).finally(() => { loading = null; });
   return loading;
 }
-async function loadOnce(progress, log, { threads: want, ctx = 4096 } = {}) {
+async function loadOnce(progress, log, { threads: want, ctx = 4096, gpu = "off" } = {}) {
   const [bytes, fork] = await Promise.all([fetchModel(progress), fetch(MODEL.fork).then((r) => { if (!r.ok) throw new Error("the model's FORK.json is missing"); return r.text(); })]);
   progress(MODEL.bytes, MODEL.bytes, "verify");
   worker = new Worker(new URL("./browseml-worker.js", import.meta.url), { type: "module" });
@@ -89,10 +96,10 @@ async function loadOnce(progress, log, { threads: want, ctx = 4096 } = {}) {
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.type === "log") log(m.level, m.text);
-      else if (m.type === "opened") { memoryBytes = m.memory || 0; m.rc === 0 ? resolve({ ...JSON.parse(m.out), threads: m.threads, ctx, build: m.build }) : reject(new Error(m.out)); }
+      else if (m.type === "opened") { memoryBytes = m.memory || 0; gpuStatus = readGpu(m.gpu); m.rc === 0 ? resolve({ ...JSON.parse(m.out), threads: m.threads, ctx, build: m.build }) : reject(new Error(m.out)); }
     };
     worker.onerror = (e) => reject(new Error(e.message || "the engine could not start"));
-    worker.postMessage({ type: "open", name: MODEL.name, bytes, fork, threads: Math.max(1, Math.min(threads(), want || threads())), ctx }, [bytes]);
+    worker.postMessage({ type: "open", name: MODEL.name, bytes, fork, threads: Math.max(1, Math.min(threads(), want || threads())), ctx, gpu }, [bytes]);
   });
   ready = verified;
   return verified;
@@ -113,7 +120,9 @@ export function chat(request, onPiece, log) {
       else if (m.type === "done") {
         busy = null;
         memoryBytes = m.memory || memoryBytes;
-        if (m.rc === -99) { ready = null; worker.terminate(); worker = null; }  // the engine trapped: load it again
+        if (m.gpu !== undefined) gpuStatus = readGpu(m.gpu);
+        lastMetrics = readGpu(m.metrics);
+        if (m.rc === -99) { ready = null; worker.terminate(); worker = null; gpuStatus = null; }  // the engine trapped: load it again
         const j = (() => { try { return JSON.parse(m.out); } catch { return { error: { message: m.out } }; } })();
         m.rc === 0 ? resolve(j) : reject(new Error(j.error ? j.error.message : m.out));
       }

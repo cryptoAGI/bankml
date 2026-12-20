@@ -951,6 +951,10 @@ impl Weights {
                     Some(w) => w.begin_many(m.name, m.bytes, m.rows, cols)?,
                     None => 0,
                 };
+                if worker.is_some() {
+                    let per_row: usize = cols.iter().map(|c| c.n()).sum();
+                    crate::metrics::count_product(m.rows * per_row, g * per_row);
+                }
                 if g == 0 {
                     match cols.first().and_then(|c| self.packed(m, c.n())) {
                         Some(p) => q1_0_lut::mat_mul_par(&self.pool, m.bytes, p, m.rows, cols, &mut out),
@@ -1023,6 +1027,7 @@ impl Weights {
                 let mats: Vec<(&str, &[u8], usize)> = ms.iter().map(|m| (m.name, m.bytes, m.rows)).collect();
                 if let Some(gs) = worker.begin_group(&mats, a)? {
                     let rb = a.n() / QK1_0 * Q1_0_BYTES;
+                    crate::metrics::count_product(ms.iter().map(|m| m.rows).sum::<usize>() * a.n(), gs.iter().sum::<usize>() * a.n());
                     {
                         let mut rest: Vec<&mut [f32]> = outs.iter_mut().zip(&gs).map(|(o, &g)| &mut o[g..]).collect();
                         self.pool.rows_multi(&mut rest, &|s, r0, o| q1_0::mat_vec(&ms[s].bytes[(gs[s] + r0) * rb..], o.len(), a, o));
