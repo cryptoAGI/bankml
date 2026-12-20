@@ -38,6 +38,7 @@ Every page, and what it is for. New here? Read [why bankML](why-bankml.md), then
 | [thesis.md](thesis.md) | the argument in full: exact and precise first, then efficient and optimized |
 | [thesis/llms.txt](thesis/llms.txt) | the thesis for language models: claim, terms, propositions, limits, citation |
 | [oracles.md](oracles.md) | everything bankML is checked against: what, how, where, and what it last found |
+| [webgpu.md](webgpu.md) | WebGPU as bankML uses it: finding a card with no setting taking part, what an adapter says of itself, what a card must have, the same bits in WGSL, with sources |
 | [PERFORMANCE.md](PERFORMANCE.md) | every speed and energy figure, with the machine and the command behind it |
 | [research.md](research.md) | the field, with papers: Rust engines, 1-bit and ternary kernels, verifiable inference |
 | [nvidia-thrust.md](nvidia-thrust.md) | where NVIDIA Thrust could and could not speed up bankML and browseML |

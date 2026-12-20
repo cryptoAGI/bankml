@@ -308,6 +308,7 @@ imports (`bankml_gpu_adapter/open/buffer/write/free/pipeline/submit/wait/allocat
 worker that holds the WebGPU device; the engine thread blocks in `Atomics.wait` until a result lands in its output
 buffer's mirror. Discovery lists the page's adapter as backend `webgpu`; a fallback or software adapter (SwiftShader)
 is a CPU and never used. The verification, the calibration and the limiter are unchanged. Hosts: [host.md](host.md).
+The WebGPU rules bankML relies on, with their sources: [webgpu.md](../webgpu.md).
 
 In the Space the imports are `hf/space/browseml-gpu-host.js` and the worker is `browseml-gpu-worker.js`, started by
 the engine worker when the page is cross-origin isolated (threads) and the browser offers a WebGPU adapter; otherwise

@@ -8,6 +8,8 @@ export const MODEL = {
   name: "Bonsai-1.7B-Q1_0.gguf",
   title: "Bonsai-1.7B · 1-bit (Q1_0)",
   bytes: 248302272,
+  // what one token costs in 1-bit products: every Q1_0 matrix once (the model's header; the embedding is a lookup)
+  q1Rows: 573440, q1Weights: 1409286144,
   url: "https://huggingface.co/prism-ml/Bonsai-1.7B-gguf/resolve/210a9e99f79cb184909d49595906526eb2b3dd9a/Bonsai-1.7B-Q1_0.gguf",
   fork: "browseML/Bonsai-1.7B-Q1_0.gguf.FORK.json",
 };

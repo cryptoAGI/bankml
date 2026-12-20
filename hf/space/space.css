@@ -105,6 +105,16 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 .dadvice{margin:0;padding-left:18px;font-size:13.5px;line-height:1.45}
 .dadvice li{margin:0 0 6px} .dadvice li.warn::marker{color:rgb(var(--am))} .dadvice li.ok::marker{color:var(--candle-green)}
 .dnote{font-size:13px;margin:4px 0 0} .dnote.warn{color:rgb(var(--am))}
+.dmeasure{margin-top:8px} .dmeasure p{margin:6px 0 0 !important;opacity:.9}
+.dmeasure table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.dmeasure th,.dmeasure td{text-align:right;padding:3px 6px;border-bottom:1px solid var(--rule)} .dmeasure th:first-child,.dmeasure td:first-child{text-align:left}
+.dmeasure th{font-weight:600;opacity:.7}
+.dsub{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin:14px 0 4px}
+.dcheck{display:flex;gap:8px;align-items:flex-start;margin:6px 0} .dcheck input{margin-top:3px;flex:none}
+.dresult{margin:8px 0 2px;padding:8px 10px;border-radius:8px;border:1px solid var(--rule);border-left-width:3px;font-size:13px}
+.dresult.ok{border-left-color:#3ddc84} .dresult.warn{border-left-color:rgb(var(--am))}
+.dresult p{margin:0} .dresult-meta{opacity:.75;margin-top:4px !important}
+.dresult ul{margin:6px 0 0;padding-left:18px;opacity:.85;font-family:ui-monospace,monospace;font-size:12px}
 .dnow{font:12.5px ui-monospace,Menlo,monospace;color:var(--btc-orange);margin:0 0 10px;min-height:1.2em}
 /* what is happening now: fixed at the top, above everything but the field's own windows */
 .activity{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:1500;max-width:min(860px,calc(100vw - 24px));
