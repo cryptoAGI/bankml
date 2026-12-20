@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### browseML knows the device's graphics card, and the page has controls for it
+
+`hf/space/browseml-gpu.js`, with a Graphics card panel under Admin and T mode's `gpu`:
+- **What the browser gives:** the card's name (WebGPU's adapter, or WebGL's name), whether the adapter is a software
+  renderer, 16-bit floats in shaders, the largest buffer, and whether Bonsai-1.7B's weights would fit in one.
+  When there is no adapter the reason is given. "this device" and the engine's own description of itself carry it.
+- **Controls, kept in the browser:** read the card or not; which card where a device has two (high performance or low
+  power); "Check the card".
+- **The check** runs one compute shader (4,096 rows of 2,048 sign bits: xor and population count) and compares every
+  result with the processor's, with both times. Integers, so the same on any card.
+- **It does not compute answers.** browseML is WebAssembly on the CPU, and the page says so beside the card. The check
+  is not bankML's kernel, whose floating-point sums need their own oracle before a card may give a token.
+- **Not tested where it matters:** the development machine's browser offers no WebGPU adapter, so the detection of a
+  missing adapter is seen working and the shader has not run on any card.
+
 ### The Space's page lands on a menu
 
 `hf/space`: the page opened on everything at once, with the field to ask in docked before anything was chosen.

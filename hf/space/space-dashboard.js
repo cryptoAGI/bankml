@@ -23,7 +23,7 @@ const lowCap = () => { const m = navigator.deviceMemory; return typeof m !== "nu
 // a token is about 3.6 characters of English for this tokenizer: an estimate, said as one
 const tokensOf = (chars) => Math.round(chars / 3.6);
 
-let storage = null, kept = [], persistedNow = null, confirmClear = false;
+let storage = null, kept = [], persistedNow = null, confirmClear = false, checking = false;
 async function refreshStorage() {
   try { storage = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch { storage = null; }
   try { storage = { ...(storage || {}), model: await browseml.cachedBytes() }; } catch {}
@@ -215,6 +215,29 @@ function render() {
       onclick: async () => { const p = await fetcher.askPersist(); await refreshStorage(); alertLine(p ? "persistent storage granted" : "the browser did not grant persistent storage (it decides; a bookmarked or installed site is more likely to get it)"); render(); } })),
     after, clearRow);
 
+  // the graphics card: what the browser gives, the controls, and a check of it (browseml-gpu.js, through bankml-chat.js)
+  const g = st.gpu, gc = st.gpuCheck, G = window.bankmlGpu;
+  const gRows = !S.gpu ? [["graphics card", "not read: switched off here"]]
+    : !g || g.off ? [["graphics card", "reading…"]]
+    : [["graphics card", G ? G.nameOf(g) : "—"],
+       ["WebGPU", g.webgpu ? (g.software ? "yes, but a software renderer: the processor, not a card" : "yes") : `no — ${g.reason}`, g.webgpu && !g.software ? "ok" : "warn"],
+       ...(g.webgpu ? [["16-bit floats in shaders", g.f16 ? "yes" : "no"],
+                       ["largest buffer", `${MB(g.limits.maxBufferSize)} · one binding ${MB(g.limits.maxStorageBufferBindingSize)}`],
+                       [`would hold ${browseml.MODEL.title}`, g.holdsModel ? `yes (${MB(browseml.MODEL.bytes)} in one buffer)` : `no: ${MB(browseml.MODEL.bytes)} is over a limit above`, g.holdsModel ? "ok" : "warn"]] : []),
+       ["used for answers", "no — browseML computes every token on the CPU"],
+       ["last check", !gc ? "not run" : gc.error ? `could not run: ${gc.error}` : `${gc.ok ? "✓ the same" : "✗ different"}: ${gc.rows} rows of ${gc.bits} sign bits, ${gc.mismatches} differ from the processor's · card ${fmt(gc.card_ms, 1, " ms")}, processor ${fmt(gc.cpu_ms, 1, " ms")}`, !gc ? "" : gc.ok ? "ok" : "warn"]];
+  const gpuCard = card("Graphics card",
+    kv(gRows),
+    el("label", { className: "drow" }, el("input", { type: "checkbox", checked: !!S.gpu, onchange: (e) => set({ gpu: e.target.checked }) }), " read this device's graphics card (its name and limits; kept in this browser)"),
+    el("label", { className: "dctl" }, el("span", { textContent: "which card" }),
+      el("select", { disabled: !S.gpu, onchange: (e) => set({ gpuPower: e.target.value }) },
+        el("option", { value: "high-performance", selected: S.gpuPower !== "low-power", textContent: "the fastest (high performance)" }),
+        el("option", { value: "low-power", selected: S.gpuPower === "low-power", textContent: "the one that saves power" })),
+      el("small", { textContent: "matters where a device has two; the browser decides" })),
+    el("div", { className: "drow" }, el("button", { type: "button", textContent: checking ? "Checking the card…" : "Check the card", disabled: checking || !S.gpu || !(g && g.webgpu),
+      onclick: async () => { if (!G) return; checking = true; render(); try { await G.check(); } finally { checking = false; render(); } } })),
+    el("p", { className: "dnote", textContent: "The check runs one compute shader on the card (sign bits, xor, population count) and compares every result with the processor's. It shows that the card computes correctly here; it is not bankML's kernel, and no answer comes from the card." }));
+
   const o = mode === "local" ? ownRows() : null;
   const energyCard = mode === "local"
     ? card("Energy, measured by your bankML", ...(o ? [kv(o.energy), el("p", { className: "dnote", textContent: o.measuresEnergy ? "The processor's own counter, what it draws at rest included." : "Your bankML cannot read the processor's energy counter. On Linux: ./install.sh power, then restart it." })]
@@ -227,7 +250,7 @@ function render() {
   root.replaceChildren(el("h2", { textContent: "This computer — controls and diagnostics" }),
     el("p", { className: "dlede", role: "status", textContent: notice || `Everything here is measured in this browser and stays in it. ${cores} logical cores · ${isolated ? "cross-origin isolated: threads on" : "not isolated: one thread"}.` }),
     el("p", { className: "dnow", id: "dash-now", textContent: st.activity ? "now: " + st.activity : "now: idle" }),
-    el("div", { className: "dgrid" }, who, controls, usage, energyCard, ownCard, mem, disk, adv));
+    el("div", { className: "dgrid" }, who, controls, usage, energyCard, ownCard, mem, gpuCard, disk, adv));
 }
 // a notice (what a button just did, such as the bytes a clear freed) is state, not a write into the DOM: render() rebuilds
 // every card, so a line written straight into .dlede was replaced by the next render before anyone could read it
