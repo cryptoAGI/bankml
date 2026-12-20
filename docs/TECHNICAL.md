@@ -1,6 +1,6 @@
 # bankml: verified low-bit inference on commodity CPUs — a technical report
 
-*Professor Codephreak and Gregory L. Magnusson · cryptoAGI · 2026. Written at bankml v0.2.0 (2026-09-29); its status
+*[Professor Codephreak](https://github.com/Professor-Codephreak) and Gregory L. Magnusson · cryptoAGI · 2026. Written at bankml v0.2.0 (2026-09-29); its status
 sections (§IV.4, §VI) brought up to date on 2026-10-06, when v0.3.6 is the latest release and 0.3.7–0.3.9 are
 unreleased on the development branch ([CHANGELOG.md](../CHANGELOG.md) is the source of truth for both). Companion to
 [PERFORMANCE.md](PERFORMANCE.md), which holds every measurement cited here with the command that reproduces it;
@@ -35,8 +35,10 @@ Every cryptographic construction is checked against a published value.
 
 ## Thesis — Professor Codephreak and Gregory L. Magnusson
 
-*The design intent this report tests is that of bankml's authors, Professor Codephreak and Gregory L. Magnusson,
-stated in their own words over the course of the project (Codephreak and Magnusson 2026). It is recorded here as
+▶ **[Listen: Savante reads this thesis on rage.pythai.net](https://rage.pythai.net/savante-reads-the-bankml-thesis/)** · press LISTEN there and the text follows her voice · or download [the reading in bankML's own Savante voice](../sAGI/voice/export/Savante-thesis.opus) (16 minutes, Ogg Opus, 4.5 MB; GitHub shows the file and does not play it)
+
+*The design intent this report tests is that of bankml's authors, [Professor Codephreak](https://github.com/Professor-Codephreak) and Gregory L. Magnusson,
+stated in their own words over the course of the project ([Codephreak and Magnusson 2026](#ref-codephreak-magnusson-2026)). It is recorded here as
 their thesis; the sections that follow measure the work against it. The thesis also stands alone, with its
 argument, in [thesis.md](thesis.md).*
 
@@ -44,22 +46,22 @@ argument, in [thesis.md](thesis.md).*
 (2026-07-04). bankml was not begun from a design document. It was begun, on the instruction to "create llama.cpp rust
 version todo as bankml.rs" (2026-09-25), after a working architecture existed and had been measured: a 1-bit Bonsai-8B
 served by llama.cpp b11192 on a two-core server. The Rust runtime inherits a proven system's behaviour as its
-specification, which is why exactness against that system's compiled code (§III.4) is its first criterion.
+specification, which is why exactness against that system's compiled code ([§III.4](#iii4-the-oracle-exactness-against-the-compiled-reference)) is its first criterion.
 
 **Three design goals: "optimization, succinct, and verified response"** (2026-09-25). Optimization is measured,
 never quoted; succinctness is a budget (one crate, no runtime dependencies, one static binary); and a verified
-response is a property of every answer — a model that cannot be verified does not answer (§III.1).
+response is a property of every answer — a model that cannot be verified does not answer ([§III.1](#iii1-verified-response-three-gates-before-an-answer)).
 
 **The standing machine is the CPU you already have.** One server has been shown to be enough to power one
 autonomous AI system, at a running cost of about one dollar a day, with inference drawn from the local CPU and free
 tiers. A runtime that makes a commodity CPU sufficient is therefore not an optimization of the system; it is the
-condition of its economics. Accelerators are rented for events, not owned (§I.1).
+condition of its economics. Accelerators are rented for events, not owned ([§I.1](#i1-low-bit-models-are-memory-bound-on-a-cpu)).
 
 **Consume the inference, and prefer the better answer.** "If there is inference mindX needs to consume it, however
 long it takes" (2026-09-26); and, for the review office that runs on these models, "a better answer is more important
 than speed where speed under one minute is fine for now" (2026-09-26). This ordering — quality first, bounded by a
 latency the use can bear — is why the ternary model, the better and the slower of the two, is the one this runtime
-must make fast (§I.2).
+must make fast ([§I.2](#i2-the-reference-implementation-leaves-a-measured-gap)).
 
 **Know the limit, and code around it.** "They should know limits and be able to code around them" (2026-09-26). For a
 runtime this reads two ways, both implemented: it knows the limits of what it may load — the guard refuses, with its
@@ -70,7 +72,7 @@ slow, the answer is not to accept the limit but to write the kernel that removes
 focusing on optimization and performance including oracle feedback" (2026-09-28). Each release ran a gate whose record
 is published ([`testing/results/`](../testing/results/)). A speed counts only when every oracle has passed on the same code, and a variant that
 is bit-exact but not reliably faster is recorded and not shipped ([`testing/experiments/`](../testing/experiments/)). The negative results are
-part of the evidence: they are how the limit of §IV.5 is known rather than assumed.
+part of the evidence: they are how the limit of [§IV.5](#iv5-the-floor-and-the-limit-of-the-test-core) is known rather than assumed.
 
 **Use the machine at hand.** "Use this laptop hardware" (2026-09-28). Every measurement in this report was taken on
 a two-core laptop, and the runtime serves Savante there. Where the machine disturbs a measurement (swap full, other
@@ -80,83 +82,98 @@ load), the record says so and the measurement is re-run rather than smoothed.
 keeping local data private and still verifiable" (2026-09-28). The transcript, the operator's notes and a viewer's
 layout stay where they were made: on disk, or in the browser's local storage. What travels is a commitment: a sha256,
 a CIDv1, a Merkle root. Whoever holds the root can check any single exchange they are shown against it, without holding
-the rest (§III.6). The same construction binds Savante's canon to her iNFT ledger.
+the rest ([§III.6](#iii6-proof-of-data-without-the-data)). The same construction binds Savante's canon to her iNFT ledger.
 
 ### Contributions
 
 What this work contributes, stated so each can be checked against the code (file names are in this repository)
-and the measurements (PERFORMANCE.md).
+and the measurements ([PERFORMANCE.md](PERFORMANCE.md)).
 
-1. **A verified-response runtime architecture.** A model is admitted only through three gates: a header guard, a
-   provenance pin, and a bit-exactness oracle. Since 0.0.6 every answer carries a receipt: model hash, guard verdict,
-   token counts, timings, and the sha256 of the answer text (`serve.rs`). The contribution is the ordering: correctness
-   is established before speed is measured, and a model that cannot be verified does not answer (§III.1).
-2. **A header-only GGUF guard for the three low-bit traps.** From the file header alone, without reading tensor data,
-   the guard returns *play*, *refuse* or *need more* against a named engine. It refuses (1) fork-only types
-   (`PQ2_0` = 142, `PTQ1_0` = 143), which mainline rejects safely; (2) legacy `Q2_0` whose group-128 bytes are filed
-   under type 42, which mainline reads as group-64 — detectable as a size mismatch; and (3) Bonsai 2 `Q2_0` in a rotated
-   basis, which mainline loads and answers in fluent nonsense — the dangerous case, visible only by name. The Python
-   original (vendored as [`testing/gguf_guard.py`](../testing/gguf_guard.py)) and the Rust port (`gguf.rs`) agree JSON-for-JSON on every case (28 of 28 in the 0.1.5–0.2.0 gates, with the
-   real file; 18 of 18 synthetic in the published tree).
-3. **Provenance forks and the pin.** The models are forked with provenance to `PYTHAI/Bonsai-8B-gguf-fork` and
-   `PYTHAI/Ternary-Bonsai-8B-gguf-fork`, each with a `FORK.json` recording the upstream revision and every file's
-   sha256; `bankml pin` refuses a file whose hash differs and names both hashes (`sha256.rs`, FIPS 180-4 vectors).
-4. **Exactness against the compiled reference, not its source.** The oracle loads the sha256-checked llama.cpp b11192
-   release and calls its exported symbols in-process on the same bytes ([`testing/ggml_oracle.py`](../testing/ggml_oracle.py)). Reading the shipped
-   binary exposed that its compiler contracts multiply-add pairs into single FMA instructions; a source-faithful port
-   disagrees in the last bit. bankml models both reference builds — the haswell build and the baseline x64 build,
-   which themselves disagree on 19 of 762 ternary cases — so the oracle demonstrably distinguishes float orders.
-5. **A bit-exact 1-bit (`Q1_0`) kernel at reference speed.** Every weight of two real models (1.72 billion in the 1.7B,
-   8.19 billion in the 8B) and every recorded dot product match. Decode is level with the reference (0.93–1.13× across
-   releases and thread counts). Prefill is 1.2–1.3× faster through a 1×4 selection tile over prepared activations
-   (`q1_0.rs`, 0.0.4).
-6. **The finding that explains the ternary gap.** llama.cpp b11192 ships no vectorised x86 kernel for `Q2_0`: the
-   generic C is renamed to the x86 symbol in `arch-fallback.h`, there is no repack or sgemm case, and the shipped
-   library runs scalar code with 64 integer multiplies per block. The better ternary model is slow for want of a
-   kernel, not because ternary weights are expensive (§III.5).
-7. **A bit-exact ternary (`Q2_0_g64`) kernel, 9.5–9.8× the reference.** Two blocks per 256-bit register, the
-   activation re-laid-out once per token so the inner loop has no shuffles, and ggml's float chain kept serial for
-   exactness: all 8.19 billion weights of Ternary-Bonsai-8B and 762 of 762 dot products match, at 9.5–9.8× the
-   reference per projection and 12.5× in prefill (`q2_0.rs`).
-8. **A whole-model decode budget and its floor.** Timing one token's worth of every matrix product at the same clock
-   as the reference's own end-to-end benchmark shows those products are about 98 % of its time per token. On a
-   zero-dependency thread pool (`par.rs`) bankml's ternary products take 0.23–0.25 s at three threads, bounding a
-   complete forward pass at about 4 tokens per second against the reference's 0.4 (§IV.3). A measured read-bandwidth
-   floor (§IV.5) shows the remaining time is compute, not memory.
-9. **Succinctness as a budget.** One crate, zero dependencies — SHA-256, the GGUF parse, half-precision conversion,
-   a read-only memory map and all kernels are in-crate — so the whole runtime is auditable end to end.
-10. **Measurement that travels with the model.** End-to-end baselines on three machines (a laptop, a one-core server,
-    a sixteen-core container), stamped with an independent clock (chronos) and sequenced per request (kairos), and a
-    *carrier test* that grades form and substance separately. It is that test which showed the ternary model gives
-    the better answers — the reason this runtime targets it.
-11. **The runtime's first consumers.** The sAGI engine (a code-enforced verdict contract that any OpenAI-compatible
-    backend can carry) and the improve.skill loop (every measured answer an iteration toward a published skill
-    version) are built to run on this runtime; they define what "verified response" must mean in production.
-12. **Savante on the runtime, with proof of data** (0.0.6–0.0.8). A gateway (`bankml serve`) answers only for a
-    verified file, and only through an upstream that is serving that file. A Savante UI reads her canon without
-    writing to it and checks it against her iNFT ledger before she speaks. It records each exchange with its
-    timings and receipt, searches the history with RAGE, keeps the operator's notes (`.memory`), and publishes only
-    commitments, with an inclusion proof per exchange (§III.6).
-13. **The testing kept with the code.** A release gate, its record for every version, the end-to-end tests, the UI's
-    data-layer tests, and the measured-and-rejected kernels (`testing/`).
-14. **Agents from a template, bound for an iNFT, checked against published values** (0.0.9–0.1.0). Custom agents
-    are derived from Savante's template without writing to her canon. Each carries a ledger whose keccak256 doctrine
-    root is built exactly as her binder builds hers (reproducing her published root). A THOT manifest to
-    `sagi.thot_manifest/1` reproduces the spec's three test vectors. A PostgreSQL connector loads an agent only if
-    every byte matches its manifest. The iNFT path mints from the manifest's contentRoot, loads a token back, and
-    walks the THOT lineage to the minted generation, tested end to end on a local EVM (§III.7).
-15. **A forward pass of its own, token-identical to the reference** (0.2.1–0.3.0). The tokenizer, the chat template,
-    each operation of a Qwen3 layer, the whole model, all three of ggml's CPU attention kernels and the sampler were
-    each checked against the shipped b11192 binaries or llama-server before the next was built. Since 0.3.0
-    `bankml serve --native` answers whole conversations with llama-server's text, counts and cache reuse
-    (`native.rs`, `forward.rs`; [oracles.md](oracles.md) §1b–§1d).
-16. **llama-server's request surface, reproduced rather than approximated** (0.3.1–0.3.8 released; 0.4.0, the
-    milestone, in its release gate). Ollama's API, a C API, JSON mode and JSON schemas (llama.cpp's grammar engine and schema converter
-    ported), the penalties, then the rest of the default sampler chain, the context limit, slots, the host prompt
-    cache, logprobs and a `q8_0` KV cache. Each was added with a check against llama.cpp's own code or
-    llama-server's answers; where the reference does not fix a result (a restored slot, the order of simultaneous
-    requests), the check is against bankml's own empty-slot answer, and [oracles.md](oracles.md) §5g says so. What has
-    no check yet is refused with the reason (§IV.4).
+**A verified-response runtime architecture.** A model is admitted only through three gates: a header guard, a
+provenance pin, and a bit-exactness oracle. Since 0.0.6 every answer carries a receipt: model hash, guard verdict,
+token counts, timings, and the sha256 of the answer text ([`serve.rs`](../bankML/serve.rs)). The contribution is the ordering: correctness
+is established before speed is measured, and a model that cannot be verified does not answer ([§III.1](#iii1-verified-response-three-gates-before-an-answer)).
+
+**A header-only GGUF guard for the three low-bit traps.** From the file header alone, without reading tensor data,
+the guard returns *play*, *refuse* or *need more* against a named engine. It refuses (1) fork-only types
+(`PQ2_0` = 142, `PTQ1_0` = 143), which mainline rejects safely; (2) legacy `Q2_0` whose group-128 bytes are filed
+under type 42, which mainline reads as group-64 — detectable as a size mismatch; and (3) Bonsai 2 `Q2_0` in a rotated
+basis, which mainline loads and answers in fluent nonsense — the dangerous case, visible only by name. The Python
+original (vendored as [`testing/gguf_guard.py`](../testing/gguf_guard.py)) and the Rust port ([`gguf.rs`](../bankML/gguf.rs)) agree JSON-for-JSON on every case (28 of 28 in the 0.1.5–0.2.0 gates, with the
+real file; 18 of 18 synthetic in the published tree).
+
+**Provenance forks and the pin.** The models are forked with provenance to [`PYTHAI/Bonsai-8B-gguf-fork`](https://huggingface.co/PYTHAI/Bonsai-8B-gguf-fork) and
+[`PYTHAI/Ternary-Bonsai-8B-gguf-fork`](https://huggingface.co/PYTHAI/Ternary-Bonsai-8B-gguf-fork), each with a [`FORK.json`](https://huggingface.co/PYTHAI/Bonsai-8B-gguf-fork/blob/main/FORK.json) recording the upstream revision and every file's
+sha256; `bankml pin` refuses a file whose hash differs and names both hashes ([`sha256.rs`](../bankML/sha256.rs), [FIPS 180-4](#ref-nist-2015) vectors).
+
+**Exactness against the compiled reference, not its source.** The oracle loads the sha256-checked llama.cpp b11192
+release and calls its exported symbols in-process on the same bytes ([`testing/ggml_oracle.py`](../testing/ggml_oracle.py)). Reading the shipped
+binary exposed that its compiler contracts multiply-add pairs into single FMA instructions; a source-faithful port
+disagrees in the last bit. bankml models both reference builds — the haswell build and the baseline x64 build,
+which themselves disagree on 19 of 762 ternary cases — so the oracle demonstrably distinguishes float orders.
+
+**A bit-exact 1-bit (`Q1_0`) kernel at reference speed.** Every weight of two real models (1.72 billion in the 1.7B,
+8.19 billion in the 8B) and every recorded dot product match. Decode is level with the reference (0.93–1.13× across
+releases and thread counts). Prefill is 1.2–1.3× faster through a 1×4 selection tile over prepared activations
+([`q1_0.rs`](../bankML/q1_0.rs), 0.0.4).
+
+**The finding that explains the ternary gap.** llama.cpp b11192 ships no vectorised x86 kernel for `Q2_0`: the
+generic C is renamed to the x86 symbol in [`arch-fallback.h`](https://github.com/ggml-org/llama.cpp/blob/b11192/ggml/src/ggml-cpu/arch-fallback.h), there is no repack or sgemm case, and the shipped
+library runs scalar code with 64 integer multiplies per block. The better ternary model is slow for want of a
+kernel, not because ternary weights are expensive ([§III.5](#iii5-the-q2_0_g64-ternary-kernel)).
+
+**A bit-exact ternary (`Q2_0_g64`) kernel, 9.5–9.8× the reference.** Two blocks per 256-bit register, the
+activation re-laid-out once per token so the inner loop has no shuffles, and ggml's float chain kept serial for
+exactness: all 8.19 billion weights of Ternary-Bonsai-8B and 762 of 762 dot products match, at 9.5–9.8× the
+reference per projection and 12.5× in prefill ([`q2_0.rs`](../bankML/q2_0.rs)).
+
+**A whole-model decode budget and its floor.** Timing one token's worth of every matrix product at the same clock
+as the reference's own end-to-end benchmark shows those products are about 98 % of its time per token. On a
+zero-dependency thread pool ([`par.rs`](../bankML/par.rs)) bankml's ternary products take 0.23–0.25 s at three threads, bounding a
+complete forward pass at about 4 tokens per second against the reference's 0.4 ([§IV.3](#iv3-where-the-time-goes-end-to-end)). A measured read-bandwidth
+floor ([§IV.5](#iv5-the-floor-and-the-limit-of-the-test-core)) shows the remaining time is compute, not memory.
+
+**Succinctness as a budget.** One crate, zero dependencies — SHA-256, the GGUF parse, half-precision conversion,
+a read-only memory map and all kernels are in-crate — so the whole runtime is auditable end to end.
+
+**Measurement that travels with the model.** End-to-end baselines on three machines (a laptop, a one-core server,
+a sixteen-core container), stamped with an independent clock (chronos) and sequenced per request (kairos), and a
+*carrier test* that grades form and substance separately. It is that test which showed the ternary model gives
+the better answers — the reason this runtime targets it.
+
+**The runtime's first consumers.** The sAGI engine (a code-enforced verdict contract that any OpenAI-compatible
+backend can carry) and the improve.skill loop (every measured answer an iteration toward a published skill
+version) are built to run on this runtime; they define what "verified response" must mean in production.
+
+**Savante on the runtime, with proof of data** (0.0.6–0.0.8). A gateway (`bankml serve`) answers only for a
+verified file, and only through an upstream that is serving that file. A Savante UI reads her canon without
+writing to it and checks it against her iNFT ledger before she speaks. It records each exchange with its
+timings and receipt, searches the history with RAGE, keeps the operator's notes (`.memory`), and publishes only
+commitments, with an inclusion proof per exchange ([§III.6](#iii6-proof-of-data-without-the-data)).
+
+**The testing kept with the code.** A release gate, its record for every version, the end-to-end tests, the UI's
+data-layer tests, and the measured-and-rejected kernels (`testing/`).
+
+**Agents from a template, bound for an iNFT, checked against published values** (0.0.9–0.1.0). Custom agents
+are derived from Savante's template without writing to her canon. Each carries a ledger whose keccak256 doctrine
+root is built exactly as her binder builds hers (reproducing her published root). A THOT manifest to
+`sagi.thot_manifest/1` reproduces the spec's three test vectors. A PostgreSQL connector loads an agent only if
+every byte matches its manifest. The iNFT path mints from the manifest's contentRoot, loads a token back, and
+walks the THOT lineage to the minted generation, tested end to end on a local EVM ([§III.7](#iii7-from-a-template-to-a-token)).
+
+**A forward pass of its own, token-identical to the reference** (0.2.1–0.3.0). The tokenizer, the chat template,
+each operation of a Qwen3 layer, the whole model, all three of ggml's CPU attention kernels and the sampler were
+each checked against the shipped b11192 binaries or llama-server before the next was built. Since 0.3.0
+`bankml serve --native` answers whole conversations with llama-server's text, counts and cache reuse
+([`native.rs`](../bankML/native.rs), [`forward.rs`](../bankML/forward.rs); [oracles.md](oracles.md) [§1b](oracles.md#1b-the-tokenizer-oracle-token-identical-to-llamacpp-021)–[§1d](oracles.md#1d-the-forward-pass-oracle-llamacpps-own-operations-from-the-shipped-ggml-023)).
+
+**llama-server's request surface, reproduced rather than approximated** (0.3.1–0.3.8 released; 0.4.0, the
+milestone, in its release gate). Ollama's API, a C API, JSON mode and JSON schemas (llama.cpp's grammar engine and schema converter
+ported), the penalties, then the rest of the default sampler chain, the context limit, slots, the host prompt
+cache, logprobs and a `q8_0` KV cache. Each was added with a check against llama.cpp's own code or
+llama-server's answers; where the reference does not fix a result (a restored slot, the order of simultaneous
+requests), the check is against bankml's own empty-slot answer, and [oracles.md](oracles.md) [§5g](oracles.md#5g-the-serving-contract-038-unreleased) says so. What has
+no check yet is refused with the reason ([§IV.4](#iv4-what-bankml-answers-with-today-and-what-remains)).
 
 ## I. The problem
 
@@ -164,7 +181,7 @@ and the measurements (PERFORMANCE.md).
 
 In autoregressive decoding each generated token multiplies every weight matrix by one activation vector. The
 operation is a matrix–vector product whose arithmetic intensity — operations per byte moved — is fixed by the weight
-format and is low. By the roofline argument (Williams, Waterman and Patterson 2009), a kernel of low arithmetic
+format and is low. By the roofline argument ([Williams, Waterman and Patterson 2009](#ref-williams-2009)), a kernel of low arithmetic
 intensity is bound by memory bandwidth, not by peak arithmetic, until its working set fits a cache. Quantization to one
 or 1.58 bits per weight raises the intensity by moving fewer bytes per multiply-accumulate; it does not change the
 bound's nature. A CPU runtime for such models therefore wins by moving the packed weights through the core with as
@@ -174,7 +191,7 @@ the bytes saved.
 ### I.2 The reference implementation leaves a measured gap
 
 llama.cpp and its tensor library ggml are the de-facto reference for CPU inference of quantized language models
-(Gerganov et al., software). Under its release b11192 we measured the two Bonsai-8B variants — the same network
+([Gerganov et al., software](#ref-gerganov-llamacpp)). Under its release b11192 we measured the two Bonsai-8B variants — the same network
 quantized two ways — on identical prompts and hardware (PERFORMANCE.md). The ternary model generates **about five to
 seven times slower** than the 1-bit model (≈0.4 vs ≈2 tokens/s on a four-thread laptop; ≈3.8 vs ≈26 tokens/s on a
 sixteen-core container), although its file is only twice as large. A factor of two would be explained by bytes; the
@@ -196,11 +213,11 @@ different functions. We take the stricter position: a kernel is admitted for com
 ### II.1 Binary and ternary weights
 
 The idea of constraining weights to {−1, +1} during training, while keeping real-valued weights for the gradient
-update, was established by BinaryConnect (Courbariaux, Bengio and David 2015) and extended to binarized activations in
-Binarized Neural Networks (Hubara et al. 2016). XNOR-Net (Rastegari et al. 2016) introduced a real-valued scaling
+update, was established by BinaryConnect ([Courbariaux, Bengio and David 2015](#ref-courbariaux-2015)) and extended to binarized activations in
+Binarized Neural Networks ([Hubara et al. 2016](#ref-hubara-2016)). XNOR-Net ([Rastegari et al. 2016](#ref-rastegari-2016)) introduced a real-valued scaling
 factor per filter, recovering much of the accuracy lost to pure signs — the ancestor of the per-group scale every
-modern low-bit format carries. Ternary Weight Networks (Li, Zhang and Liu 2016) and Trained Ternary Quantization
-(Zhu et al. 2017) added the zero, arguing that {−1, 0, +1} is a far better approximation of a Gaussian weight
+modern low-bit format carries. Ternary Weight Networks ([Li, Zhang and Liu 2016](#ref-li-2016)) and Trained Ternary Quantization
+([Zhu et al. 2017](#ref-zhu-2017)) added the zero, arguing that {−1, 0, +1} is a far better approximation of a Gaussian weight
 distribution than two values at a small additional cost in bits.
 
 The strongest version of the binary school's claim is not that one bit is enough in general, but that with a learned
@@ -210,17 +227,17 @@ the constraint.
 
 ### II.2 Low-bit language models
 
-For transformers the post-training route matured first: LLM.int8() (Dettmers et al. 2022) isolated outlier features
-to make 8-bit inference lossless at scale, and GPTQ (Frantar et al. 2023) reached 3–4 bits per weight with
-second-order error compensation. Below that, training-aware methods dominate. BitNet (Wang et al. 2023) trained
-transformers with binary weights from scratch, and its successor (Ma et al. 2024) argued that ternary weights —
+For transformers the post-training route matured first: LLM.int8() ([Dettmers et al. 2022](#ref-dettmers-2022)) isolated outlier features
+to make 8-bit inference lossless at scale, and GPTQ ([Frantar et al. 2023](#ref-frantar-2023)) reached 3–4 bits per weight with
+second-order error compensation. Below that, training-aware methods dominate. BitNet ([Wang et al. 2023](#ref-wang-2023)) trained
+transformers with binary weights from scratch, and its successor ([Ma et al. 2024](#ref-ma-2024)) argued that ternary weights —
 "1.58 bits" — match full-precision models of the same size at scale while replacing multiplications with additions.
-The Bonsai models studied here belong to this lineage: dense Qwen3-8B networks (Qwen Team 2025) distributed as ggml
+The Bonsai models studied here belong to this lineage: dense Qwen3-8B networks ([Qwen Team 2025](#ref-qwen-2025)) distributed as ggml
 `Q1_0` (1.125 bits per weight, 1.16 GB) and `Q2_0_g64` (2.25 bits per weight on disk, 2.31 GB) files.
 
 ### II.3 Runtimes
 
-Runtime engineering for these models has taken two directions. Server engines such as vLLM (Kwon et al. 2023)
+Runtime engineering for these models has taken two directions. Server engines such as vLLM ([Kwon et al. 2023](#ref-kwon-2023))
 maximize throughput across many concurrent requests on accelerators, chiefly by managing the key–value cache in pages;
 their gains come from batching and do not transfer to one user on a CPU. The ggml/llama.cpp direction targets exactly
 that case: a single process, CPU kernels specialized per quantization format and per instruction set, weights
@@ -230,9 +247,9 @@ of what produced it.
 
 ### II.4 The architecture being served
 
-Qwen3-8B is a decoder-only transformer using root-mean-square layer normalization (Zhang and Sennrich 2019), rotary
-position embeddings (Su et al. 2024), grouped-query attention (Ainslie et al. 2023) and a SwiGLU feed-forward block
-(Shazeer 2020). Of its per-token work, the projection matrices dominate the bytes moved; they are the tensors the
+Qwen3-8B is a decoder-only transformer using root-mean-square layer normalization ([Zhang and Sennrich 2019](#ref-zhang-sennrich-2019)), rotary
+position embeddings ([Su et al. 2024](#ref-su-2024)), grouped-query attention ([Ainslie et al. 2023](#ref-ainslie-2023)) and a SwiGLU feed-forward block
+([Shazeer 2020](#ref-shazeer-2020)). Of its per-token work, the projection matrices dominate the bytes moved; they are the tensors the
 low-bit formats compress, and the subject of this report.
 
 ## III. The contribution
@@ -246,7 +263,7 @@ verified does not answer.* Three gates enforce it.
    in practice — among them files that load in mainline llama.cpp and then answer in fluent nonsense because a tensor
    type is misidentified. The guard returns *play*, *refuse* (with the reason) or *need more* (bytes); it never
    falls back silently. Its Rust implementation agrees with the original Python guard on every case, JSON-identical (28 of 28 in the 0.1.5–0.2.0 gates).
-2. **The pin.** The file's sha256 (FIPS 180-4) must equal the value recorded in the provenance manifest of the model's
+2. **The pin.** The file's sha256 ([FIPS 180-4](#ref-nist-2015)) must equal the value recorded in the provenance manifest of the model's
    fork. A mislabelled file is refused with both hashes named.
 3. **The oracle.** A kernel is admitted only when it is bit-exact against the reference library on real tensors
    (§III.4).
@@ -588,7 +605,7 @@ that are done since are marked with the version that did them; "unreleased" mean
 - **GPUs, under the same rule.** A Vulkan worker with bankml's own SPIR-V takes a share of each 1-bit product, and a
   card is used only after `bankml gpu --verify` finds it bit-exact on layer-shaped data (0.2.12–0.2.14). A limit on
   its memory and time, and per-shape calibration, are unreleased (0.3.7). Next: F16 and ternary kernels on the card,
-  and cards from other vendors, each proven the same way (0.5.0 in [TODO.md](TODO.md); [modules/gpu.md](modules/gpu.md)).
+  and cards from other vendors, each proven the same way (0.5.x in [TODO.md](TODO.md); [modules/gpu.md](modules/gpu.md)).
 - **Real activations in the kernel oracle.** Dump activations from the reference's own forward pass and verify the
   kernels against them, replacing the kernel oracle's real-weights × synthetic-activations cases. (The whole-model
   oracles of 0.2.7 on already carry real activations through every layer, against the shipped ggml graph.)
@@ -607,55 +624,55 @@ that are done since are marked with the version that did them; "unreleased" mean
 
 ## References
 
-Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebrón, F. and Sanghai, S. (2023). "GQA: Training
-Generalized Multi-Query Transformer Models from Multi-Head Checkpoints." *Proceedings of EMNLP 2023*.
+<a id="ref-ainslie-2023"></a>Ainslie, J., Lee-Thorp, J., de Jong, M., Zemlyanskiy, Y., Lebrón, F. and Sanghai, S. (2023). ["GQA: Training
+Generalized Multi-Query Transformer Models from Multi-Head Checkpoints."](https://arxiv.org/abs/2305.13245) *Proceedings of EMNLP 2023*.
 
-Codephreak, Professor and Magnusson, G. L. (2026). Design directives for bankml and the mindX runtime, recorded in
+<a id="ref-codephreak-magnusson-2026"></a>[Codephreak, Professor](https://github.com/Professor-Codephreak) and Magnusson, G. L. (2026). [Design directives for bankml and the mindX runtime](thesis.md), recorded in
 the project (personal communication and project record, 2026-07-04 to 2026-09-28).
 
-Courbariaux, M., Bengio, Y. and David, J.-P. (2015). "BinaryConnect: Training Deep Neural Networks with binary weights
-during propagations." *Advances in Neural Information Processing Systems 28*.
+<a id="ref-courbariaux-2015"></a>Courbariaux, M., Bengio, Y. and David, J.-P. (2015). ["BinaryConnect: Training Deep Neural Networks with binary weights
+during propagations."](https://arxiv.org/abs/1511.00363) *Advances in Neural Information Processing Systems 28*.
 
-Dettmers, T., Lewis, M., Belkada, Y. and Zettlemoyer, L. (2022). "LLM.int8(): 8-bit Matrix Multiplication for
-Transformers at Scale." *Advances in Neural Information Processing Systems 35*.
+<a id="ref-dettmers-2022"></a>Dettmers, T., Lewis, M., Belkada, Y. and Zettlemoyer, L. (2022). ["LLM.int8(): 8-bit Matrix Multiplication for
+Transformers at Scale."](https://arxiv.org/abs/2208.07339) *Advances in Neural Information Processing Systems 35*.
 
-Frantar, E., Ashkboos, S., Hoefler, T. and Alistarh, D. (2023). "GPTQ: Accurate Post-Training Quantization for
-Generative Pre-trained Transformers." *International Conference on Learning Representations (ICLR 2023)*.
+<a id="ref-frantar-2023"></a>Frantar, E., Ashkboos, S., Hoefler, T. and Alistarh, D. (2023). ["GPTQ: Accurate Post-Training Quantization for
+Generative Pre-trained Transformers."](https://arxiv.org/abs/2210.17323) *International Conference on Learning Representations (ICLR 2023)*.
 
-Gerganov, G. et al. *llama.cpp* and *ggml* (software). github.com/ggml-org/llama.cpp, release b11192.
+<a id="ref-gerganov-llamacpp"></a>Gerganov, G. et al. *llama.cpp* and *ggml* (software). [github.com/ggml-org/llama.cpp, release b11192](https://github.com/ggml-org/llama.cpp/releases/tag/b11192).
 
-Hubara, I., Courbariaux, M., Soudry, D., El-Yaniv, R. and Bengio, Y. (2016). "Binarized Neural Networks." *Advances in
+<a id="ref-hubara-2016"></a>Hubara, I., Courbariaux, M., Soudry, D., El-Yaniv, R. and Bengio, Y. (2016). ["Binarized Neural Networks."](https://papers.nips.cc/paper/2016/hash/d8330f857a17c53d217014ee776bfd50-Abstract.html) *Advances in
 Neural Information Processing Systems 29*.
 
-Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J. E., Zhang, H. and Stoica, I. (2023).
-"Efficient Memory Management for Large Language Model Serving with PagedAttention." *Proceedings of the 29th Symposium
+<a id="ref-kwon-2023"></a>Kwon, W., Li, Z., Zhuang, S., Sheng, Y., Zheng, L., Yu, C. H., Gonzalez, J. E., Zhang, H. and Stoica, I. (2023).
+["Efficient Memory Management for Large Language Model Serving with PagedAttention."](https://doi.org/10.1145/3600006.3613165) *Proceedings of the 29th Symposium
 on Operating Systems Principles (SOSP 2023)*.
 
-Li, F., Zhang, B. and Liu, B. (2016). "Ternary Weight Networks." arXiv:1605.04711.
+<a id="ref-li-2016"></a>Li, F., Zhang, B. and Liu, B. (2016). "Ternary Weight Networks." [arXiv:1605.04711](https://arxiv.org/abs/1605.04711).
 
-Ma, S., Wang, H., Ma, L., Wang, L., Wang, W., Huang, S., Dong, L., Wang, R., Xue, J. and Wei, F. (2024). "The Era of
-1-bit LLMs: All Large Language Models are in 1.58 Bits." arXiv:2402.17764.
+<a id="ref-ma-2024"></a>Ma, S., Wang, H., Ma, L., Wang, L., Wang, W., Huang, S., Dong, L., Wang, R., Xue, J. and Wei, F. (2024). "The Era of
+1-bit LLMs: All Large Language Models are in 1.58 Bits." [arXiv:2402.17764](https://arxiv.org/abs/2402.17764).
 
-National Institute of Standards and Technology (2015). *Secure Hash Standard (SHS)*. FIPS PUB 180-4.
+<a id="ref-nist-2015"></a>National Institute of Standards and Technology (2015). *Secure Hash Standard (SHS)*. [FIPS PUB 180-4](https://doi.org/10.6028/NIST.FIPS.180-4).
 
-Qwen Team (2025). "Qwen3 Technical Report." arXiv:2505.09388.
+<a id="ref-qwen-2025"></a>Qwen Team (2025). "Qwen3 Technical Report." [arXiv:2505.09388](https://arxiv.org/abs/2505.09388).
 
-Rastegari, M., Ordonez, V., Redmon, J. and Farhadi, A. (2016). "XNOR-Net: ImageNet Classification Using Binary
-Convolutional Neural Networks." *European Conference on Computer Vision (ECCV 2016)*.
+<a id="ref-rastegari-2016"></a>Rastegari, M., Ordonez, V., Redmon, J. and Farhadi, A. (2016). ["XNOR-Net: ImageNet Classification Using Binary
+Convolutional Neural Networks."](https://arxiv.org/abs/1603.05279) *European Conference on Computer Vision (ECCV 2016)*.
 
-Shazeer, N. (2020). "GLU Variants Improve Transformer." arXiv:2002.05202.
+<a id="ref-shazeer-2020"></a>Shazeer, N. (2020). "GLU Variants Improve Transformer." [arXiv:2002.05202](https://arxiv.org/abs/2002.05202).
 
-Su, J., Ahmed, M., Lu, Y., Pan, S., Bo, W. and Liu, Y. (2024). "RoFormer: Enhanced Transformer with Rotary Position
-Embedding." *Neurocomputing* 568.
+<a id="ref-su-2024"></a>Su, J., Ahmed, M., Lu, Y., Pan, S., Bo, W. and Liu, Y. (2024). ["RoFormer: Enhanced Transformer with Rotary Position
+Embedding."](https://doi.org/10.1016/j.neucom.2023.127063) *Neurocomputing* 568.
 
-Wang, H., Ma, S., Dong, L., Huang, S., Wang, H., Ma, L., Yang, F., Wang, R., Wu, Y. and Wei, F. (2023). "BitNet:
-Scaling 1-bit Transformers for Large Language Models." arXiv:2310.11453.
+<a id="ref-wang-2023"></a>Wang, H., Ma, S., Dong, L., Huang, S., Wang, H., Ma, L., Yang, F., Wang, R., Wu, Y. and Wei, F. (2023). "BitNet:
+Scaling 1-bit Transformers for Large Language Models." [arXiv:2310.11453](https://arxiv.org/abs/2310.11453).
 
-Williams, S., Waterman, A. and Patterson, D. (2009). "Roofline: An Insightful Visual Performance Model for Multicore
-Architectures." *Communications of the ACM* 52(4): 65–76.
+<a id="ref-williams-2009"></a>Williams, S., Waterman, A. and Patterson, D. (2009). ["Roofline: An Insightful Visual Performance Model for Multicore
+Architectures."](https://doi.org/10.1145/1498765.1498785) *Communications of the ACM* 52(4): 65–76.
 
-Zhang, B. and Sennrich, R. (2019). "Root Mean Square Layer Normalization." *Advances in Neural Information Processing
+<a id="ref-zhang-sennrich-2019"></a>Zhang, B. and Sennrich, R. (2019). ["Root Mean Square Layer Normalization."](https://arxiv.org/abs/1910.07467) *Advances in Neural Information Processing
 Systems 32*.
 
-Zhu, C., Han, S., Mao, H. and Dally, W. J. (2017). "Trained Ternary Quantization." *International Conference on
+<a id="ref-zhu-2017"></a>Zhu, C., Han, S., Mao, H. and Dally, W. J. (2017). ["Trained Ternary Quantization."](https://arxiv.org/abs/1612.01064) *International Conference on
 Learning Representations (ICLR 2017)*.

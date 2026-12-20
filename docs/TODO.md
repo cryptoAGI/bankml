@@ -2,7 +2,7 @@
 
 What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded
 as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records,
-is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.4.93; v0.4.0 was the milestone. **The current plan is [0.5.0](#050--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
+is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.5.0, which opens the hardware milestone; v0.4.0 was the one before. **The current plan is [0.5.x](#05x--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
 The argument for the method is [thesis.md](thesis.md). Sources:
 **R** = [research.md](research.md) (the field, 2026-09-29) · **K** = the clean-room study of KoboldCpp (docs only) ·
 **V** = the vLLM code review (main @ `36768d1`, Apache-2.0) · **Rs** = the Rust 1.95 study (the `rust` skill) ·
@@ -281,7 +281,10 @@ keeps the house rule: token-identical first, then the paired before and after on
 - [ ] **The release build for the node's own CPU** (`-C target-cpu=znver3` beside the portable build): the kernels
   already pick AVX2 at run time, so measure whether the code around them gains; drop it if it does not.
 
-### 0.5.0 — hardware
+### 0.5.x — hardware
+
+**0.5.0 (2026-12-19) opened this milestone** with the first card that is not the laptop's: an RTX 4090 through CUDA, the
+1-bit kernel bit-exact on every row ([PERFORMANCE.md](PERFORMANCE.md)). The items below that are not ticked are 0.5.x.
 
 - [x] **GPU object lifetimes** (found by the 2026-10-06 code audit; **0.4.1**: every object released on drop, the instance leak found by the test closed, `Buffer` no longer `Sync`, `gpu_objects_are_released_on_drop`): `Gpu` destroys nothing on drop — device, buffers
   and pipelines stay until the process exits — so a worker dropped and reopened (a model reload) leaks its card
@@ -401,7 +404,7 @@ as llama.cpp, a pinned model and a receipt, on a phone as on a laptop. Then many
 
 **Handheld**
 - [ ] bankML on aarch64 (Android and Linux phones, the Raspberry Pi): Rust's own aarch64 targets, still no crates;
-  NEON kernels bit-exact (0.5.0); the oracle run on the device against llama.cpp's ARM build (MIT; minaiml's
+  NEON kernels bit-exact (0.5.x); the oracle run on the device against llama.cpp's ARM build (MIT; minaiml's
   research fork of it).
 - [ ] bankML as a library for apps, so brobot plays pinned models through bankML. The C ABI exists since 0.3.2
   ([CAPI.md](CAPI.md): open with verification, chat with the receipt); left: building it for aarch64 and Android,
@@ -418,7 +421,7 @@ as llama.cpp, a pinned model and a receipt, on a phone as on a laptop. Then many
   licence**. Open source or go away: bankML does not build on their code until they do.
 
 **Distributed**
-- [ ] Several devices as one engine: 0.5.0's multi-card row split, generalised to devices on a network. Each device
+- [ ] Several devices as one engine: 0.5.x's multi-card row split, generalised to devices on a network. Each device
   computes a share of every matrix's rows, or a span of layers, with kernels verified on that device, and **the
   answer is bit-identical to one machine's**. The transport is authenticated with device keys: Parsec custody, and
   [pmVPN](https://pmvpn.pythai.net)'s keyring (one wallet signature, eight port-scoped SSH keys; v0.1.1,

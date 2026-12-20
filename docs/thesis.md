@@ -91,7 +91,7 @@ The reference engine here is llama.cpp at release b11192 (Gerganov et al.), the 
 for. On x86, b11192 ships **no vectorised kernel for `Q2_0`**: the generic C is renamed to the x86 symbol in
 `arch-fallback.h`, and the shipped library runs scalar code with 64 integer multiplies per block
 ([q2_0.md](modules/q2_0.md)). So the ternary model, which gives the better answers on the project's own carrier test
-([TECHNICAL.md, contribution 10](TECHNICAL.md#contributions)), ran five to seven times slower than the 1-bit one. Nothing
+([TECHNICAL.md, the contribution *Measurement that travels with the model*](TECHNICAL.md#contributions)), ran five to seven times slower than the 1-bit one. Nothing
 in the reference's output says so. It was found by measuring kernel against kernel on the same bits.
 
 ### I.3 The question
@@ -183,7 +183,7 @@ Ternary is a field with several engines, in C++ above all, and now a handful in 
 inference. Its contribution is narrower: the same bits as the reference's compiled ternary kernel. One naming point
 prevents a common misreading. In `Q2_0_g64`, the 64 is the group size (64 weights share one f16 scale), not a 64-bit
 arithmetic. The arithmetic is ggml's: exact integer sums, then f32. Wider floats would round less, but they would
-give answers no external reference reproduces (objection 1, §V).
+give answers no external reference reproduces (the objection "Bit-exactness is too strict", §V).
 
 | work | what it is | relation to bankML |
 |---|---|---|
@@ -252,20 +252,24 @@ already shown identical.
 
 ### III.2 Axioms the runtime is built on
 
-1. **Exactness precedes speed.** No speed figure is recorded for a kernel until its oracle passes in the same run
-   ([PERFORMANCE.md](PERFORMANCE.md)). A variant that is bit-exact but not reliably faster is kept as a negative
-   result and not shipped ([`testing/experiments/`](../testing/experiments/)).
-2. **The compiled reference is the specification, not its source.** Where the shipped library and its C source
-   disagree, the library wins (§II.3).
-3. **A model that cannot be verified does not answer.** The guard ([`bankML/gguf.rs`](../bankML/gguf.rs), a port of
-   the GGUF guard of [minaiml](https://github.com/minaiml), the authors' delivery layer for models on laptops and phones) refuses,
-   from the header alone and with a reason, the three low-bit traps, including a file mainline loads and answers in
-   fluent nonsense. The pin ([`bankML/sha256.rs`](../bankML/sha256.rs)) refuses a file whose hash differs from its
-   provenance record.
-4. **Refuse rather than approximate.** A sampler, option or request the runtime cannot reproduce exactly is refused
-   with the reason, not served approximately ([modules/sampler.md](modules/sampler.md)).
-5. **Succinctness is a budget.** One crate, zero external dependencies, one binary
-   ([`Cargo.toml`](../Cargo.toml)): everything that touches an answer can be read.
+**Exactness precedes speed.** No speed figure is recorded for a kernel until its oracle passes in the same run
+([PERFORMANCE.md](PERFORMANCE.md)). A variant that is bit-exact but not reliably faster is kept as a negative
+result and not shipped ([`testing/experiments/`](../testing/experiments/)).
+
+**The compiled reference is the specification, not its source.** Where the shipped library and its C source
+disagree, the library wins (§II.3).
+
+**A model that cannot be verified does not answer.** The guard ([`bankML/gguf.rs`](../bankML/gguf.rs), a port of
+the GGUF guard of [minaiml](https://github.com/minaiml), the authors' delivery layer for models on laptops and phones) refuses,
+from the header alone and with a reason, the three low-bit traps, including a file mainline loads and answers in
+fluent nonsense. The pin ([`bankML/sha256.rs`](../bankML/sha256.rs)) refuses a file whose hash differs from its
+provenance record.
+
+**Refuse rather than approximate.** A sampler, option or request the runtime cannot reproduce exactly is refused
+with the reason, not served approximately ([modules/sampler.md](modules/sampler.md)).
+
+**Succinctness is a budget.** One crate, zero external dependencies, one binary
+([`Cargo.toml`](../Cargo.toml)): everything that touches an answer can be read.
 
 ### III.3 The mechanism: port, prove, then exceed
 
@@ -284,7 +288,7 @@ The oracle's value shows most clearly in what it has found that was not being lo
 - **The missing ternary kernel** (§I.2): found by timing kernel against kernel on identical bits.
 - **Fused multiply–add in the shipped binary**: found because a source-faithful port missed the last bit; the oracle
   also distinguishes the haswell and baseline x64 builds, which disagree on 19 of 762 ternary cases
-  ([TECHNICAL.md, contribution 4](TECHNICAL.md#contributions)).
+  ([TECHNICAL.md, the contribution *Exactness against the compiled reference, not its source*](TECHNICAL.md#contributions)).
 - **The Hadamard rotation around a quantized cache** (0.4.0): bankML's first q8_0 KV cache matched llama-server on 2 of
   6 answers, each agreeing for dozens of tokens and then drifting. The cause was that b11192 rotates queries, keys and
   values through a Hadamard transform whenever the cache is quantized, an outlier-smoothing technique of the QuaRot
@@ -322,7 +326,7 @@ The machine was loaded, not idle, so the claim is made for that load. The idle r
 
 ## V. Objections
 
-**1. "Bit-exactness is too strict. A different but equally accurate arithmetic is just as good."** In its strongest
+**"Bit-exactness is too strict. A different but equally accurate arithmetic is just as good."** In its strongest
 form: an engine with a better summation order may be *more* accurate than the reference, so binding it to the
 reference's rounding forbids improvement. The answer is that "equally good" is a statistical claim about a
 distribution of answers, which must be argued model by model and is rarely argued at all, while "identical" is a
@@ -330,28 +334,28 @@ claim anyone can check on any input. A runtime that wants to differ can still do
 own. bankML chose the claim that can be checked. The cost has so far been zero: P2 and P11 are faster with identical
 bits.
 
-**2. "It binds the runtime to one version of one engine."** True, and stated: b11192 is pinned by sha256. Moving to a
+**"It binds the runtime to one version of one engine."** True, and stated: b11192 is pinned by sha256. Moving to a
 newer reference means re-recording the oracles and passing them again, which is the same work any port needs to know
 it is still right. The pin makes the change visible instead of silent.
 
-**3. "The 1-bit kernel is not faster, so exactness has a ceiling."** The 1-bit kernel is at parity
+**"The 1-bit kernel is not faster, so exactness has a ceiling."** The 1-bit kernel is at parity
 (0.93–1.13× decode across releases) and §IV.5 of the technical report places it at the instruction-throughput limit
 of the test core: five bit-exact variants gained nothing reliable. That is a property of the core, not of exactness;
 the next measurement belongs on a core with a single-instruction byte dot product (AVX-512 VNNI)
 ([TECHNICAL.md §VI](TECHNICAL.md#vi-future-work)).
 
-**4. "Receipts prove nothing to a third party."** Correct, and stated in [research.md](research.md#3-verifiable-and-attested-inference):
+**"Receipts prove nothing to a third party."** Correct, and stated in [research.md](research.md#3-verifiable-and-attested-inference):
 today's receipts are unsigned integrity between a client and its own gateway. What bankML adds to the verifiability
 literature is the precondition the stronger schemes need. Re-execution (opML) and deterministic attested inference
 (EigenAI) both require that a re-run gives the same bits; bankML establishes that against an independent reference,
 per kernel. Signed receipts are on the road to 1.0.
 
-**5. "CPU-only inference is a niche."** It is the case the project exists for: one server shown sufficient to run one
+**"CPU-only inference is a niche."** It is the case the project exists for: one server shown sufficient to run one
 autonomous AI system, accelerators rented for events rather than owned (TECHNICAL.md, Thesis). The design already
 admits a GPU where one is present, on the same terms: a card takes part only after it proves on the card that it
 gives the CPU's bits ([gpu.md](modules/gpu.md)).
 
-**6. "The reference could simply add the missing kernel."** It could, and bankML offers it: a drop-in in ggml's own C,
+**"The reference could simply add the missing kernel."** It could, and bankML offers it: a drop-in in ggml's own C,
 bit-exact on 200,000 of 200,000 cases and 3.4× the shipped scalar path ([TECHNICAL.md §VI](TECHNICAL.md#vi-future-work)).
 The thesis does not depend on the gap staying open. It depends on the method that found it.
 
@@ -379,7 +383,7 @@ under load (above); the idle re-measurement remains. **0.4.1** adds three things
 - GPU objects are released on drop;
 - the ternary kernel is bit-exact on the GPU.
 
-**0.5.0, hardware.** NEON for ARM (phones and tablets), AVX-512 where present, and more graphics cards, each under its
+**0.5.x, hardware** (0.5.0 opened it with the first NVIDIA card, by CUDA)**.** NEON for ARM (phones and tablets), AVX-512 where present, and more graphics cards, each under its
 own oracle.
 
 **1.0.0.** The definition the project has set itself ([TODO.md](TODO.md)):

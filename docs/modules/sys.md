@@ -104,6 +104,10 @@ second however many clients poll, so a poll never holds a connection for the sam
 - Since 0.4.91 `usage_json` also says why a power reading is missing: `package_sensor` is `ok`, `locked` (only root may read the
   counter: run `./install.sh power`) or `none`; `power_source` is `mains`, `battery` or `null`, and `battery_percent` the charge. A mouse's
   or headset's battery is left out.
+- After 0.4.93 it says why the other two meters read nothing as well. `core_sensor` is `ok`, `one-core` (AMD: Linux reads
+  the first core's counter alone, so `core_watts` stays `null`), `locked` or `none`. `battery_sensor` is `ok`, `mains` (not
+  discharging, so it measures nothing), `silent` (discharging, with neither power nor current reported) or `none`. A
+  mouse's or headset's battery is now left out of `battery_watts` too; before, one that reported power was added to it.
 - The energy is the CPU package's (RAPL domain 0), not the process's; it reads only after `./install.sh power`
   (opt-in, the only step that uses sudo), because the kernel keeps the counter root-only since PLATYPUS
   (CVE-2020-8694). GPU readings come only from drivers that expose amdgpu's sysfs files.

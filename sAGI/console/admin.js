@@ -50,6 +50,8 @@
   }
 
   const SENSOR = { ok: "read", locked: "there, but only root may read it: ./install.sh power", none: "this processor has none Linux can read" };
+  const CORE = { ok: "read", "one-core": "not measured: this AMD processor's counter covers one core alone", locked: "not measured: only root may read it (./install.sh power)", none: "not measured: this processor has no counter for them" };
+  const BATT = { mains: "not measured: plugged in, the battery measures nothing (unplug to measure)", silent: "not measured: the battery reports neither power nor current", none: "not measured: no battery" };
 
   // The rows of "Now": [[what, value, class]]. u = /bankml/usage, m = /bankml/metrics, sv = /bankml (hashed_at: when the model was verified),
   // last = the last real answer's record, o = {read: when this was read (s), now, failed: the console could not be read}.
@@ -77,6 +79,8 @@
     rows.push(["memory available", has(u.mem_available_bytes) ? `${(u.mem_available_bytes / GB).toFixed(2)} GB${has(u.mem_total_bytes) ? " of " + (u.mem_total_bytes / GB).toFixed(1) : ""}${low ? " · low" : ""}` : "not measured", low ? "bad" : ""]);
     rows.push(["GPU", lim ? `${(100 * lim.limit).toFixed(0)} % limit · ${(lim.allocated_bytes / MB).toFixed(0)} MB held` : "no card in use", ""]);
     rows.push(["energy counter", SENSOR[u.package_sensor] || "not reported", u.package_sensor === "ok" ? "ok" : ""]);
+    if (u.core_sensor) rows.push(["its cores' part", CORE[u.core_sensor] || "not reported", u.core_sensor === "ok" ? "ok" : ""]);
+    if (u.battery_sensor) rows.push(["whole computer", has(u.battery_watts) ? `${(+u.battery_watts).toFixed(1)} W from the battery` : BATT[u.battery_sensor] || "not reported", u.battery_sensor === "ok" ? "ok" : ""]);
     const stale = o.failed || (age !== null && age > 10);
     rows.push(["read", has(o.read) ? `at ${hhmmss(o.read)}${stale ? ` · ${span(age)} ago, the console is not answering` : ""}` : "not yet", stale ? "bad" : ""]);
     return rows;

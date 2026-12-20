@@ -115,6 +115,15 @@ def _quant(m) -> str:
     return " ".join(out).replace(" ,", ",")
 
 
+_MONTH = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+
+
+def _date(m) -> str:
+    """2026-07-04 → "4 July 2026" (the thesis dates each of its authors' statements)."""
+    y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    return f"{d} {_MONTH[mo - 1]} {y}" if 1 <= mo <= 12 and 1 <= d <= 31 else m.group(0)
+
+
 def _section(m) -> str:
     return f"section {_NUM.get(str(_ROMAN.get(m.group(1), 0)), m.group(1))} point {_NUM.get(m.group(2), m.group(2))}"
 
@@ -123,7 +132,7 @@ def _section(m) -> str:
 # maths context (between numbers or single-letter variables), so a name such as "Professor / OVERLORD" or "DAIO ·
 # savante_sagi" keeps its separator.
 LOCAL_SAY = (
-    (r"SCIEN·TIFIC", "Sci-en, Tiffic"), (r"(?i)\bbankml\.rs\b", "bank M L dot R S"), (r"(?i)\bbankml\b", "bank M L"),
+    (r"SCIEN·TIFIC", "Sci-en, Tiffic"), (r"\b(20\d\d)-(\d\d)-(\d\d)\b", _date), (r"(?i)\bbankml\.rs\b", "bank M L dot R S"), (r"(?i)\bbankml\b", "bank M L"),
     (r"\b([a-z0-9-]+)\.(pythai)\.(net)\b", r"\1 dot \2 dot \3"),
     # TECHNICAL.md's references: a parenthesis that only points somewhere is dropped; a section named in a sentence is read
     (r"\s*\((?:see\s+)?(?:§[^()]*|PERFORMANCE\.md[^()]*|`?[a-z0-9_]+\.rs`?(?:,[^()]*)?)\)", ""), (r"\bof\s+§\s*I\.2\b", "described earlier"),
@@ -299,12 +308,12 @@ def render(texts: list, state: Path | None = None) -> list:
 
 # ── the introduction a new participant listens to: chapters read from the canon, verbatim ─────────────────────
 def speech(md: str) -> list:
-    """Markdown → the sentences a listener hears: code blocks, tables, images and HTML dropped; links read as their
-    text; emphasis and list markers removed; headings kept as short sentences of their own."""
+    """Markdown → the sentences a listener hears: code blocks, tables, images, HTML and ▶ playback pointers dropped;
+    links read as their text; emphasis and list markers removed; headings kept as short sentences of their own."""
     out = []
     md = re.sub(r"```.*?```", " ", md, flags=re.S)
     for para in re.split(r"\n\s*\n", md):
-        lines = [l for l in para.splitlines() if l.strip() and not l.lstrip().startswith(("|", "<", "![", ">|"))]
+        lines = [l for l in para.splitlines() if l.strip() and not l.lstrip().startswith(("|", "<", "![", ">|", "▶"))]
         if not lines:
             continue
         t = " ".join(re.sub(r"^([-*+]|\d+\.)\s+", "", l.strip()) for l in lines)  # list markers at line starts only
@@ -317,7 +326,7 @@ def speech(md: str) -> list:
         t = re.sub(r"\s+", " ", t).strip(" >")
         if len(t) < 3:
             continue
-        for sent in re.split(r"(?<=[.!?:;])\s+(?=[A-Z0-9\"'(])", t):
+        for sent in re.split(r"(?<=[.!?:;])(?<!\b[A-Z]\.)\s+(?=\**[A-Z0-9\"'(])", t):
             if sent.strip():
                 out.append(sent.strip())
     return out
@@ -371,6 +380,17 @@ def reading_chapters(repo: Path = REPO) -> list:
     except OSError:
         return []
     return [(t, s) for t, h in READING if (s := speech(_section(md, h)))]
+
+
+def thesis_chapters(repo: Path = REPO) -> list:
+    """[(title, [sentences])]: the authors' thesis from TECHNICAL.md, then the contributions measured against it. The
+    section links to this reading (sAGI/voice/export/Savante-thesis.opus); `python3 sAGI/speak.py --thesis` makes it."""
+    try:
+        md = _section((repo / "docs" / "TECHNICAL.md").read_text(encoding="utf-8"), "## Thesis")
+    except OSError:
+        return []
+    body, _, contrib = md.partition("\n### Contributions")
+    return [(t, s) for t, x in (("The thesis", body), ("Contributions", contrib)) if (s := speech(x))]
 
 
 # ── export: a chapter set as one Ogg Opus file, complete or not at all ────────────────────────────────────────
@@ -540,6 +560,16 @@ if __name__ == "__main__":  # pre-render Savante's introduction and voice exampl
     c = Path(os.environ.get("SAVANTE_CANON", HOME / "cryptoAGI" / "savante" if (HOME / "cryptoAGI" / "savante").exists() or not (HOME / "savante").exists() else HOME / "savante"))
     per = json.loads((c / "savante.persona").read_text(encoding="utf-8"))
     crd = json.loads((c / "savante.agentcard.json").read_text(encoding="utf-8"))
+    if "--thesis" in sys.argv:  # python3 sAGI/speak.py --thesis : the thesis alone → sAGI/voice/export/Savante-thesis.opus
+        tcs = thesis_chapters()
+        tt = [x for _, s in tcs for x in s]
+        print(f"the thesis: {len(tcs)} chapters, {len(tt)} statements, {sum(len(x.split()) for x in tt)} words", flush=True)
+        for k in range(0, len(tt), 10):
+            render(tt[k:k + 10])
+            print(f"  {min(k + 10, len(tt))}/{len(tt)}", flush=True)
+        e = export("Savante-thesis", tcs)
+        print(f"export {e['file']} · {e['total']} sentences · {e['file'].stat().st_size / 1e6:.1f} MB")
+        sys.exit(0)
     chs = intro_chapters(c, per, crd)
     # listening order: her voice examples first (short), then the introduction chapter by chapter, then the reading
     allt = [x for x in per.get("voice_examples") or [] if isinstance(x, str)] + [x for _, s in chs + reading_chapters() for x in s]

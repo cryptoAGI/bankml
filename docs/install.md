@@ -543,7 +543,7 @@ sets a variable for the processes it starts, that is noted.
 |---|---|---|
 | `BANKML_PIPER` | `~/.local/share/bankml/piper` | Piper and the `en_GB-cori-high` voice. The neural voice needs `piper/piper`, the `.onnx` and `ffmpeg` |
 | `BANKML_VOICE_DIR` | [`sAGI/voice/cache`](../sAGI/voice/cache) | rendered clips |
-| `BANKML_EXPORT_DIR` | [`sAGI/voice/export`](../sAGI/voice/export) | the two complete exports (`Savante.opus`, `Savante-reading.opus`) |
+| `BANKML_EXPORT_DIR` | [`sAGI/voice/export`](../sAGI/voice/export) | the complete exports (`Savante.opus`, `Savante-reading.opus`, and `Savante-thesis.opus` from `python3 sAGI/speak.py --thesis`) |
 | `BANKML_VOICE_ASYNC` | `1` | `0` stops the UI from rendering missing clips in the background |
 | `BANKML_PRONUNCIATION` | `~/mindX/data/config/pronunciation.json` | the pronunciation table; a built-in table is the fallback |
 | `BANKML_ESPEAK` | `~/DeltaVerse/vendor/espeak-ng/0.3.5-en` | the eSpeak NG stand-in voice's engine |
