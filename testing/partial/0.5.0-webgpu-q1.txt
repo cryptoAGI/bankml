@@ -41,6 +41,13 @@ first: row 1 of 256×4096 (layer-shaped): card 3e908487, CPU 3e908488 (one unit 
 ## the native kernels on the same card after the change to kernels.rs (bankml gpu --verify): unchanged
 q1_0_mat_vec, q1_0_mat_vec8, q2_0_mat_vec: every row of all five cases bit-exact (15 lines)
 
+## the Space's own check (Admin, "Check the card"; hf/space/browseml-gpu.js), after it was wired to this kernel
+# the page's check() called in the browser; the three short cases, the file pinned by sha256 4496c039…f18e
+local copy, headless with WebGPU forced on, the Vega 3:   ✓ bankML's 1-bit kernel through WebGPU: 608 of 608 rows have the CPU kernel's bits (3 cases, 22.4 ms on the card)
+live https://pythai-bankml.static.hf.space, the same way: ✓ bankML's 1-bit kernel through WebGPU: 608 of 608 rows have the CPU kernel's bits (3 cases, 22.3 ms on the card)
+local copy, the machine's ordinary browser (no adapter):  ✓ an integer sum through WebGL 2 (not bankML's kernel: this browser offers no WebGPU): 4096 of 4096 rows the same as the processor's
+# not run: a card that fails (the failure line has never been seen); the WebGL 2 path on the live page after the change
+
 ## what this shows, and what it does not
 shown: on this card (AMD Radeon Vega 3, RADV 25.2.8, Chrome 158's Dawn through Vulkan) and on SwiftShader, the WGSL kernel
 gives the CPU kernel's bits on all 12,264 rows of the on-card oracle's cases.

@@ -583,6 +583,29 @@ on Bonsai-1.7B.
 - **The grammar mask through a trie** (`oracle_grammar_masks`, §5c). The oracle now computes every mask both ways, one
   candidate at a time and by the trie's walk, each against llama.cpp's mask: **196 of 196 runs, 1,645 of 1,645 masks** identical to llama.cpp b11192 by each.
 
+## 5i. The 1-bit kernel in a browser (after 0.5.0): the CPU kernel as the oracle for WGSL
+
+`hf/space/browseml-q1.js` is the Q1_0 matrix–vector kernel as a WebGPU compute shader. Its oracle is bankML's CPU
+kernel, itself bit-exact against ggml: the ignored test `q1_0_vectors_for_webgpu` writes the on-card oracle's five
+cases (`kernels::Q1_0_CASES`, the same random stream as `bankml gpu --verify`) with the CPU kernel's products, and
+[`testing/webgpu/q1_oracle.sh`](../testing/webgpu/q1_oracle.sh) runs them in a headless browser of its own and
+compares the bits of every row.
+
+| WebGPU adapter | rows bit-exact |
+|---|---|
+| AMD Radeon Vega 3, RADV 25.2.8, Chrome 158's Dawn through Vulkan | 12,264 of 12,264 |
+| SwiftShader (software) | 12,264 of 12,264 |
+
+What it found: WGSL has no `NoContraction`, and the driver's optimizer rewrote the steps of the exact fused
+multiply-add, so the first version was one unit in the last place off on 255 of 608 layer-shaped rows, and on none of
+the uniform ones. The same lesson as 0.2.14, one layer up: only layer-shaped data shows it. Each intermediate of that
+sum is now xor-ed with a zero read from a uniform at run time. Record, with the failing run kept as the control:
+[testing/partial/0.5.0-webgpu-q1.txt](../testing/partial/0.5.0-webgpu-q1.txt).
+
+The Space carries the same check for any visitor's card: Admin, "Check the card" runs three short cases from the same
+stream (608 rows, a file pinned by sha256) wherever the browser offers WebGPU. It is not in the release gate (it
+needs a browser and a card), and it covers the kernel only: no token comes from a card in a browser.
+
 ## 6. Oracles planned
 
 - **P3, bankml's own forward pass: done.** The criterion fixed here before it was built — at temperature 0, on the
