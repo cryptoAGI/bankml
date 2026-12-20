@@ -35,7 +35,7 @@ Every cryptographic construction is checked against a published value.
 
 ## Thesis — Professor Codephreak and Gregory L. Magnusson
 
-▶ **[Listen: Savante reads this thesis](../sAGI/voice/export/Savante-thesis.opus)** · 16 minutes, Ogg Opus, 4.5 MB · two chapters: the thesis (5:41), then the contributions
+▶ **[Listen: Savante reads this thesis on rage.pythai.net](https://rage.pythai.net/savante-reads-the-bankml-thesis/)** · press LISTEN there and the text follows her voice · or download [the reading in bankML's own Savante voice](../sAGI/voice/export/Savante-thesis.opus) (16 minutes, Ogg Opus, 4.5 MB; GitHub shows the file and does not play it)
 
 *The design intent this report tests is that of bankml's authors, [Professor Codephreak](https://github.com/Professor-Codephreak) and Gregory L. Magnusson,
 stated in their own words over the course of the project ([Codephreak and Magnusson 2026](#ref-codephreak-magnusson-2026)). It is recorded here as
