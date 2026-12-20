@@ -64,12 +64,47 @@ export async function detect(power = POWER[0], modelBytes = 0) {
   return out;
 }
 
+/**
+ * The card recognised from the browser's own words (WebGPU's adapter info, WebGL's renderer string): its vendor, its
+ * model, and whether it is integrated, discrete or a software renderer. Where the browser hides the card, everything
+ * is "unknown": never a guess. (The rules are those of ultimate-bankml-ui's recogniseGpu.)
+ * Returns { vendor, model, kind }: vendor "NVIDIA" | "AMD" | "Intel" | "Apple" | "Qualcomm" | "ARM" | "software" |
+ * "unknown"; model a string or null; kind "integrated" | "discrete" | "software" | "unknown".
+ */
+export function recognise(d) {
+  const a = (d && d.adapter) || {}, renderer = (d && d.webgl) || a.description || "";
+  const text = [a.vendor, a.architecture, a.device, a.description, d && d.webgl].filter((x) => x && !isBrowserName(x)).join(" ");
+  // ANGLE's "Vendor, Model (0x…) Direct3D11 …, D3D11" and Mesa's "Model (driver detail), OpenGL …": the first part
+  // that names a card, not only its vendor or the graphics API
+  // "Vulkan 1.4.318 (AMD Radeon Vega 3 Graphics (RADV RAVEN2) (0x000015D8))": the card is inside the API's brackets;
+  // "ANGLE Metal Renderer: Apple M2": after the colon
+  const parts = renderer.split(/,\s*/).map((x) => { const inner = /^(?:vulkan|opengl|direct3d|metal)[^(]*\((.*)\)\s*$/i.exec(x.trim()); return (inner ? inner[1] : x).replace(/^ANGLE Metal Renderer:\s*/i, ""); });
+  const seg = parts.find((x) => /radeon|geforce|rtx|gtx|quadro|tesla|intel|arc|iris|uhd|apple|adreno|mali|vega|nvidia|amd|m[1-4]\b/i.test(x)
+    && !/^(amd|nvidia|intel|google|apple|qualcomm|arm|ati)( inc\.?| corporation)?$/i.test(x.trim()) && !/^(vulkan|opengl|direct3d|d3d|metal)/i.test(x.trim())) || "";
+  const model = seg.replace(/\(0x[0-9a-f]+\)/gi, "").replace(/\b(Direct3D\d*|vs_\d_\d|ps_\d_\d|D3D\d*)\b/gi, "").replace(/\(([^()]*)\)/g, "")
+    .replace(/\(TM\)|\(R\)|®|™/g, "").replace(/\b(AMD|NVIDIA|Intel|Corporation|Inc\.?)\b/gi, "").replace(/[()]/g, "").replace(/\s+/g, " ").trim() || null;
+  const t = text.toLowerCase(), m = (model || "").toLowerCase();
+  if ((d && d.software) || /swiftshader|llvmpipe|softpipe|lavapipe|microsoft basic render|software rasterizer/.test(t)) return { vendor: "software", model, kind: "software" };
+  const vendor = /nvidia|geforce|quadro|tesla|rtx|gtx/.test(t) ? "NVIDIA" : /\bamd\b|radeon|\bati\b/.test(t) ? "AMD" : /intel/.test(t) ? "Intel"
+    : /apple/.test(t) ? "Apple" : /qualcomm|adreno/.test(t) ? "Qualcomm" : /\barm\b|mali/.test(t) ? "ARM" : "unknown";
+  const kind = vendor === "NVIDIA" ? (/tegra/.test(t) ? "integrated" : "discrete")
+    : vendor === "AMD" ? (/\b(rx|pro|w\d{4}|instinct|fury|nano)\b|rx ?\d{3,4}|\b(r9|r7)\b/.test(m) ? "discrete"
+        : /vega \d+\b|radeon graphics|\d{3}m\b|raven|renoir|cezanne|rembrandt|phoenix|barcelo|lucienne|picasso|apu|gcn-5/.test(t) ? "integrated" : "unknown")
+    : vendor === "Intel" ? (/\barc\b/.test(m) && !/arc graphics$/.test(m) ? "discrete" : "integrated")
+    : vendor === "Apple" || vendor === "Qualcomm" || vendor === "ARM" ? "integrated" : "unknown";
+  return { vendor, model, kind };
+}
+
 /** One line for the card: its name as far as the browser gives it. */
 export function nameOf(d) {
   if (!d) return "not read";
   const a = d.adapter, bits = a ? [a.vendor, a.architecture, a.device || a.description].filter(Boolean).join(" ") : "";
+  const k = recognise(d);
+  if (k.model) return k.vendor !== "unknown" && !k.model.toLowerCase().includes(k.vendor.toLowerCase()) ? `${k.vendor} ${k.model}` : k.model;
   if (bits && !isBrowserName(bits)) return bits;
-  return d.webgl || (d.webgpu || d.webgl2 ? "not named: this browser hides the card's name" : "none reported");
+  if (d.webgl) return d.webgl;
+  const who = typeof navigator !== "undefined" && navigator.brave ? "Brave" : "this browser";
+  return d.webgpu || d.webgl2 ? `not named: ${who} hides the card's name from web pages` : "none reported";
 }
 
 // ── the check ──────────────────────────────────────────────────────────────────────────────────────────────────────
