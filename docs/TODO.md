@@ -45,6 +45,19 @@ The argument for the method is [thesis.md](thesis.md). Sources:
 - **KoboldCpp code** (K): AGPL-3.0; ideas only, from its documentation.
 - **fp8 KV cache** (V): needs AVX-512/AMX on vLLM's CPU backend; q8_0 via llama.cpp is the equivalent to measure
   (bankML's `q8_0` KV cache, token-identical to llama-server's: 0.4.0).
+- **A second GPU share for prompt reading** (`share_many`, calibrated on a 4096×4096 × 16-token product; built and
+  bit-exact, 2026-10-14): on the Vega 3 through Dawn it calibrated 49–64 % against 38–56 % for writing, but with the
+  writing share pinned (0.42) reading was 5.56 against 5.75 tok/s and writing 2.28 against 2.20 (three alternating
+  rounds, 18 of 18 identical): no gain. An uncontrolled first run had shown +8 % reading and −9 % writing, both from
+  the writing share's calibration noise (38–56 % run to run), not from the second share. What sets reading speed here
+  is not the split. Nor is it the limiter's rest: with the share fixed, `BANKML_GPU_LIMIT` 0.8, 1.0, and 1.0 with a
+  smaller share in place of the rests gave reading 6.23, 6.17, 6.28 and writing 2.36, 2.32, 2.46 tok/s (27 of 27
+  identical).
+- **A paired calibration** (card and CPU timed in five alternating pairs, the median share; 2026-10-14): over sets of
+  eight opens on the Vega 3 at load ≈ 3 its spread was 0.11–0.26 (one open at 0.60) against 0.10 and 0.41 (one at
+  0.71) for best-of-three of each in turn — not a clear gain; the machine's own load is what moves the share. Kept:
+  the test that measures the spread (`the_calibrated_share_is_repeatable`), and a fix it led to — a card run that
+  fails during calibration now gives no share instead of timing as a very fast card.
 
 ## 0.1.9 — done
 
@@ -337,6 +350,33 @@ passes `bankml gpu --verify` bit-exact on layer-shaped data (RADV taught that a 
   their loads are raw-pointer loads whose bounds the caller checks, so making them safe would only move `unsafe` onto
   every load. Next: slice-based loads where they cost nothing.
 - [x] CI builds and unit-tests on x86-64 and natively on aarch64 (**0.4.1**: `ubuntu-24.04-arm`; build, unit tests, clippy `-D warnings`, the guard; the first run found that ARM's `/proc/cpuinfo` names no `model name`). Still to add: the x86 variants without AVX2, forced.
+
+### browseML — the client host (alongside 0.5.0 to 1.0.0)
+
+**Direction (operator, 2026-10-13): keep a clear distinction between the bankML server and client-side interaction;
+bring what browseML learns about GPUs back into bankML as modules.** browseML
+([github.com/browseML/browseML](https://github.com/browseML/browseML)) runs this engine as WebAssembly in the
+visitor's browser. Its work lands here first and is pinned there; the registry is [modules/host.md](modules/host.md).
+
+- [x] **The host registry** (`host.rs`, `bankml hosts`): server hosts (`native`, `capi`) and client hosts
+  (`browseml`, `wasi`), each with its side, target, model source, threads, GPU and memory; the browseML engine
+  names itself at open.
+- [x] **WebGPU as a backend** (`gpu/compute_webgpu.rs`, `2c8192d`): the worker, its on-card oracle and calibration
+  unchanged on it.
+- [x] **The WGSL kernel as bankML's own** (`gpu/wgsl.rs`): exact without an FMA, TwoSum hidden from the driver (the
+  AMD lesson), eight lanes per row, a token dimension, workgroups by vendor; browseML's copy checked identical.
+- [x] **The limiter without `/proc`**: a browser's integrated card was never given a matrix (no available RAM read);
+  now the heap's limit alone.
+- [x] **Prompt reading on the GPU** (`begin_many` / `finish_many`, `forward.rs` `mm`): a card whose kernel has a
+  token dimension takes a share of every micro-batch's rows, calibrated per shape like the per-token products.
+  To measure: reading speed on and off, answers identical.
+- [x] **Grouped submissions on WebGPU** (`begin_group` / `finish_group`, `Gpu::MANY_IN_FLIGHT`): Q/K/V and gate/up
+  submitted together, the CPU's rows of all of them in one wake of the pool, one wait. Measured through Dawn on the
+  Vega 3, 3 threads, two alternating rounds at load ~5: reading 5.05 → 5.41 and 5.10 → 5.60 tok/s with the GPU,
+  writing unchanged (2.2), 12 of 12 answers identical. Vulkan keeps one submission in flight (0.5.0's item).
+- [ ] **A token dimension in SPIR-V**: the many-token kernel for Vulkan, so the server reads prompts on its card too.
+- [ ] **Subgroup reductions** where the adapter has `subgroups`, in the CPU's order, checked bit-exact.
+- [ ] **Discrete AMD and NVIDIA in a browser**: the same oracle, then reading and writing speed per card.
 
 ### 0.6.0 — more models
 

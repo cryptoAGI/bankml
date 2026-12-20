@@ -9,12 +9,20 @@
 // which the engine itself refuses where relaxed_madd is not fused; then browseml-mt.wasm. Elsewhere it runs
 // browseml.wasm on this one thread.
 //
-//   page → worker  {type: "open", name, bytes: ArrayBuffer (transferred), fork, threads, ctx}  |  {type: "chat", request}
-//   worker → page  {type: "log", level, text} · {type: "opened", rc, out, threads, memory} · {type: "piece", text} ·
-//                  {type: "done", rc, out, memory}   (memory: the engine's WebAssembly memory, bytes)
+// The card (`gpu`: "off", "low-power" or "high-performance"): with threads, a GPU worker (browseml-gpu-worker.js) holds
+// the WebGPU device and serves the engine's bankml_gpu_* imports (browseml-gpu-host.js). bankML gives the card rows
+// only after the card reproduced the CPU kernel's bits (its own on-card oracle, at open), and only the share it
+// measured the card to be worth. Without threads, or with no WebGPU adapter, every import answers "no card" and the
+// CPU computes everything.
+//
+//   page → worker  {type: "open", name, bytes: ArrayBuffer (transferred), fork, threads, ctx, gpu}  |  {type: "chat", request}
+//   worker → page  {type: "log", level, text} · {type: "opened", rc, out, threads, memory, gpu} · {type: "piece", text} ·
+//                  {type: "done", rc, out, memory, gpu}   (memory: the engine's WebAssembly memory, bytes; gpu: the
+//                  card's work as bankML's worker counts it, JSON text, or null)
 import { wasi } from "./browseml-wasi.js";
+import { connectGpu, gpuEnv } from "./browseml-gpu-host.js";
 
-let x = null, w = null, memory = null, builtWith = "browseml.wasm", relaxedRefused = false, pool = [];
+let x = null, w = null, memory = null, builtWith = "browseml.wasm", relaxedRefused = false, pool = [], gpuWorker = null;
 const dec = new TextDecoder(), enc = new TextEncoder();
 const text = (p, n) => dec.decode(new Uint8Array(memory.buffer).slice(p, p + n));
 const put = (s) => { const b = enc.encode(s); const p = x.browseml_alloc(b.length); new Uint8Array(memory.buffer, p, b.length).set(b); return [p, b.length]; };
@@ -44,7 +52,31 @@ function importedMemory(bytes) {
   return null;
 }
 
-async function open({ name, bytes, fork, threads, ctx }) {
+/** The GPU worker on this memory, ready, or null (the card off, no WebGPU adapter here, or no answer in 10 s). */
+async function startGpu(power) {
+  if (power === "off" || !(self.navigator && self.navigator.gpu)) return null;
+  const ctrl = new SharedArrayBuffer(8), { port1, port2 } = new MessageChannel();
+  const t = new Worker(new URL("./browseml-gpu-worker.js", import.meta.url), { type: "module" });
+  const ready = await new Promise((ok) => {
+    const give = setTimeout(() => ok(null), 10000);
+    t.onmessage = (e) => { if (e.data.type === "ready") { clearTimeout(give); ok(e.data); } };
+    t.onerror = () => { clearTimeout(give); ok(null); };
+    t.postMessage({ type: "init", port: port2, ctrl, memory, power }, [port2]);
+  });
+  if (!ready || !ready.adapter) { t.terminate(); return null; }
+  gpuWorker = t;
+  const [vendor, arch, desc] = ready.adapter.split("\t");
+  postMessage({ type: "log", level: 2, text: `WebGPU: ${[vendor, arch, desc].filter(Boolean).join(" · ") || "a card the browser does not name"} — bankML checks its kernel's bits on it before it computes anything` });
+  return connectGpu({ port: port1, ctrl, memory, adapter: ready.adapter });
+}
+
+/** bankML's own count of the card's work (`browseml_gpu_status`), JSON text, or null when no card computes. */
+function gpuStatus() {
+  if (!x || !gpuWorker || !x.browseml_gpu_status) return null;
+  try { x.browseml_gpu_status(); const s = out(); return s && s !== "null" ? s : null; } catch { return null; }
+}
+
+async function open({ name, bytes, fork, threads, ctx, gpu = "off" }) {
   const files = { [name]: new Uint8Array(bytes) };
   const log = (fd, s) => postMessage({ type: "log", level: fd === 2 ? 1 : 2, text: s.trimEnd() });
   const browseml = {
@@ -79,14 +111,16 @@ async function open({ name, bytes, fork, threads, ctx }) {
     })));
     pool = idle.slice();  // every thread of this engine, to end them if it is refused
     let tid = 0;
-    w = wasi({ files, env: { BANKML_CACHE_RAM: "0", BANKML_THREADS: String(n) }, write: log });
+    if (gpuWorker) { gpuWorker.terminate(); gpuWorker = null; }
+    const bridge = await startGpu(gpu);
+    w = wasi({ files, env: { BANKML_CACHE_RAM: "0", BANKML_THREADS: String(n), ...(bridge ? {} : { BANKML_GPU: "off" }) }, write: log });
     ({ exports: x } = await WebAssembly.instantiate(module, {
-      ...w.imports, env: { memory }, browseml,
+      ...w.imports, env: { memory, ...gpuEnv(bridge) }, browseml,
       wasi: { "thread-spawn": (arg) => { const t = idle.shift(); if (!t) return -1; t.postMessage({ type: "start", tid: ++tid, arg }); return tid; } },
     }));
   } else {
-    w = wasi({ files, env: { BANKML_CACHE_RAM: "0", BANKML_THREADS: "1" }, write: log });
-    const { instance } = await WebAssembly.instantiateStreaming(fetch(new URL("./browseml.wasm", import.meta.url)), { ...w.imports, browseml });
+    w = wasi({ files, env: { BANKML_CACHE_RAM: "0", BANKML_THREADS: "1", BANKML_GPU: "off" }, write: log });
+    const { instance } = await WebAssembly.instantiateStreaming(fetch(new URL("./browseml.wasm", import.meta.url)), { ...w.imports, env: gpuEnv(null), browseml });
     x = instance.exports;
     memory = x.memory;
   }
@@ -97,10 +131,12 @@ async function open({ name, bytes, fork, threads, ctx }) {
     postMessage({ type: "log", level: 1, text: "relaxed SIMD is not fused here: using browseml-mt.wasm (exact, slower)" });
     relaxedRefused = true; x = null;
     pool.forEach((t) => t.terminate()); pool = [];  // the refused engine's threads and their memory go with it
-    return open({ name, bytes: files[name].buffer, fork, threads, ctx });
+    if (gpuWorker) { gpuWorker.terminate(); gpuWorker = null; }
+    return open({ name, bytes: files[name].buffer, fork, threads, ctx, gpu });
   }
   w.release(name);  // the engine holds the model in its own memory now; the downloaded copy can go
-  postMessage({ type: "opened", rc, out: out(), threads: n, memory: memory.buffer.byteLength, build: builtWith });
+  const said = out();
+  postMessage({ type: "opened", rc, out: said, threads: n, memory: memory.buffer.byteLength, build: builtWith, gpu: gpuStatus() });
 }
 
 onmessage = async (e) => {
@@ -112,7 +148,10 @@ onmessage = async (e) => {
       const [p, len] = put(JSON.stringify(m.request));
       const rc = x.browseml_chat(p, len);
       x.browseml_free(p, len);
-      postMessage({ type: "done", rc, out: out(), memory: memory.buffer.byteLength });
+      const said = out();  // read before the card's status, which uses the same out buffer
+      let metrics = null;
+      try { if (x.browseml_last_metrics) { x.browseml_last_metrics(); metrics = out(); } } catch { metrics = null; }
+      postMessage({ type: "done", rc, out: said, memory: memory.buffer.byteLength, gpu: gpuStatus(), metrics });
     }
   } catch (err) {
     // a trap (out of memory, a panic) ends this engine; the page says so and can load it again

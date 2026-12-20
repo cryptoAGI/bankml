@@ -944,10 +944,34 @@ impl Weights {
         let n = match a { Acts::Q1(v) => v.len(), Acts::Q2(v) => v.len(), Acts::F16(v) => v.len() };
         let mut out = vec![0.0f32; m.rows * n];
         match (m.ty, a) {
-            (TYPE_Q1_0, Acts::Q1(cols)) => match cols.first().and_then(|c| self.packed(m, c.n())) {
-                Some(p) => q1_0_lut::mat_mul_par(&self.pool, m.bytes, p, m.rows, cols, &mut out),
-                None => q1_0::mat_mul_act_par(&self.pool, m.bytes, m.rows, cols, &mut out),
-            },
+            (TYPE_Q1_0, Acts::Q1(cols)) => {
+                // a verified card whose kernel takes many tokens at once (WebGPU) takes the first rows of every column
+                let mut worker = self.gpu.as_ref().and_then(|w| w.lock().ok());
+                let g = match worker.as_mut() {
+                    Some(w) => w.begin_many(m.name, m.bytes, m.rows, cols)?,
+                    None => 0,
+                };
+                if worker.is_some() {
+                    let per_row: usize = cols.iter().map(|c| c.n()).sum();
+                    crate::metrics::count_product(m.rows * per_row, g * per_row);
+                }
+                if g == 0 {
+                    match cols.first().and_then(|c| self.packed(m, c.n())) {
+                        Some(p) => q1_0_lut::mat_mul_par(&self.pool, m.bytes, p, m.rows, cols, &mut out),
+                        None => q1_0::mat_mul_act_par(&self.pool, m.bytes, m.rows, cols, &mut out),
+                    }
+                } else {
+                    let (rb, rest) = (cols[0].n() / QK1_0 * Q1_0_BYTES, m.rows - g);
+                    let mut part = vec![0.0f32; rest * n];
+                    q1_0::mat_mul_act_par(&self.pool, &m.bytes[g * rb..], rest, cols, &mut part);
+                    for (c, p) in part.chunks_exact(rest.max(1)).enumerate().take(n) {
+                        out[c * m.rows + g..(c + 1) * m.rows].copy_from_slice(p);
+                    }
+                }
+                if let Some(w) = worker.as_mut() {
+                    w.finish_many(m.rows, &mut out)?;
+                }
+            }
             (TYPE_Q2_0, Acts::Q2(cols)) => q2_0::mat_mul_par(&self.pool, m.bytes, m.rows, cols, &mut out),
             // one column takes ggml_vec_dot_f16, two or more llamafile's tinyBLAS (f16.rs): mat_mul_par chooses as ggml does
             (TYPE_F16, Acts::F16(cols)) => crate::f16::mat_mul_par(&self.pool, m.bytes, m.rows, cols, &mut out),
@@ -995,6 +1019,23 @@ impl Weights {
     pub fn mv_many(&self, ms: &[&Mat], a: &Act, outs: &mut [&mut [f32]]) -> Result<(), String> {
         // 1-bit and ternary on the CPU: every matrix's rows in one wake of the pool (`rows_multi`), each row by the same
         // kernel as `mv`, so the same bits (Q/K/V, gate/up: three and two wakes become one each)
+        // with a card that takes several products in flight (WebGPU): the card's share of each submitted at once, the
+        // rest of every matrix in one wake of the pool, one wait — the same bits, as each row is still one kernel's
+        if ms.len() > 1 && ms.iter().zip(outs.iter()).all(|(m, o)| o.len() == m.rows && m.ty == TYPE_Q1_0) {
+            if let (Some(w), Act::Q1(a)) = (self.gpu.as_ref(), a) {
+                let mut worker = w.lock().map_err(|_| "the GPU worker is poisoned".to_string())?;
+                let mats: Vec<(&str, &[u8], usize)> = ms.iter().map(|m| (m.name, m.bytes, m.rows)).collect();
+                if let Some(gs) = worker.begin_group(&mats, a)? {
+                    let rb = a.n() / QK1_0 * Q1_0_BYTES;
+                    crate::metrics::count_product(ms.iter().map(|m| m.rows).sum::<usize>() * a.n(), gs.iter().sum::<usize>() * a.n());
+                    {
+                        let mut rest: Vec<&mut [f32]> = outs.iter_mut().zip(&gs).map(|(o, &g)| &mut o[g..]).collect();
+                        self.pool.rows_multi(&mut rest, &|s, r0, o| q1_0::mat_vec(&ms[s].bytes[(gs[s] + r0) * rb..], o.len(), a, o));
+                    }
+                    return worker.finish_group(outs, &gs);
+                }
+            }
+        }
         if self.gpu.is_none() && ms.len() > 1 && ms.iter().zip(outs.iter()).all(|(m, o)| o.len() == m.rows) {
             match a {
                 Act::Q1(a) if ms.iter().all(|m| m.ty == TYPE_Q1_0) => {

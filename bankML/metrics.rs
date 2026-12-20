@@ -35,8 +35,11 @@ pub struct Record {
     pub eval_j: Option<f64>,
     /// The CPU cores' part of `energy_j`; the rest is the integrated GPU, the memory controller and the fabric.
     pub core_j: Option<f64>,
-    /// The part of the generation's weight products a card computed, 0 to 1; `None` when no card works here.
-    /// Prompts are read by the CPU, so they are left out.
+    /// The part of the prompt's 1-bit weight products a card computed, 0 to 1; `None` when no card works here or no
+    /// prompt token was computed. 0 where the card's kernel takes one token at a time (Vulkan): the CPU reads prompts.
+    pub gpu_prompt_share: Option<f64>,
+    /// The part of the generation's 1-bit weight products a card computed, 0 to 1; `None` when no card works here.
+    /// The prompt is left out: `gpu_prompt_share` is its own.
     pub gpu_share: Option<f64>,
     /// Milliseconds of the generation a card had work in hand: from the submit until the CPU, its own rows done,
     /// collected the result. An upper bound on the card's computing time.
@@ -107,12 +110,12 @@ impl Record {
         format!("{{\"at\": {:.3}, \"model\": {}, \"prompt_tokens\": {}, \"cached_tokens\": {}, \"completion_tokens\": {}, \"prompt_ms\": {:.1}, \
                  \"ttft_ms\": {}, \"eval_ms\": {:.1}, \"prompt_tps\": {}, \"eval_tps\": {}, \"finish\": {}, \"grammar_ms\": {:.1}, \"resampled\": {}, \
                  \"energy_j\": {}, \"joules_per_token\": {}, \"prompt_j\": {}, \"eval_j\": {}, \"core_j\": {}, \
-                 \"joules_per_prompt_token\": {}, \"joules_per_eval_token\": {}, \"gpu_share\": {}, \"gpu_ms\": {}, \"kernel\": {}}}",
+                 \"joules_per_prompt_token\": {}, \"joules_per_eval_token\": {}, \"gpu_prompt_share\": {}, \"gpu_share\": {}, \"gpu_ms\": {}, \"kernel\": {}}}",
                 self.at, crate::gguf::jstr(&self.model), self.prompt_tokens, self.cached_tokens, self.completion_tokens, self.prompt_ms,
                 f(self.ttft_ms, 1), self.eval_ms, f(self.prompt_tps(), 2), f(self.eval_tps(), 2), crate::gguf::jstr(&self.finish),
                 self.grammar_ms, self.resampled, f(self.energy_j, 3), f(self.joules_per_token(), 4),
                 f(self.prompt_j, 3), f(self.eval_j, 3), f(self.core_j, 3), f(self.joules_per_prompt_token(), 4), f(self.joules_per_eval_token(), 4),
-                f(self.gpu_share, 4), f(self.gpu_ms, 1), self.kernel.map(crate::gguf::jstr).unwrap_or_else(|| "null".into()))
+                f(self.gpu_prompt_share, 4), f(self.gpu_share, 4), f(self.gpu_ms, 1), self.kernel.map(crate::gguf::jstr).unwrap_or_else(|| "null".into()))
     }
 }
 

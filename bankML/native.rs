@@ -265,6 +265,7 @@ impl Native {
         let mut slot = self.slot.lock().map_err(|_| "the slot is poisoned")?;
         let t0 = Instant::now();
         let e0 = crate::sys::Energy::now();
+        let work0 = crate::metrics::Work::now();
         let mut ttft_ns = None;
         // host prompt cache: when the slot serves this prompt poorly, park its state and take back a better one
         let Slot { tokens, caches, saved } = &mut *slot;
@@ -298,6 +299,7 @@ impl Native {
         let prompt_ns = t0.elapsed().as_nanos() as u64;
         let e1 = crate::sys::Energy::now();
         let work = crate::metrics::Work::now();
+        let gpu_prompt_share = work0.until(&work).0;
         let t1 = Instant::now();
         let (mut pending, mut text, mut n, mut finish) = (Vec::<u8>::new(), String::new(), 0usize, "length");
         let (mut out, mut grammar_ns, mut resampled) = (Vec::new(), 0u64, 0usize);
@@ -389,7 +391,7 @@ impl Native {
             at, model: self.model.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default(), prompt_tokens: prompt.len(),
             cached_tokens: n_past, completion_tokens: n, prompt_ms: prompt_ns as f64 / 1e6, ttft_ms: ttft_ns.map(|t| t as f64 / 1e6),
             eval_ms: eval_ns as f64 / 1e6, finish: finish.to_string(), grammar_ms: grammar_ns as f64 / 1e6, resampled, energy_j,
-            prompt_j, eval_j, core_j, gpu_share, gpu_ms: self.w.gpu.is_some().then_some(gpu_ms), kernel: self.w.kernel(),
+            prompt_j, eval_j, core_j, gpu_prompt_share, gpu_share, gpu_ms: self.w.gpu.is_some().then_some(gpu_ms), kernel: self.w.kernel(),
         });
         Ok(Done { prompt_tokens: prompt.len(), cached_tokens: n_past, completion_tokens: n, finish_reason: finish, text, prompt_ns,
                   eval_ns, tokens: out, grammar_ns, resampled, ttft_ns, energy_j, probs })

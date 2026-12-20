@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Worker, isMainThread, workerData, parentPort } from "node:worker_threads";
+import { gpuEnv } from "../../hf/space/browseml-gpu-host.js";
 import { wasi as makeWasi } from "../../hf/space/browseml-wasi.js";
 
 const dec = new TextDecoder(), enc = new TextEncoder();
@@ -33,7 +34,7 @@ if (!isMainThread) {
   // one thread of the engine's pool: the same module on the same memory, then the pool's loop
   const { module, memory, tid, arg } = workerData;
   const w = makeWasi({ files: {} });
-  const instance = await WebAssembly.instantiate(module, { ...w.imports, env: { memory }, wasi: { "thread-spawn": () => -1 }, browseml: { piece: () => 1, log: () => {} } });
+  const instance = await WebAssembly.instantiate(module, { ...w.imports, env: { memory, ...gpuEnv(null) }, wasi: { "thread-spawn": () => -1 }, browseml: { piece: () => 1, log: () => {} } });
   w.bind(memory);
   instance.exports.wasi_thread_start(tid, arg);
   parentPort.postMessage("exit");
@@ -42,13 +43,13 @@ if (!isMainThread) {
   const threads = +threadsArg || 1, name = path.basename(modelPath);
   const bytes = fs.readFileSync(wasmPath);
   const module = await WebAssembly.compile(bytes);
-  const w = makeWasi({ files: { [name]: new Uint8Array(fs.readFileSync(modelPath)) }, env: { BANKML_CACHE_RAM: "0", BANKML_THREADS: String(threads) }, write: (fd, s) => process.stderr.write(s) });
+  const w = makeWasi({ files: { [name]: new Uint8Array(fs.readFileSync(modelPath)) }, env: { BANKML_CACHE_RAM: "0", BANKML_THREADS: String(threads), BANKML_GPU: "off" }, write: (fd, s) => process.stderr.write(s) });
   let memory, onPiece = () => 1, tid = 0;
-  const imports = { ...w.imports, browseml: { piece: (p, n) => onPiece(dec.decode(new Uint8Array(memory.buffer).slice(p, p + n))), log: () => {} } };
+  const imports = { ...w.imports, env: gpuEnv(null), browseml: { piece: (p, n) => onPiece(dec.decode(new Uint8Array(memory.buffer).slice(p, p + n))), log: () => {} } };
   if (threads > 1) {
     const lim = importedMemory(bytes);
     memory = new WebAssembly.Memory({ initial: lim.initial, maximum: lim.maximum, shared: true });
-    imports.env = { memory };
+    imports.env = { memory, ...gpuEnv(null) };
     imports.wasi = { "thread-spawn": (arg) => { const t = ++tid; new Worker(new URL(import.meta.url), { workerData: { module, memory, tid: t, arg } }).unref(); return t; } };
   }
   const instance = await WebAssembly.instantiate(module, imports);

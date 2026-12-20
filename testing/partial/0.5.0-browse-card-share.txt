@@ -1,0 +1,53 @@
+# browseML: a verified card's share of the rows, and this device's contribution measured — 2026-12-20
+# Ryzen 3 3200U (2 cores, 4 threads, 15 W), Radeon Vega 3, 6 GB RAM · Bonsai-1.7B Q1_0 · bankML 0.5.0 + this change
+# the engine: browseml-mt-relaxed.wasm, 3 threads, context 2048 · a headless Brave 158 with WebGPU forced on
+#   (--enable-unsafe-webgpu --use-vulkan=native --enable-features=Vulkan --use-angle=vulkan), Dawn on RADV 25.2.8
+# the page's own loader (hf/space/browseml.js), two questions, 32 tokens each, temperature 0, cache_prompt false,
+# the engine opened anew for each run, three rounds alternating the card off and on
+# The machine was not quiet: load 3 to 5 from other programs, swap full. Round 1 was disturbed (see its off rows).
+
+## the answers
+identical: every answer of the six runs has the same text with the card off and on (12 answers, 2 distinct questions)
+
+## per answer: speed, the engine's token counts against the receipt, joules, the card's part
+# joules: the processor's energy counter (RAPL package-0: cores, the integrated card, the rest of the chip) read
+# before and after each answer. It counts the whole chip, other programs included; it is not the page's alone.
+# idle before the runs (15 s, the same machine state): 96.0 J, 6.4 W
+# card  read tok/s  write tok/s  tokens read+written  receipt  package J  seconds  J/token  card: of reading  of writing  ms with work
+off    2.20        1.53        23 + 32              same      234.6      31.6    4.27     —            —        —
+off    2.14        1.35        24 + 32              same      222.9      35.0    3.98     —            —        —
+on     5.03        3.40        23 + 32              same      106.5      14.1    1.94     27.1 %            7.5 %        840
+on     4.69        2.91        24 + 32              same      111.8      16.1    2.00     28.1 %            9.3 %        925
+off    4.59        3.11        23 + 32              same      102.9      15.3    1.87     —            —        —
+off    4.44        3.22        24 + 32              same      102.4      15.3    1.83     —            —        —
+on     4.27        3.18        23 + 32              same      102.2      15.4    1.86     11.7 %            4.0 %        1049
+on     4.70        3.29        24 + 32              same       99.4      14.8    1.77     11.9 %            5.0 %        1109
+off    4.58        3.12        23 + 32              same      101.8      15.3    1.85     —            —        —
+off    4.58        3.25        24 + 32              same      100.5      15.1    1.79     —            —        —
+on     4.46        3.25        23 + 32              same      100.1      15.0    1.82     9.1 %            3.3 %        1079
+on     4.67        3.29        24 + 32              same       99.0      14.9    1.77     9.6 %            4.1 %        1186
+
+off rounds 2 and 3: J/token 1.79 to 1.87 · reading 4.44 to 4.59 tok/s · writing 3.11 to 3.25 tok/s
+on  rounds 2 and 3: J/token 1.77 to 1.86 · reading 4.27 to 4.70 tok/s · writing 3.18 to 3.29 tok/s
+the share the engine calibrated at each open: 50 %, 27 %, 22 % (and 37 %, 46 %, 18 %, 39 % in the two earlier runs)
+
+## other checks
+browseML's oracle in Node, no card (browseML/testing/oracle.mjs, browseml.wasm): 3 of 3 answers identical to llama-server b11192's record
+native, the card made to compute (BANKML_GPU_FORCE=on BANKML_GPU_LIMIT=1, oracle_greedy_llama_server, Bonsai-8B):
+  6 of 6 chat prompts generate llama-server b11192's tokens exactly (164 tokens), the Vega 3 on 38 to 57 % of each matrix
+native: cargo test 125 passed, clippy clean, bankml gpu --verify exit 0 (15 lines, every row bit-exact)
+the panel's rows, rendered from one of the answers above (no model loaded):
+  this device computed: 23 tokens read + 32 written · the engine's count, the same as the receipt's
+  of that, the card: 11.7 % of the reading and 4.0 % of the writing (1-bit weight products) · 1049 ms with work in hand; the CPU the rest
+  energy: not measured: a browser has no energy counter (your own bankML measures joules per token)
+
+## what this shows, and what it does not
+shown: on this card the engine in a browser verifies the card itself, gives it a share, and writes the same answers.
+shown: the engine's token counts equal the receipt's and the usage field's on every answer.
+shown: no gain. Speed and joules per token with the card on are within the spread of the card off, on this machine.
+NOT shown: a quiet machine; a discrete card; any other browser, driver or backend; a browser's ordinary settings
+(WebGPU had to be forced on here; the machine's ordinary Brave offers no adapter and so computes on the CPU).
+NOT run: the whole page (index.html) asking a question with the card on. Three attempts did not finish; the last was
+stopped by the system for low memory. The loader, the engine and the panel's rendering were each run separately.
+NOT run: the release gate. The change touches the native engine (forward.rs, gpu/worker.rs, metrics.rs).
+a browser cannot measure joules: the page says so and gives none. The joules above are this machine's own counter.
