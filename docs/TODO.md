@@ -2,7 +2,7 @@
 
 What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded
 as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records,
-is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.5.0, which opens the hardware milestone; v0.4.0 was the one before. **The current plan is [0.5.x](#05x--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
+is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.5.1, in the hardware milestone that v0.5.0 opened; v0.4.0 was the milestone before. **The current plan is [0.5.x](#05x--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
 The argument for the method is [thesis.md](thesis.md). Sources:
 **R** = [research.md](research.md) (the field, 2026-09-29) · **K** = the clean-room study of KoboldCpp (docs only) ·
 **V** = the vLLM code review (main @ `36768d1`, Apache-2.0) · **Rs** = the Rust 1.95 study (the `rust` skill) ·
@@ -327,7 +327,7 @@ passes `bankml gpu --verify` bit-exact on layer-shaped data (RADV taught that a 
   the card; one thread per (row, lane) with Q/K/V and gate/up as one launch; then the ternary and F16 kernels. The
   larger gain (4.1 ms) needs the activations kept on the card, so the rest of the graph in PTX: decide after the first.
   Rented cards **only on the owner's go-ahead and budget**; 262.72 Hostinger credits remain.
-- [ ] **The browser's card (WebGPU, WebGL 2).** Done after 0.5.0: the Q1_0 kernel in WGSL and in GLSL
+- [ ] **The browser's card (WebGPU, WebGL 2).** Done in 0.5.1: the Q1_0 kernel in WGSL and in GLSL
   (`hf/space/browseml-q1.js`), bit-exact against the CPU kernel on the Vega 3 (WGSL on SwiftShader too;
   [oracles.md](oracles.md), 5i), and the Space's Admin card test runs it on the visitor's card in either.
   To do: more cards and backends (Direct3D, Metal, OpenGL, phones) through that test; the WebGL 2 run in

@@ -36,27 +36,32 @@ export function isBrowserName(n) {
   return /^(brave|chrome|chromium|google chrome|microsoft edge|edge|firefox|mozilla|safari|opera|vivaldi|webkit|webkit webgl|generic renderer|unknown)$/i.test(String(n || "").trim());
 }
 
+// `power` undefined: no options at all, which is how a card is DETECTED. powerPreference is a hint for choosing between
+// two cards and must not decide whether an adapter is returned (WebGPU, adapter selection): it is passed only when a
+// card is USED (the test, the engine), never to find out whether there is one. Reference: docs/webgpu.md.
 async function adapterFor(power) {
   if (!navigator.gpu) return { adapter: null, reason: "this browser does not have it" };
   try {
-    const adapter = await navigator.gpu.requestAdapter({ powerPreference: POWER.includes(power) ? power : POWER[0] });
+    const adapter = await (POWER.includes(power) ? navigator.gpu.requestAdapter({ powerPreference: power }) : navigator.gpu.requestAdapter());
     return adapter ? { adapter, reason: null } : { adapter: null, reason: "this browser does not offer it for this card" };
   } catch (e) { return { adapter: null, reason: "the browser refused an adapter: " + (e.message || e) }; }
 }
 
 /**
- * What the browser says of the card, for a power preference. `modelBytes`: the size the model's weights would need
- * in one buffer, to say whether the card's limits would hold them.
+ * What the browser says of the card. No setting takes part: the adapter is asked for with no options, and WebGL is
+ * read as it is. `modelBytes`: the size the model's weights would need in one buffer, to say whether the card's limits
+ * would hold them.
  */
-export async function detect(power = POWER[0], modelBytes = 0) {
-  const out = { power, webgl: webglName(), webgl2: hasWebGL2(), webgpu: false, reason: null, adapter: null, f16: false, limits: null, holdsModel: null, software: null };
+export async function detect(modelBytes = 0) {
+  const power = undefined;
+  const out = { webgl: webglName(), webgl2: hasWebGL2(), webgpu: false, reason: null, adapter: null, f16: false, limits: null, holdsModel: null, software: null };
   const { adapter, reason } = await adapterFor(power);
   if (!adapter) { out.reason = reason; return out; }
   out.webgpu = true;
   let info = adapter.info || null;
   if (!info && adapter.requestAdapterInfo) { try { info = await adapter.requestAdapterInfo(); } catch { /* kept back */ } }
   out.adapter = { vendor: (info && info.vendor) || "", architecture: (info && info.architecture) || "", device: (info && info.device) || "", description: (info && info.description) || "" };
-  out.software = !!(adapter.isFallbackAdapter || (info && info.isFallbackAdapter));
+  out.software = !!((info && info.isFallbackAdapter) || adapter.isFallbackAdapter);  // on the info now; the adapter's own is the removed form
   out.f16 = adapter.features.has("shader-f16");
   const L = adapter.limits;
   out.limits = { maxBufferSize: L.maxBufferSize, maxStorageBufferBindingSize: L.maxStorageBufferBindingSize, maxComputeInvocationsPerWorkgroup: L.maxComputeInvocationsPerWorkgroup };
@@ -121,22 +126,24 @@ async function cases() {
 /**
  * Checks the card for a power preference: bankML's 1-bit kernel on it against the CPU kernel's bits. Through WebGPU
  * where there is an adapter, else through WebGL 2 (also if WebGPU fails to run it at all; `note` then says why).
- * Returns { ok, via: "WebGPU" | "WebGL 2", rows, mismatches, cases, lines, first, card_ms, note }.
+ * Returns { ok, via: "WebGPU" | "WebGL 2", rows, mismatches, cases, lines, first, card_ms, timing, note }; `timing`
+ * is browseml-q1.js compare's: per case the first, best and median time of one product, and the rows and weights a second.
  * Throws with the reason when the kernel could not run either way.
  */
+export const REPEATS = 5;   // each case again this many times, for the timing; every run's bits are checked
 export async function check(power = POWER[0]) {
   const c = await cases();
-  const shape = (v, via, note) => ({ ok: v.ok, via, rows: v.rows, mismatches: v.differing, cases: c.length, lines: v.lines, first: v.first, card_ms: v.ms, note: note || null });
+  const shape = (v, via, note) => ({ ok: v.ok, via, rows: v.rows, mismatches: v.differing, cases: c.length, lines: v.lines, first: v.first, card_ms: v.ms, timing: v.timing, note: note || null });
   const { adapter } = await adapterFor(power);
   let note = null;
   if (adapter) {
     let device = null;
-    try { device = await adapter.requestDevice(); return shape(await q1.verify(device, c), "WebGPU"); }
+    try { device = await adapter.requestDevice(); return shape(await q1.verify(device, c, REPEATS), "WebGPU"); }
     catch (e) { note = "WebGPU could not run it: " + (e.message || e); }
     finally { if (device) device.destroy(); }
   }
   if (!hasWebGL2()) throw new Error(note || "this browser offers neither WebGPU nor WebGL 2, so nothing can run on the card");
-  return shape(await q1.verifyGL(c), "WebGL 2", note);
+  return shape(await q1.verifyGL(c, null, REPEATS), "WebGL 2", note);
 }
 
 /** One line for a check's result, the same wherever it is shown. */

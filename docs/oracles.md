@@ -583,7 +583,7 @@ on Bonsai-1.7B.
 - **The grammar mask through a trie** (`oracle_grammar_masks`, §5c). The oracle now computes every mask both ways, one
   candidate at a time and by the trie's walk, each against llama.cpp's mask: **196 of 196 runs, 1,645 of 1,645 masks** identical to llama.cpp b11192 by each.
 
-## 5i. The 1-bit kernel in a browser (after 0.5.0): the CPU kernel as the oracle for WGSL
+## 5i. The 1-bit kernel in a browser (0.5.1): the CPU kernel as the oracle for WGSL
 
 `hf/space/browseml-q1.js` is the Q1_0 matrix–vector kernel as a WebGPU compute shader. Its oracle is bankML's CPU
 kernel, itself bit-exact against ggml: the ignored test `q1_0_vectors_for_webgpu` writes the on-card oracle's five

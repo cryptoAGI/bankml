@@ -50,7 +50,7 @@ const SETTINGS_KEY = "bankml.space.settings";
 // and the default there: a phone that reports 4 GB starts at 2048, not 4096
 const ctxCap = () => { const m = navigator.deviceMemory; return typeof m !== "number" ? null : m <= 2 ? 1024 : m <= 4 ? 2048 : null; };
 const DEFAULTS = { threads: 0 /* 0: every core */, ctx: Math.min(4096, ctxCap() || 4096), maxTokens: 256, lean: true, removeAfterSession: false, spaceModel: "ternary",
-  gpu: true /* read the graphics card */, gpuPower: "high-performance" /* which card, where a device has two */,
+  gpuPower: "high-performance" /* which card, where a device has two */,
   gpuShare: true /* a card that passes bankML's test computes its share of the rows (WebGPU and threads; on the next load) */ };
 export const settings = (() => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") }; } catch { return { ...DEFAULTS }; } })();
 export function setSettings(change) {
@@ -351,7 +351,7 @@ function browseSelf(v) {
   return "SELF (measured by bankML just now):\n" + [
     `- the model I am running: ${v.model} (sha256 ${v.sha256.slice(0, 16)}…), bankML ${v.version}, verified (guard ${v.guard})`,
     `- where I am running: in the visitor's own web browser, compiled to WebAssembly (browseML), ${v.threads} thread${v.threads > 1 ? "s" : ""} of their CPU — no server`,
-    `- the graphics card of this device: ${stats.gpu && !stats.gpu.off ? gpu.nameOf(stats.gpu) : "not read"} — ${stats.gpuWork ? `it passed my test and computes ${Math.round(stats.gpuWork.share * 100)}% of each 1-bit matrix's rows; the CPU computes the rest` : "not used: I compute every token on the CPU"}`,
+    `- the graphics card of this device: ${stats.gpu ? gpu.nameOf(stats.gpu) : "not read yet"} — ${stats.gpuWork ? `it passed my test and computes ${Math.round(stats.gpuWork.share * 100)}% of each 1-bit matrix's rows; the CPU computes the rest` : "not used: I compute every token on the CPU"}`,
     `- prompt reading speed of my last answer: ${n(t.prompt_per_second, " tokens per second")}`,
     `- generation speed of my last answer: ${n(t.predicted_per_second, " tokens per second")}`,
   ].join("\n");
@@ -386,7 +386,7 @@ export async function loadBrowse(progressLine) {
         });
       }
     }, (level, text) => log(level === 0 ? "error" : level === 1 ? "warn" : "engine", text),
-    { threads: settings.threads || undefined, ctx: settings.ctx, gpu: settings.gpu && settings.gpuShare ? settings.gpuPower : "off" });
+    { threads: settings.threads || undefined, ctx: settings.ctx, gpu: settings.gpuShare ? settings.gpuPower : "off" });
     stats.browse = { ...v, load_ms: performance.now() - t0 }; stats.gpuWork = browseml.gpuStatus; stats.emit();
     if (stats.gpuWork) log("gpu", "the card passed bankML's own test: it computes a share of each 1-bit matrix's rows where timing shows it faster");
     const done = `✓ ${v.model} verified by bankML ${v.version} · sha256 ${v.sha256.slice(0, 12)}… · ${v.threads} thread${v.threads > 1 ? "s" : ""} · ready in ${secs((performance.now() - t0) / 1000)}`;
@@ -928,24 +928,26 @@ async function clientEnv() {
   const bits = [`${navigator.hardwareConcurrency || "?"} CPU threads`,
     // deviceMemory is a rounded figure by design (a power of two, never above 8): said so, not passed off as the RAM
     navigator.deviceMemory ? `${navigator.deviceMemory >= 8 ? "8 GB RAM or more" : `about ${navigator.deviceMemory} GB RAM`} (the browser rounds it)` : "RAM not reported by this browser"];
-  // the graphics card (browseml-gpu.js): read unless switched off under Admin; browseML does not compute on it
-  if (settings.gpu) {
-    const d = stats.gpu = await gpu.detect(settings.gpuPower, browseml.MODEL.bytes);
+  // the graphics card (browseml-gpu.js): always read, whatever the settings; they apply to its use, after it is found
+  {
+    const d = stats.gpu = await gpu.detect(browseml.MODEL.bytes);   // no setting takes part in finding the card
     const name = gpu.nameOf(d);
     bits.push(`GPU ${name.length > 80 ? name.slice(0, 80).replace(/[\s,(]+\S*$/, "") + "…" : name}`, d.webgpu ? `WebGPU yes${d.software ? " (software)" : ""}` : "WebGPU no");
     $("env_client").title = `GPU ${name}${d.reason ? " — " + d.reason : ""}`;
     log("gpu", `${name} · reached through ${d.webgpu ? "WebGPU" + (d.software ? " (software renderer)" : "") : d.webgl2 ? "WebGL 2" : "nothing"} · ${d.webgpu && !d.software && settings.gpuShare ? "computes a share of the rows once it passes bankML's test" : "not used for answers"}`);
-  } else { stats.gpu = { off: true }; bits.push("graphics card not read (switched off under Admin)"); $("env_client").title = ""; }
+  }
   const c = caps();
   bits.push(c.simd ? "WebAssembly SIMD yes" : "WebAssembly SIMD no (browseML unavailable)", c.isolated ? "threads yes" : "one thread (not isolated)");
   $("env_client").textContent = bits.join(" · ");
   stats.emit();
 }
 // the test of the card (browseml-gpu.js): bankML's 1-bit kernel on it, every result compared with the CPU kernel's
+let gpuRuns = 0;
 async function checkGpu() {
-  if (!settings.gpu) { stats.gpuCheck = { error: "the graphics card is switched off under Admin" }; stats.emit(); return stats.gpuCheck; }
   try {
-    const r = stats.gpuCheck = await gpu.check(settings.gpuPower);
+    const r = await gpu.check(settings.gpuPower);
+    r.at = new Date(); r.run = (gpuRuns += 1);   // when, and which press: a repeat test shows it ran again
+    stats.gpuCheck = r;
     log(r.ok ? "gpu" : "error", "test of the card: " + gpu.checkLine(r));
   } catch (e) { stats.gpuCheck = { error: e.message || String(e) }; log("error", "check of the card: " + stats.gpuCheck.error); }
   stats.emit();
@@ -1109,10 +1111,10 @@ const pageCommands = [
       ctx.send(n ? ex[n - 1] : a);
     } },
   { id: "page-gpu", label: "Graphics card", command: "gpu", aliases: ["card"], icon: "▣", defaultHidden: true,
-    description: "gpu [check|share on|share off|on|off|high|low] - this device's graphics card: what the browser gives, a test of it, its share of the rows",
+    description: "gpu [check|share on|share off|high|low] - this device's graphics card: what the browser gives, a test of it, its share of the rows",
     async run(ctx) {
       const a = (ctx.args[0] || "").toLowerCase();
-      if (a === "on" || a === "off") { setSettings({ gpu: a === "on" }); return ctx.print(a === "on" ? "the graphics card is read" : "the graphics card is not read"); }
+      if (a === "on" || a === "off") { setSettings({ gpuShare: a === "on" }); return ctx.print(a === "on" ? "a card that passes the test computes its share, from the next load of browseML" : "the CPU computes everything, from the next load of browseML"); }
       if (a === "share") { const on = (ctx.args[1] || "on").toLowerCase() !== "off"; setSettings({ gpuShare: on }); return ctx.print(on ? "a card that passes the test computes its share, from the next load of browseML" : "the CPU computes everything, from the next load of browseML"); }
       if (a === "high" || a === "low") { setSettings({ gpuPower: a === "high" ? "high-performance" : "low-power" }); return ctx.print(`asking the browser for the ${settings.gpuPower} card`); }
       if (a === "check") {
@@ -1120,7 +1122,7 @@ const pageCommands = [
         return ctx.print(gpu.checkLine(r), r.error || !r.ok ? "err" : undefined);
       }
       const d = stats.gpu;
-      if (!d || d.off) return ctx.print("the graphics card is not read. gpu on · off · high · low · check");
+      if (!d) return ctx.print("the graphics card is still being read. gpu check · share on · share off · high · low");
       ctx.print(`${gpu.nameOf(d)} · reached through ${d.webgpu ? `WebGPU${d.software ? " (software renderer)" : ""}` : d.webgl2 ? "WebGL 2" : "nothing"}`);
       const k = stats.gpuWork;
       ctx.print(`${k ? `the card computes ${Math.round(k.share * 100)}% of each 1-bit matrix's rows (${k.products_on_card} products so far); the CPU computes the rest` : "the CPU computes every token: the card has no share (it needs WebGPU, threads and a passed test)"}. gpu check · share on|off · on · off · high · low`);

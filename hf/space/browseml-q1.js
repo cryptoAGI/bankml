@@ -147,8 +147,11 @@ export function parseVectors(buffer) {
 }
 
 // every case through a kernel, every row's bits against the CPU kernel's
-async function compare(kernel, cases) {
-  const res = { ok: true, rows: 0, differing: 0, ms: 0, lines: [], first: null };
+// `repeats` > 0 also MEASURES: each case runs that many more times, every run's bits checked again, and the times are
+// kept (res.timing). A time is one matVec: the data sent to the card, the kernel run, the result read back.
+async function compare(kernel, cases, repeats = 0) {
+  const res = { ok: true, rows: 0, differing: 0, ms: 0, lines: [], first: null, timing: null };
+  const timing = [];
   for (const c of cases) {
     const { out, ms } = await kernel.matVec(c);
     const got = new Uint32Array(out.buffer, out.byteOffset, c.rows), want = new Uint32Array(c.cpu.buffer, c.cpu.byteOffset, c.rows);
@@ -156,6 +159,23 @@ async function compare(kernel, cases) {
     for (let r = 0; r < c.rows; r++) if (got[r] !== want[r]) { bad++; if (!res.first) res.first = { case: `${c.rows}×${c.nb * 128}`, row: r, card: out[r], cpu: c.cpu[r], card_bits: got[r].toString(16), cpu_bits: want[r].toString(16) }; }
     res.rows += c.rows; res.differing += bad; res.ms += ms; if (bad) res.ok = false;
     res.lines.push(`q1_0_mat_vec ${c.rows}×${c.nb * 128}${c.layer ? " (layer-shaped)" : ""}: ${c.rows - bad} of ${c.rows} rows bit-exact (${ms.toFixed(2)} ms)`);
+    if (repeats > 0) {
+      const t = [];
+      for (let i = 0; i < repeats; i++) {
+        const again = await kernel.matVec(c), g = new Uint32Array(again.out.buffer, again.out.byteOffset, c.rows);
+        for (let r = 0; r < c.rows; r++) if (g[r] !== want[r]) { res.ok = false; res.differing++; if (!res.first) res.first = { case: `${c.rows}×${c.nb * 128} (run ${i + 2})`, row: r, card: again.out[r], cpu: c.cpu[r], card_bits: g[r].toString(16), cpu_bits: want[r].toString(16) }; }
+        t.push(again.ms);
+      }
+      t.sort((a, b) => a - b);
+      const best = t[0], median = t[t.length >> 1], weights = c.rows * c.nb * 128;
+      timing.push({ shape: `${c.rows}×${c.nb * 128}${c.layer ? " layer" : ""}`, rows: c.rows, weights, first_ms: ms, best_ms: best, median_ms: median, worst_ms: t[t.length - 1] });
+    }
+  }
+  if (timing.length) {
+    const rows = timing.reduce((a, x) => a + x.rows, 0), weights = timing.reduce((a, x) => a + x.weights, 0);
+    const best = timing.reduce((a, x) => a + x.best_ms, 0), median = timing.reduce((a, x) => a + x.median_ms, 0);
+    res.timing = { repeats, cases: timing, rows, weights, best_ms: best, median_ms: median,
+      rows_per_s: median > 0 ? rows / (median / 1000) : null, weights_per_s: median > 0 ? weights / (median / 1000) : null };
   }
   return res;
 }
@@ -164,7 +184,7 @@ async function compare(kernel, cases) {
  * The on-card oracle through WebGPU: the kernel against the CPU kernel's recorded products, bit for bit, case by case.
  * Returns { ok, rows, differing, ms, lines, first } — `first` names the first row that differs, with both values' bits.
  */
-export async function verify(device, cases) { return compare(await open(device), cases); }
+export async function verify(device, cases, repeats = 0) { return compare(await open(device), cases, repeats); }
 
 // ── the same kernel through WebGL 2 ──────────────────────────────────────────────────────────────────────────────
 const TEX_W = 2048;   // inputs are laid out TEX_W values to a texture line
@@ -302,7 +322,7 @@ export function openGL(gl = null) {
 }
 
 /** The on-card oracle through WebGL 2: the same comparison, the same result shape as `verify`. */
-export async function verifyGL(cases, gl = null) {
+export async function verifyGL(cases, gl = null, repeats = 0) {
   const kernel = openGL(gl);
-  try { return await compare(kernel, cases); } finally { kernel.close(); }
+  try { return await compare(kernel, cases, repeats); } finally { kernel.close(); }
 }

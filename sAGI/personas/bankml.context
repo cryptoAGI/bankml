@@ -1,11 +1,11 @@
 {
  "context": "bankml.context/1",
  "persona": "bankml.persona",
- "version": "0.5.0",
- "commit": "2afe738",
+ "version": "0.5.1",
+ "commit": "9620682",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
- "summary": "bankML 0.5.0: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
+ "summary": "bankML 0.5.1: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
  "chunks": [
   {
    "id": "bankml",
@@ -103,7 +103,7 @@
    "source": "docs/modules/gpu.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/modules/gpu.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/modules/gpu.md",
-   "sha256": "529b62e413616acb541df9415f6528cbfe57d368a42291fe7250c037cdf47a20",
+   "sha256": "43a9a682204481a1e668a1144e8269ed381a3757a176f8c225a6c741e603c68e",
    "text": "bankML/gpu/ finds every GPU on the machine, describes it, and puts a card to work only after it has proved that it gives the CPU kernels' bits. It is a registry of backends. Each backend is a module with one discovery function, and nothing is linked at build time: the Vulkan backend opens its driver library at run time with dlopen, so bankML builds and runs everywhere, and a machine without the library simply has no devices from that backend. A card must be a real GPU (integrated or discrete) with a compute queue. Software renderers such as Mesa's llvmpipe run on the CPU and are refused."
   },
   {
@@ -301,7 +301,7 @@
    "source": "docs/oracles.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/oracles.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/oracles.md",
-   "sha256": "4deaf9a8f7fde5e50dcbf1c6efd8237a1a03f672120b91c08c6f7239f936bd44",
+   "sha256": "d48cd54e2ad774e7ced16ce0611e306d29f4a4f8805a22e6e1148297305a4c4d",
    "text": "An oracle is an answer bankml did not compute and cannot influence, against which its own answer is compared. bankml's rule since 0.0.1 is that a result counts only if an oracle has checked it: the same bits first, then the speed. A faster kernel that is not bit-identical to its oracle is not a result; a construction (a hash, a Merkle root, an ABI encoding) that does not reproduce a published value is not trusted. The strongest oracle is the compiled reference itself: llama.cpp b11192's own shared libraries, called in-process through their exported symbols on the same bytes bankml reads."
   },
   {
@@ -364,8 +364,8 @@
    "source": "docs/TODO.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/TODO.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/TODO.md",
-   "sha256": "e4121e197288635179b1f77c8f86869cdeac8005e9b41d0f6ce7352dab4ba4d9",
-   "text": "What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records, is in CHANGELOG.md. The latest release is v0.5.0, which opens the hardware milestone; v0.4.0 was the one before. The current plan is 0.5.x, in the order proposed in report-0.4.91.md. The argument for the method is thesis.md."
+   "sha256": "a61a33bf0db1755de20929cc4ac20d4845e3891dedb709632bfb7bc2ce1fef97",
+   "text": "What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records, is in CHANGELOG.md. The latest release is v0.5.1, in the hardware milestone that v0.5.0 opened; v0.4.0 was the milestone before. The current plan is 0.5.x, in the order proposed in report-0.4.91.md. The argument for the method is thesis.md."
   }
  ]
 }

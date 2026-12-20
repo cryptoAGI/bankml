@@ -124,6 +124,20 @@ function kv(rows) {
   return dl;
 }
 
+// what the card test measured, as a table and three plain lines: the time of one product (the data sent to the card,
+// the kernel run, the result read back), a rate, that rate against one token's products, and what is not measured
+function cardMeasured(gc) {
+  const t = gc.timing, ms = (x) => (x < 10 ? x.toFixed(2) : x.toFixed(1)), n = (x) => Math.round(x).toLocaleString("en-US");
+  const M = browseml.MODEL, perToken = t.weights_per_s ? M.q1Weights / t.weights_per_s : null;
+  return el("div", { className: "dmeasure" },
+    el("table", {},
+      el("thead", {}, el("tr", {}, ...["case (rows × weights)", "bit-exact", "first", "best", "median", "rows / s"].map((h) => el("th", { textContent: h })))),
+      el("tbody", {}, ...t.cases.map((c) => el("tr", {}, ...[c.shape, `${c.rows} of ${c.rows}`, `${ms(c.first_ms)} ms`, `${ms(c.best_ms)} ms`, `${ms(c.median_ms)} ms`, n(c.rows / (c.median_ms / 1000))].map((v) => el("td", { textContent: v })))))),
+    el("p", { textContent: `Measured: ${n(t.rows)} rows (${(t.weights / 1e6).toFixed(1)} million 1-bit weights) in ${ms(t.median_ms)} ms at the median of ${t.repeats} runs, ${ms(t.best_ms)} ms at best: ${n(t.rows_per_s)} rows, ${(t.weights_per_s / 1e6).toFixed(0)} million weights a second. Each time is one product: the data sent to the card, the kernel run, the result read back.` }),
+    el("p", { textContent: perToken ? `Against a token: one token of ${M.title} is ${n(M.q1Rows)} such rows (${n(M.q1Weights / 1e6)} million weights). At the test's rate those products would take ${perToken < 10 ? perToken.toFixed(2) : perToken.toFixed(1)} s a token (${(1 / perToken).toFixed(2)} tokens a second). That is the test carried over, not an answer: no token was computed here, and the test sends the weights with every product, which an engine does once. Tokens are counted per answer, under Usage.` : "" }),
+    el("p", { textContent: "Power: not measured. A browser gives a page no energy counter, so no joules are shown rather than a guess. bankML on your own machine measures them, per answer." }));
+}
+
 function render() {
   const root = $("dash"); if (!root || !window.bankmlSettings) return;
   // never under the visitor's hand: a slider being dragged or a menu open keeps its element
@@ -225,15 +239,16 @@ function render() {
 
   // the graphics card: what the browser gives, the controls, and a check of it (browseml-gpu.js, through bankml-chat.js)
   const g = st.gpu, gc = st.gpuCheck, G = window.bankmlGpu;
-  const rk = G && g && !g.off && G.recognise ? G.recognise(g) : null;  // vendor, model and kind, where the browser says
+  const rk = G && g && G.recognise ? G.recognise(g) : null;  // vendor, model and kind, where the browser says
   const k = st.gpuWork;  // the card's work in the engine, or null
-  const gRows = !S.gpu ? [["graphics card", "not read: switched off here"]]
-    : !g || g.off ? [["graphics card", "reading…"]]
+  // the card is found first, with no setting taking part; the choices below appear only once one is found
+  const found = !!g && (g.webgpu || g.webgl2), usable = !!g && g.webgpu && !g.software;
+  const gRows = !g ? [["graphics card", "reading…"]]
     : [["graphics card", G ? G.nameOf(g) : "—"],
        ...(rk && (rk.vendor !== "unknown" || rk.kind !== "unknown") ? [["kind", [rk.vendor !== "unknown" ? rk.vendor : null, { integrated: "integrated (it shares the computer's memory)", discrete: "discrete (its own memory)", software: "a software renderer: the processor, not a card" }[rk.kind]].filter(Boolean).join(" · ")]] : []),
        ["reached through", g.webgpu ? (g.software ? "WebGPU, but a software renderer: the processor, not a card" : "WebGPU") : g.webgl2 ? "WebGL 2" : "nothing: this browser offers neither WebGPU nor WebGL 2", (g.webgpu && !g.software) || g.webgl2 ? "ok" : "warn"],
        ...(g.webgpu ? [[`room for ${browseml.MODEL.title}`, g.holdsModel ? `yes (${MB(browseml.MODEL.bytes)})` : `no: ${MB(browseml.MODEL.bytes)} is over the card's buffer limit`, g.holdsModel ? "ok" : "warn"]] : []),
-       ["kernel test", checking ? "running…" : G ? G.checkLine(gc) : "not run yet", !gc || checking ? "" : gc.ok ? "ok" : "warn"],
+       ["kernel test", checking ? "running…" : !gc ? "not run yet: press Test the card" : gc.error ? "could not run" : gc.ok ? "✓ passed" : "✗ failed", !gc || checking ? "" : gc.ok ? "ok" : "warn"],
        ["writes answers", k ? `a share: ${Math.round(k.share * 100)}% of each 1-bit matrix's rows, after passing bankML's test · ${k.products_on_card} products on the card so far, the rest on the CPU`
           : !S.gpuShare ? "no: switched off below"
           : !(g.webgpu && !g.software) ? "no: the CPU does (a share needs WebGPU, which this browser does not offer)"
@@ -241,16 +256,26 @@ function render() {
           : st.browse ? "no: the card did not pass, or was not faster (see the log)" : "a share, once browseML is loaded and the card passes bankML's test", k ? "ok" : ""]];
   const gpuCard = card("Graphics card",
     kv(gRows),
-    el("label", { className: "drow" }, el("input", { type: "checkbox", checked: !!S.gpu, onchange: (e) => set({ gpu: e.target.checked }) }), " read this device's graphics card"),
-    el("label", { className: "drow" }, el("input", { type: "checkbox", checked: !!S.gpuShare, disabled: !S.gpu, onchange: (e) => set({ gpuShare: e.target.checked }) }), " let a card that passes the test compute its share · applies on reload"),
+    ...(found ? [
+    el("div", { className: "drow" }, el("button", { type: "button", className: "primary", textContent: checking ? "Testing…" : gc ? "Test the card again" : "Test the card", disabled: checking,
+      onclick: async () => { if (!G) return; checking = true; render(); try { await G.check(); } finally { checking = false; render(); } } })),
+    // the result, under the button that asked for it: what ran, when, how much, and each case's own line
+    el("div", { className: "dresult" + (checking || !gc ? "" : gc.ok ? " ok" : " warn"), role: "status" },
+      el("p", { textContent: checking ? "Running bankML's 1-bit kernel on the card…" : !gc ? "No test has run yet." : G.checkLine(gc) }),
+      ...(!checking && gc && !gc.error ? [
+        el("p", { className: "dresult-meta", textContent: `test ${gc.run || 1} at ${(gc.at || new Date()).toLocaleTimeString()} · ${gc.rows} results in ${gc.cases} cases · ${gc.card_ms < 10 ? gc.card_ms.toFixed(1) : Math.round(gc.card_ms)} ms on the card` }),
+        ...(gc.timing ? [cardMeasured(gc)] : [el("ul", {}, ...(gc.lines || []).map((l) => el("li", { textContent: l })))])] : [])),
+    el("p", { className: "dnote", textContent: "The test runs bankML's 1-bit kernel on this card and compares 608 results with the CPU's, bit for bit." })] : []),
+    // what to do with a card: only where it can be used (WebGPU, a real card)
+    ...(usable ? [
+      el("h4", { className: "dsub", textContent: "Using this card" }),
+    el("label", { className: "dcheck" }, el("input", { type: "checkbox", checked: !!S.gpuShare, onchange: (e) => set({ gpuShare: e.target.checked }) }), el("span", { textContent: "let a card that passes the test compute its share · applies on reload" })),
     el("label", { className: "dctl" }, el("span", { textContent: "which card" }),
-      el("select", { disabled: !S.gpu, onchange: (e) => set({ gpuPower: e.target.value }) },
+      el("select", { onchange: (e) => set({ gpuPower: e.target.value }) },
         el("option", { value: "high-performance", selected: S.gpuPower !== "low-power", textContent: "the fastest (high performance)" }),
         el("option", { value: "low-power", selected: S.gpuPower === "low-power", textContent: "the one that saves power" })),
       el("small", { textContent: "matters where a device has two; the browser decides" })),
-    el("div", { className: "drow" }, el("button", { type: "button", textContent: checking ? "Testing…" : "Test the card", disabled: checking || !S.gpu,
-      onclick: async () => { if (!G) return; checking = true; render(); try { await G.check(); } finally { checking = false; render(); } } })),
-    el("p", { className: "dnote", textContent: "The test runs bankML's 1-bit kernel on this card and compares 608 results with the CPU's, bit for bit. A share of the rows goes to the card only through WebGPU, only after the engine's own test of it, and only where timing shows it faster; the answers are the same bits either way." }));
+      el("p", { className: "dnote", textContent: "A share of the rows goes to the card only after the engine's own test of it, and only where timing shows it faster; the answers are the same bits either way." })] : []));
 
   const o = mode === "local" ? ownRows() : null;
   const energyCard = mode === "local"

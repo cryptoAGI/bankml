@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+### "Test the card" shows its result where it was asked for
+
+The test ran, but its result appeared in a row above the button, out of view, and a second press showed the same
+words: it looked as if nothing happened. The result is now under the button (`space-dashboard.js`): the verdict, which
+press it was and when, the number of results and cases, the time on the card, and each case's own line. The button
+reads "Test the card again" after a run. The two checkboxes keep their labels beside them.
+
+### The card test measures what it runs
+
+Each case now runs five more times, every run's bits checked again (`browseml-q1.js compare`, `repeats`), and the
+panel shows a table: per case the first, best and median time of one product and the rows a second; then the total
+(rows and 1-bit weights a second), and that rate held against one token of Bonsai-1.7B (573,440 rows, 1,409,286,144
+weights, from the model's header), said to be the test carried over and not an answer. Power is said to be not
+measured: a browser gives a page no energy counter. One run in Brave on the Vega 3 through WebGL 2, with the release
+gate running beside it: 608 rows in 20.1 ms at the median, 163 million weights a second.
+
+### The card is found with no setting taking part; a WebGPU reference
+
+- **Detection uses no choice of settings** (`browseml-gpu.js detect`): the adapter is asked for with no options.
+  `powerPreference` is a hint for a device with two cards and must not decide whether an adapter is returned, so it is
+  passed only when a card is tested or used. The "read this device's graphics card" switch is gone: the card is always
+  read. "Which card" and "let a card that passes compute its share" appear only after a card that can be used (WebGPU,
+  not a software renderer) has been found. T mode's `gpu on|off` now mean `gpu share on|off`.
+- **[docs/webgpu.md](docs/webgpu.md)**: what bankML relies on in WebGPU, each rule with its source (the W3C draft, MDN,
+  Chrome's troubleshooting page) or its record: adapter selection, what an adapter says of itself, what a card must
+  have, why WGSL's source is no proof of the bits, what was measured and what was not tried.
+
+## 0.5.1 — 2026-12-20 — the graphics card in the browser
+
+**bankML's 1-bit kernel runs on a visitor's graphics card, in the browser, and gives the CPU's bits.** The kernel is
+written as a WebGPU shader and as a WebGL 2 shader; Admin's "Test the card" runs it on the visitor's own card and
+compares every result with the CPU's. Where the browser offers WebGPU and threads, browseML gives a card that passed
+its test a share of each 1-bit matrix's rows, and each answer says what this device computed and how much of it the
+card did. **No gain is claimed:** on the one card measured (Radeon Vega 3) speed and joules per token stayed within the
+spread of the card off, with identical answers. The native engine's answers are unchanged. Gate:
+[testing/results/0.5.1.txt](testing/results/0.5.1.txt).
+
 ### A browser's name is never shown as the graphics card
 
 `hf/space/browseml-gpu.js`: Brave's fingerprinting protection answers "Brave" where WebGL would name the card, and
