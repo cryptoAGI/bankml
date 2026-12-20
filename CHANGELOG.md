@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### The Space's page lands on a menu
+
+`hf/space`: the page opened on everything at once, with the field to ask in docked before anything was chosen.
+- **A menu first:** Models, FAQ, Admin. The landing is the models, one button each, in two groups: bankML's own answers
+  (browseML, your own bankML) and those that are not bankML (the free CPU's two models, a Hugging Face provider).
+- **The field appears when a model is chosen, not before.** Ask then joins the menu; "change model" goes back.
+- **Admin** holds this computer's controls and diagnostics and the page's log (`#logs` still opens it).
+- **In parts:** the styles in `space.css`, the background in `space-ground.js`, the menu in `space-menu.js` (was
+  `space-tabs.js`). Panels have firmer borders and a shadow under them.
+- **Wording:** the test machine is named by what it is (AMD Ryzen 3 3200U: 2 cores, 4 threads, 15 W; 6 GB RAM) in place
+  of "laptop"; "this device" says the browser's memory figure is rounded.
+- `bankml-chat.js` is the Space's copy, which already opened outside links in a new tab.
+- **The FAQ's release text is 0.5.0's** (it said 0.4.91): what's new, the latest release, where it is going.
+
 ## 0.5.0 — 2026-12-19
 
 **The hardware milestone opens.** bankML's 1-bit kernel has met its first card that is not the laptop's, an NVIDIA RTX 4090

@@ -63,7 +63,7 @@
     {"@type":"TechArticle","@id":"https://deltaverse.pythai.net/bankml#article",
      "headline":"Why bankML — verified 1-bit and ternary AI on the CPU you already have",
      "description":"What bankML is good for, how Rust makes it fast and exact, and where it is going.",
-     "datePublished":"2026-10-06","dateModified":"2026-10-06","inLanguage":"en",
+     "datePublished":"2026-10-06","dateModified":"2026-12-19","inLanguage":"en",
      "url":"https://deltaverse.pythai.net/bankml",
      "image":[{"@type":"ImageObject","url":"https://deltaverse.pythai.net/gfx/og-bankml.jpg","width":1200,"height":630},
               {"@type":"ImageObject","url":"https://deltaverse.pythai.net/gfx/og-bankml-square.jpg","width":1200,"height":1200}],
@@ -85,282 +85,15 @@
                         {"@type":"ListItem","position":2,"name":"bankML","item":"https://deltaverse.pythai.net/bankml"}]}
   ]}
   </script>
-  <style>
-    :root{
-      --bg0:#000000; --bg1:#080a16;
-      --txt:#ffffff; --muted:rgba(255,255,255,.78); --quiet:rgba(255,255,255,.46);
-      --cy:34,211,238; --vi:157,78,221; --am:255,176,84;
-      --panel:rgba(8,10,22,.80); --rule:rgba(34,211,238,.18);
-      /* the palette (operator, 2026-10-10): defined once, used everywhere, the same in both of the field's themes */
-      --candle-green:#0ECB81; --candle-ink:#04140d;      /* Send, and positive events: ✓ receipt, connected, verified, delivered */
-      --btc-orange:#F7931A;                              /* accents and working: the active answerer, downloading, reading, streaming, focus */
-      --stop-red:#F6465D;                                /* Stop and failure: ✗ receipt, errors, no delivery (the chart's red candle) */
-      --term-green:#33FF66; --term-bg:#000;              /* T mode */
-      --field-bg:#0d1117; --field-text:#f1f5f9; --field-placeholder:#9aa6b8;   /* placeholder 7:1 on the field */
-      --glass:rgba(13,17,23,.72); --glass-solid:#0d1117; /* the windows the field spawns */
-      --gutter:16px; --tap:44px;
-    }
-    html{background:radial-gradient(circle at center, var(--bg1) 0%, var(--bg0) 70%) fixed; background-color:#000;}
-    body{margin:0; color:var(--txt); font:17px/1.62 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif; background:transparent;}
-    /* the substrate: the DELTAVERSE ground, one layer above it, both behind the page and never taking the pointer */
-    #mark,#layer{position:fixed; inset:0; width:100%; height:100%; display:block; pointer-events:none;}
-    #mark{z-index:0; opacity:.9;}
-    #layer{z-index:1; opacity:0; transition:opacity 1.2s ease;}
-    main,footer{position:relative; z-index:2;}
-    main{max-width:780px; margin:0 auto; padding:56px 16px 190px;}  /* the end of the page clears the field docked at the bottom */
-    .hero{text-align:center; padding:2.5vh 0 2vh;}
-    .hero .delta{font-size:15px; letter-spacing:.5em; color:rgba(var(--cy),.75); text-transform:uppercase;}
-    .hero .delta a{color:inherit;border:none;text-decoration:none} .hero .delta a:hover,.hero .delta a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px}
-    .hero h1{font-size:clamp(40px,9vw,76px); letter-spacing:.14em; margin:.2em 0 .1em; font-weight:300;
-      text-shadow:0 0 28px rgba(var(--cy),.35);}
-    .hero p{color:var(--muted); margin:.4em auto 0; max-width:34em;}
-    .date{color:var(--quiet); font-size:14px; margin-top:1.2em !important;}
-    section{background:var(--panel); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
-      border:1px solid var(--rule); border-radius:14px; padding:22px 26px; margin:0 0 22px;}
-    h2{font-size:22px; font-weight:500; letter-spacing:.04em; margin:0 0 .6em; color:#fff;}
-    h3{font-size:17px; font-weight:600; margin:1.3em 0 .3em; color:rgb(var(--cy));}
-    h3:first-of-type{margin-top:.2em;}
-    p,li{color:var(--muted);}
-    strong{color:#fff; font-weight:600;}
-    a{color:rgb(var(--cy)); text-decoration:none; border-bottom:1px solid rgba(var(--cy),.3);}
-    a:hover{color:#fff; border-bottom-color:rgba(var(--vi),.9);}
-    code{font:14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:rgba(255,255,255,.07); padding:1px 5px; border-radius:4px; color:#e6f7fb;}
-    .more{font-size:14.5px; color:var(--quiet); margin-top:.3em;}
-    .more::before{content:"→ "; color:rgba(var(--cy),.7);}
-    ul{padding-left:1.2em;} li{margin:.35em 0;}
-    .stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:16px 0 4px;}
-    .stat{border:1px solid var(--rule); border-radius:10px; padding:12px 14px; background:rgba(0,0,0,.25);}
-    .stat b{display:block; font-size:24px; font-weight:500; color:#fff;}
-    .stat span{font-size:13.5px; color:var(--quiet);}
-    .table{width:100%; border-collapse:collapse; font-size:15.5px;}
-    .table td{padding:9px 8px; border-top:1px solid var(--rule); vertical-align:top; color:var(--muted);}
-    .table td:first-child{color:#fff; font-weight:500; width:34%;}
-    .road li strong{color:rgb(var(--am));}
-    .hope p{font-size:18px; color:#eef;}
-    .release{border:1px solid rgba(var(--am),.45); border-radius:14px; padding:6px 22px 14px; background:rgba(var(--am),.06);
-             box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 14px 34px -14px rgba(0,0,0,.7);}
-    .release li, .thesis li{margin:0 0 10px;}
-    .release li strong, .thesis li strong{color:rgb(var(--am));}
-    .thesis ol{padding-left:1.3em;}
-    .spaces{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:100%;border:1px solid var(--rule);border-radius:22px;padding:3px;font-size:13px;margin-bottom:18px;background:rgba(0,0,0,.35)}
-    .spaces a,.spaces span{padding:3px 14px;border-radius:999px;border:none;color:var(--muted)}
-    .spaces a:hover{color:#fff}
-    .spaces .on{background:#fff;color:#000;font-weight:600}
-    [hidden]{display:none!important}
-    #ask .mantra{font-size:19px;color:#fff;margin:.2em 0 .6em}
-    #ask .speakers{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 4px;font-size:14px}
-    #ask .speakers .lbl{color:var(--quiet)}
-    #ask .speakers label{cursor:pointer;color:var(--muted)}
-    #ask .speakers input:checked + *{color:inherit}
-    #ask .browserow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 10px}
-    #ask .linkish{background:none;border:0;padding:0 2px;color:var(--muted);text-decoration:underline;cursor:pointer;font:13.5px system-ui,sans-serif}
-    #ask [hidden]{display:none!important}
-    #ask .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-    #ask input[type=text],#ask #endpoint,#ask #model{flex:1 1 220px;min-width:0;min-height:var(--tap);background:var(--field-bg);color:var(--field-text);-webkit-text-fill-color:var(--field-text);caret-color:var(--btc-orange);border:1px solid rgba(148,163,184,.35);border-radius:8px;padding:8px 10px;font:16px ui-monospace,Menlo,monospace}
-    #ask button{min-height:var(--tap);background:rgba(var(--cy),.16);color:#fff;border:1px solid rgba(var(--cy),.5);border-radius:8px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}
-    #ask button:hover{background:rgba(var(--cy),.3)}
-    #ask button:disabled{opacity:.5;cursor:wait}
-    #ask .status{font-size:13.5px;color:var(--muted);flex:1 1 100%}
-    #ask .status.is-working{color:var(--btc-orange)} #ask .status.is-ok{color:var(--candle-green)} #ask .status.is-bad{color:var(--stop-red)} #ask .status.is-warn{color:rgb(var(--am))}
-    #ask details{flex:1 1 100%;font-size:14.5px;color:var(--muted)}
-    #ask details code{word-break:break-all}
-    /* the page behind the input field: this computer's controls and diagnostics (space-dashboard.js) */
-    .dash{margin:18px 0 120px}
-    .dash h2{margin:0 0 4px}
-    .dash .dlede{font-size:14px;color:var(--quiet);margin:0 0 12px}
-    .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
-    .dcard{background:rgba(0,0,0,.32);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-    .dcard h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-    .dkv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;margin:0 0 8px;font-size:13.5px}
-    .dkv dt{color:var(--quiet)} .dkv dd{margin:0;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
-    .dkv dd.ok{color:var(--candle-green)} .dkv dd.warn{color:rgb(var(--am))}
-    .dctl{display:grid;grid-template-columns:7.5em 1fr auto;align-items:center;gap:4px 8px;margin:0 0 10px;font-size:13.5px}
-    .dctl > span{color:var(--quiet)} .dctl small{grid-column:2 / -1;color:var(--quiet);font-size:12px}
-    .dctl select,.dctl input[type=range]{width:100%}
-    .dctl output{font-family:ui-monospace,Menlo,monospace;min-width:3ch;text-align:right}
-    .drow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-    .dcard button{font:inherit;font-size:13px;padding:5px 10px;border-radius:8px;border:1px solid var(--rule);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}
-    .dcard button.primary{background:rgba(var(--vi),.35);border-color:rgba(var(--vi),.7)}
-    .dcard button:disabled{opacity:.45;cursor:default}
-    .dspark{display:flex;align-items:center;gap:10px;margin:0 0 8px}
-    .dspark small{color:var(--quiet);font-size:12px}
-    .spark{width:220px;height:40px;background:rgba(0,0,0,.25);border-radius:6px}
-    .spark polyline{fill:none;stroke:var(--candle-green);stroke-width:1.6;stroke-linejoin:round}
-    .dadvice{margin:0;padding-left:18px;font-size:13.5px;line-height:1.45}
-    .dadvice li{margin:0 0 6px} .dadvice li.warn::marker{color:rgb(var(--am))} .dadvice li.ok::marker{color:var(--candle-green)}
-    .dnote{font-size:13px;margin:4px 0 0} .dnote.warn{color:rgb(var(--am))}
-    .dnow{font:12.5px ui-monospace,Menlo,monospace;color:var(--btc-orange);margin:0 0 10px;min-height:1.2em}
-    /* what is happening now: fixed at the top, above everything but the field's own windows */
-    .activity{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:1500;max-width:min(860px,calc(100vw - 24px));
-      display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;padding:8px 14px;border-radius:12px;
-      background:rgba(8,14,24,.92);border:1px solid color-mix(in srgb,var(--btc-orange) 45%,transparent);box-shadow:0 8px 28px rgba(0,0,0,.45);
-      font:13px/1.4 ui-monospace,Menlo,monospace;color:#fdeedd;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-    .activity.is-ok{border-color:color-mix(in srgb,var(--candle-green) 50%,transparent);color:#d8fbe9}
-    .activity.is-bad{border-color:color-mix(in srgb,var(--stop-red) 60%,transparent);color:#ffe1e5}
-    .activity.is-ok .act-dot{background:var(--candle-green);animation:none} .activity.is-bad .act-dot{background:var(--stop-red);animation:none}
-    .activity[hidden]{display:none}
-    .act-dot{width:9px;height:9px;border-radius:50%;background:var(--btc-orange);box-shadow:0 0 0 0 rgba(247,147,26,.6);animation:actpulse 1.4s infinite}
-    @keyframes actpulse{70%{box-shadow:0 0 0 8px rgba(247,147,26,0)}100%{box-shadow:0 0 0 0 rgba(247,147,26,0)}}
-    @media (prefers-reduced-motion: reduce){.act-dot{animation:none}}
-    .act-bar{grid-column:1 / -1;height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}
-    .act-bar[hidden]{display:none}
-    .act-bar i{display:block;height:100%;width:0;background:var(--btc-orange);transition:width .4s ease}
-    #browseprogress{width:160px;max-width:100%;height:8px;vertical-align:middle;accent-color:var(--btc-orange)}
-    .highlights{margin:10px 0 6px;padding:14px 16px;border-radius:14px;border:1px solid var(--rule);
-      background:linear-gradient(160deg,rgba(var(--cy),.10),rgba(var(--vi),.08));box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 18px 40px -22px rgba(var(--cy),.45);
-      transition:opacity .35s ease,transform .35s ease,max-height .35s ease;max-height:900px;overflow:hidden}
-    .highlights ul{margin:0;padding-left:1.1em;display:grid;gap:6px 26px}
-    @media (min-width:760px){.highlights ul{grid-template-columns:1fr 1fr}}
-    .highlights li{color:var(--muted);font-size:14.5px;line-height:1.5}
-    .highlights b{color:#fff}
-    .highlights.leaving{opacity:0;transform:translateY(-6px);max-height:0;padding-top:0;padding-bottom:0;margin:0;border-width:0}
-    /* the tabs under the conversation */
-    .tabs{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:4px;margin:26px 0 0;padding:6px;border-radius:14px 14px 0 0;
-      background:rgba(8,10,22,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--rule);border-bottom:0}
-    .tabs [role=tab]{flex:1 1 auto;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:10px;padding:7px 12px;
-      font:600 14px system-ui,sans-serif;cursor:pointer;letter-spacing:.02em;position:relative}
-    .tabs [role=tab]:hover{color:#fff;background:rgba(255,255,255,.05)}
-    .tabs [role=tab][aria-selected=true]{color:#fff;background:rgba(var(--cy),.14);border-color:rgba(var(--cy),.35);box-shadow:0 0 18px -6px rgba(var(--cy),.6)}
-    .tabs [role=tab]:focus-visible{outline:2px solid rgba(var(--cy),.8);outline-offset:2px}
-    .tabs [role=tab].has-news::after{content:"";position:absolute;top:6px;right:7px;width:7px;height:7px;border-radius:50%;background:rgb(var(--am))}
-    .panel > section:first-child{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
-    .panel[hidden]{display:none}
-    /* FAQ */
-    .faq details{border-top:1px solid var(--rule);padding:10px 2px}
-    .faq details:first-of-type{border-top:0}
-    .faq summary{cursor:pointer;color:#fff;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
-    .faq summary::-webkit-details-marker{display:none}
-    .faq summary::before{content:"+";color:rgba(var(--cy),.9);font:700 16px ui-monospace,monospace;transition:transform .2s ease}
-    .faq details[open] summary::before{transform:rotate(45deg)}
-    .faq details p{margin:.5em 0 0 1.4em}
-    .faq .faq-group{margin:18px 0 4px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--quiet)}
-    .faq .faq-body{margin:.4em 0 0 1.4em} .faq .faq-body p,.faq .faq-body li{font-size:15.5px} .faq .faq-body h4{margin:.8em 0 .2em;color:#fff}
-    .faq .faq-body .more{font-size:14px}
-    /* Logs */
-    .logs .quiet-note{font-size:14px;color:var(--quiet)}
-    .logtools{display:flex;gap:8px;margin:6px 0 10px}
-    .logtools button{background:rgba(255,255,255,.06);color:#fff;border:1px solid var(--rule);border-radius:8px;padding:4px 12px;cursor:pointer;font:13px system-ui}
-    .pagelog{list-style:none;margin:0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.55);border:1px solid rgba(var(--cy),.25);
-      font:12.5px/1.6 ui-monospace,Menlo,monospace;max-height:420px;overflow:auto}
-    .pagelog li{display:grid;grid-template-columns:auto 4.5em 1fr;gap:10px;color:#a7f3d0}
-    .pagelog li time{color:var(--quiet)}
-    .pagelog li .k{color:rgba(var(--cy),.9)}
-    .pagelog li.is-error,.pagelog li.is-error .k{color:var(--stop-red)} .pagelog li.is-warn .k{color:rgb(var(--am))} .pagelog li.is-ok .k{color:var(--candle-green)}
-    .pagelog li.empty{display:block;color:var(--quiet)}
-    @media (prefers-reduced-motion:reduce){.highlights{transition:none}.faq summary::before{transition:none}}
-    /* Ask: the stable Space's note, the chooser and its carrier note, the environment, the session, examples */
-    /* who answers: a real tablist over the conversation; the active tab in bitcoin orange; on phones it scrolls sideways */
-    #ask .anstabs{display:flex;gap:6px;margin:10px 0 0;overflow-x:auto;overflow-y:hidden;max-width:100%;min-width:0;
-      scrollbar-width:thin;scrollbar-color:rgba(247,147,26,.5) transparent;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px}
-    #ask .anstabs::-webkit-scrollbar{height:6px} #ask .anstabs::-webkit-scrollbar-thumb{background:rgba(247,147,26,.45);border-radius:3px}
-    #ask .anstabs [role=tab]{flex:1 1 0;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:var(--tap);
-      text-align:left;padding:8px 12px;border:1px solid var(--rule);border-radius:12px;background:rgba(0,0,0,.3);color:var(--muted);font:inherit;cursor:pointer;line-height:1.25}
-    #ask .anstabs [role=tab] b{color:#fff;font-weight:600;font-size:15px;white-space:nowrap}
-    #ask .anstabs [role=tab] small{font-size:12.5px;color:var(--quiet)}
-    #ask .anstabs [role=tab]:hover{background:rgba(247,147,26,.08)}
-    #ask .anstabs [role=tab][aria-selected=true]{border-color:var(--btc-orange);background:rgba(247,147,26,.14);box-shadow:0 0 0 1px var(--btc-orange) inset}
-    #ask .anstabs [role=tab][aria-selected=true] b{color:var(--btc-orange)} #ask .anstabs [role=tab][aria-selected=true] small{color:#fbd9ae}
-    #ask .anstabs [role=tab]:focus-visible{outline:2px solid var(--btc-orange);outline-offset:2px}
-    #ask .anspanel{min-width:0}
-    #ask .spacemodel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;color:var(--muted)}
-    #ask .spacemodel select,#ask .cscard select{min-height:var(--tap);background:var(--field-bg);color:var(--field-text);border:1px solid rgba(148,163,184,.35);border-radius:8px;padding:6px 8px;font-size:16px;max-width:100%}
-    /* the browseML consent card and the not-found card: glass, in the palette */
-    #ask .cscard{flex:1 1 100%;min-width:0;background:rgba(0,0,0,.34);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-    #ask .cscard h3{margin:0 0 6px;font-size:15px;color:#fff}
-    #ask .cs-what,#ask .nf-lede{font-size:14px;color:var(--muted);margin:0 0 8px}
-    #ask .cs-line{font-size:13.5px;margin:6px 0;color:var(--muted);overflow-wrap:anywhere}
-    #ask .cs-line.is-working{color:var(--btc-orange)} #ask .cs-line.is-ok{color:var(--candle-green)} #ask .cs-line.is-bad{color:var(--stop-red)}
-    #ask .cs-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
-    #ask .cs-stop{border-color:var(--stop-red);background:color-mix(in srgb,var(--stop-red) 16%,transparent)}
-    #ask .cs-bar{width:100%;height:8px;accent-color:var(--btc-orange)}
-    #ask .cs-kv{margin:6px 0} #ask .cs-verdicts{margin:6px 0}
-    #ask .cs-controls{margin:8px 0 0} #ask .cs-controls summary{cursor:pointer;min-height:var(--tap);display:flex;align-items:center}
-    #ask .cs-controls input[type=range]{width:100%;accent-color:var(--btc-orange)}
-    #ask .cs-note,#ask .nf-note{font-size:12.5px;color:var(--quiet);margin:6px 0 0}
-    #ask .nfcard{border-color:color-mix(in srgb,var(--stop-red) 45%,var(--rule))}
-    #ask .nf-ways{margin:0;padding-left:1.3em;font-size:14px;color:var(--muted)} #ask .nf-ways > li{margin:0 0 10px} #ask .nf-ways b{color:#fff}
-    #ask .nf-ways button{margin-top:6px}
-    #ask .nf-code{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
-    #ask .nf-code pre{flex:1;min-width:0;margin:0;overflow-x:auto;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.55);color:#a7f3d0;font:12.5px/1.5 ui-monospace,Menlo,monospace}
-    #ask .credspanel{flex:1 1 100%;min-width:0}
-    #ask .credspanel button,#ask .credspanel a{min-height:var(--tap)}
-    #ask .carrier{font-size:14px;color:var(--muted);margin:8px 0 10px}
-    #ask .load{background:rgba(247,147,26,.16);border-color:var(--btc-orange)}
-    #ask .load:hover{background:rgba(247,147,26,.3)}
-    #ask .env,#ask .counter{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--quiet);margin:6px 0;overflow-wrap:anywhere}
-    #ask .env i,#ask .counter i{font-style:normal;color:var(--quiet)} #ask .env b,#ask .counter b{color:var(--field-text);font-weight:500}
-    #ask .env small{font-size:12px}
-    #ask .counter .live{color:var(--btc-orange)} #ask .counter .muted{color:var(--quiet)}
-    #ask .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
-    #ask .chips button{background:rgba(255,255,255,.05);border-color:rgba(148,163,184,.35);font-weight:500;border-radius:999px;padding:8px 14px}
-    #ask .chips button:hover{border-color:var(--btc-orange)}
-    #ask .askhint{font-size:13.5px;color:var(--quiet);margin:6px 0 8px}
-    :focus-visible{outline:2px solid var(--btc-orange);outline-offset:2px}
-    /* the input field (uif-space.css): its text was the bundle's light-theme ink (#020817) on a dark field — the page
-       now sets .dark on <html> and gives the field its own colours from the palette */
-    .ultimate-input-field.glass-effect{background:color-mix(in srgb,var(--field-bg) 94%,transparent);border-color:rgba(148,163,184,.32)}
-    .ultimate-textarea.text-mode{color:var(--field-text);-webkit-text-fill-color:var(--field-text);caret-color:var(--btc-orange);font-size:16px}
-    .ultimate-textarea.text-mode::placeholder{color:var(--field-placeholder);-webkit-text-fill-color:var(--field-placeholder);opacity:1}
-    .ultimate-textarea:focus{box-shadow:0 0 0 2px var(--btc-orange)}
-    .ultimate-input-field.terminal-glass{background:var(--term-bg);border-color:color-mix(in srgb,var(--term-green) 40%,transparent)}
-    .ultimate-input-field.is-terminal{--uif-term:var(--term-green);--uif-text:var(--term-green)}
-    .ultimate-textarea.terminal-mode{color:var(--term-green);-webkit-text-fill-color:var(--term-green);caret-color:var(--term-green);font-size:16px}
-    .ultimate-textarea.terminal-mode:focus{box-shadow:0 0 0 2px var(--term-green)}
-    .uif-termlog{background:var(--term-bg);color:var(--term-green);border-color:color-mix(in srgb,var(--term-green) 40%,transparent)}
-    .uif-termline.is-dim{color:color-mix(in srgb,var(--term-green) 62%,transparent)} .uif-termline.is-err{color:var(--stop-red)}
-    .ultimate-textarea.terminal-mode::placeholder{color:rgba(51,255,102,.62);-webkit-text-fill-color:rgba(51,255,102,.62);opacity:1}
-    .uif-send{min-width:var(--tap);min-height:var(--tap);background:var(--candle-green);border-color:var(--candle-green);color:var(--candle-ink);font-weight:700;font-size:18px}
-    .uif-send{position:relative;z-index:3;flex:none}
-    .ultimate-controls-left,.uif-actionbar{min-width:0;overflow-x:clip;overflow-y:visible}  /* the actions clip before they reach Send */
-    .uif-send:hover{filter:brightness(1.08)} .uif-send:disabled{opacity:.78;filter:saturate(.8)}  /* still candle green while the field is empty */
-    /* room for two lines of question above the 44px controls (min-height wins over the field's own height) */
-    .ultimate-input-field.is-chat:not(.is-maximized){min-height:150px!important}
-    .uif-status.is-err{color:var(--stop-red)}
-    .bk-uif-pill.ok{color:var(--candle-green);border-color:color-mix(in srgb,var(--candle-green) 55%,transparent)}
-    .bk-uif-pill.bad{color:var(--stop-red);border-color:color-mix(in srgb,var(--stop-red) 60%,transparent)}
-    .uif-input,.uif-output-reply-input,.uif-output-rename{background:var(--field-bg);color:var(--field-text);-webkit-text-fill-color:var(--field-text);caret-color:var(--btc-orange)}
-    .uif-input::placeholder,.uif-output-reply-input::placeholder{color:var(--field-placeholder);-webkit-text-fill-color:var(--field-placeholder)}
-    /* the windows the field spawns: glass, the page showing through, the text readable over it */
-    .uif-output{background:var(--glass);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);color:#eef2f7}
-    .uif-output .uif-msg-assistant{background:rgba(148,163,184,.14);color:#f1f5f9}
-    .uif-output .uif-msg-system{color:#c3ccd8}
-    /* a failure or "No delivery" in red, a delivery line marked green, an answer taken back hidden (bankml-chat.js markWindows) */
-    .uif-output .uif-msg-system.bk-fail,.uif-output .uif-msg-assistant.bk-fail{color:#ffd7dd;background:color-mix(in srgb,var(--stop-red) 16%,transparent);border-left:3px solid var(--stop-red);border-radius:6px;padding:.375rem .6rem;align-self:stretch;max-width:none}
-    .uif-output .uif-msg-system.bk-fail::first-line{color:var(--stop-red)}
-    .uif-output .uif-msg-system.bk-delivered{color:#d4f7e7;border-left:3px solid var(--candle-green);padding-left:.5rem;align-self:stretch}
-    .uif-output .bk-withdrawn,.uif-output .uif-msg-assistant:empty{display:none}
-    @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.uif-output{background:var(--glass-solid)}}
-    /* tablet and up: the page a little wider where there is room */
-    @media (min-width:1200px){ main{max-width:880px;} }
-    @media (pointer:coarse){ .spaces a,.spaces span{min-height:var(--tap);display:inline-flex;align-items:center} .dcard button,.logtools button,.tabs [role=tab]{min-height:var(--tap)} .faq summary{min-height:var(--tap);align-items:center} }
-    /* phone: 16px gutters, the field docked to the bottom above the keyboard and the safe area, windows inside the screen */
-    @media (max-width:640px){
-      #ask .anstabs [role=tab]{flex:0 0 auto;min-width:44px} #ask .anstabs [role=tab] small{white-space:nowrap}
-      main{padding:44px var(--gutter) calc(190px + env(safe-area-inset-bottom));}
-      section{padding:16px;}
-      .hero h1{letter-spacing:.08em;} .hero .delta{letter-spacing:.3em;}
-      .ultimate-input-field:not(.is-maximized){left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;
-        border-radius:14px 14px 0 0;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
-      .ultimate-input-field:not(.is-maximized)>.uif-corner{display:none}
-      .dv-em{display:none!important}  /* the ⟁ layers menu: no free corner beside the docked field, and drawn under the page's text */
-      .uif-output:not(.is-maximized){left:8px!important;width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)}
-      .activity{top:max(8px,env(safe-area-inset-top))}
-      .dash{margin-bottom:24px} .dctl{grid-template-columns:6.5em 1fr auto} .spark{width:100%;max-width:220px}
-    }
-    /* tablet and desktop: the field floats over the bottom of the screen — the chooser, its note and Load sit above it on
-       the first view, and the page ends clear of it */
-    @media (min-width:641px){
-      main{padding-top:28px} .hero{padding:1vh 0 1.2vh} .hero h1{font-size:clamp(40px,7vw,64px);margin:.1em 0 0} .spaces{margin-bottom:10px}
-      #ask .mantra{margin:.1em 0 .3em} footer{margin-bottom:170px}
-    }
-    @media (max-width:560px){ body{font-size:16px;} section{padding:18px 16px;} .table td:first-child{width:auto;} .table td{display:block; border-top:none; padding:4px 0;} .table tr{display:block; border-top:1px solid var(--rule); padding:8px 0;} }
-  </style>
+  <link rel="stylesheet" href="space.css" />
 </head>
+
 <body>
   <canvas id="mark" aria-hidden="true"></canvas>
   <canvas id="layer" aria-hidden="true"></canvas>
 
   <main>
+    <!-- ── component: the header ── -->
     <header class="hero">
       <div class="spaces" role="group" aria-label="the Spaces"><a href="https://huggingface.co/spaces/PYTHAI/savante" rel="noopener">Savante</a><span class="on" aria-current="page">bankML · stable</span><a data-space="PYTHAI/bankML-UIF" hidden>bankML UIF · experimental</a><a data-space="PYTHAI/browseML" hidden>browseML</a></div>
       <div class="delta">Δ <a href="https://deltaverse.pythai.net" rel="noopener">deltaverse</a> · <a href="https://github.com/cryptoAGI" rel="noopener">cryptoAGI</a></div>
@@ -368,21 +101,49 @@
       <p>Verified 1-bit and ternary language models on the CPU you already have.</p>
     </header>
 
+    <!-- ── component: the menu (space-menu.js). Ask appears once a model is chosen ── -->
+    <nav class="tabs" id="menu" role="tablist" aria-label="bankML"><button type="button" role="tab" id="tab-models" aria-controls="panel-models" aria-selected="true" tabindex="0">Models</button><button type="button" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1" hidden>Ask</button><button type="button" role="tab" id="tab-faq" aria-controls="panel-faq" aria-selected="false" tabindex="-1">FAQ</button><button type="button" role="tab" id="tab-admin" aria-controls="panel-admin" aria-selected="false" tabindex="-1">Admin</button></nav>
+
+    <!-- ── component: the models (the landing). Choosing one opens Ask and the field (bankml-chat.js) ── -->
+    <div class="panel" role="tabpanel" id="panel-models" aria-labelledby="tab-models">
+      <section class="models">
+        <h2>Choose a model</h2>
+        <p class="lede">The field to ask in opens when you choose one. Each answer names who gave it.</p>
+        <div id="models">
+          <h3>bankML's own answers — verified, with a receipt</h3>
+          <div class="models-list">
+            <button type="button" data-mode="browse" aria-pressed="false"><b>Bonsai-1.7B, 1-bit</b><small>browseML: bankML in this browser, on your CPU · downloaded once, when you agree · private · free</small></button>
+            <button type="button" data-mode="local" aria-pressed="false"><b>Your own bankML</b><small>the model your <code>bankml serve</code> runs, on your machine · private · free</small></button>
+          </div>
+          <h3>Not bankML — no receipt</h3>
+          <div class="models-list">
+            <button type="button" data-mode="space" data-space-model="ternary" aria-pressed="false"><b>Ternary-Bonsai-8B</b><small>llama.cpp on Hugging Face's free CPU · answers at once · public · free</small></button>
+            <button type="button" data-mode="space" data-space-model="bonsai" aria-pressed="false"><b>Bonsai-8B, 1-bit</b><small>llama.cpp on Hugging Face's free CPU · answers at once · public · free</small></button>
+            <button type="button" data-mode="hf" aria-pressed="false"><b>Qwen3-8B, or one you name</b><small>a Hugging Face Inference Provider, under your account · your quota</small></button>
+          </div>
+        </div>
+      <div id="highlights" class="highlights" aria-label="bankML at a glance">
+        <ul>
+          <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
+          <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
+          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 0.5.0 is the latest release. <a href="#faq-release">What's new</a></li>
+        </ul>
+      </div>
+      </section>
+    </div>
+
+    <!-- ── component: ask (bankml-chat.js). Hidden until a model is chosen ── -->
+    <div class="panel" role="tabpanel" id="panel-ask" aria-labelledby="tab-ask" hidden>
     <section id="ask">
      <h2>Ask bankML</h2>
       <p class="mantra" id="mantra"></p>
+      <p class="asking">answers from <b id="asking">—</b> <button type="button" id="changemodel">change model</button></p>
       <div class="speakers" role="radiogroup" aria-label="who speaks">
         <span class="lbl">speaks as</span>
         <label><input type="radio" name="speaker" value="bankml" checked> bankML</label>
         <label><input type="radio" name="speaker" value="savante"> Savante</label>
       </div>
-      <div id="anstabs" class="anstabs" role="tablist" aria-label="who answers">
-        <button type="button" role="tab" id="anst-space" data-mode="space" aria-controls="anspanel" aria-selected="true" tabindex="0"><b>bankML · free CPU</b><small>Bonsai on HF's free CPU · no receipt · free</small></button>
-        <button type="button" role="tab" id="anst-browse" data-mode="browse" aria-controls="anspanel" aria-selected="false" tabindex="-1"><b>browseML</b><small>bankML in this browser · receipt · free</small></button>
-        <button type="button" role="tab" id="anst-local" data-mode="local" aria-controls="anspanel" aria-selected="false" tabindex="-1"><b>your own bankML</b><small>bankml serve · receipt · free</small></button>
-        <button type="button" role="tab" id="anst-hf" data-mode="hf" aria-controls="anspanel" aria-selected="false" tabindex="-1"><b>Hugging Face</b><small>not bankML · no receipt · your quota</small></button>
-      </div>
-      <div id="anspanel" class="anspanel" role="tabpanel" aria-labelledby="anst-space">
+      <div id="anspanel" class="anspanel" role="group" aria-label="the chosen model">
       <p class="carrier" id="modenote"></p>
       <div id="spacerow" class="row">
         <label class="spacemodel">model on the free CPU
@@ -399,7 +160,7 @@
           <p id="browsestatus" class="status" aria-live="polite"></p>
           <progress id="browseprogress" max="1" value="0" hidden aria-label="loading"></progress>
           <details class="cs-controls"><summary>CPU and RAM for browseML (kept in this browser)</summary><div id="browsectl"></div></details>
-          <p class="cs-note">The disk and cache controls (what browseML keeps, persistent storage, remove after this session, clear) are in “This computer” below.</p>
+          <p class="cs-note">The disk and cache controls (what browseML keeps, persistent storage, remove after this session, clear) are under Admin, in “This computer”.</p>
         </div>
       </div>
       <div id="localrow" class="row" hidden>
@@ -443,19 +204,11 @@
       </div>
       <p class="askhint">Ask in the field at the bottom of the screen: <b>Enter</b> sends, <b>Shift+Enter</b> starts a new line.
         Each answer opens in its own window; double-click its header to fill the screen.</p>
-
-      <div id="highlights" class="highlights" aria-label="bankML at a glance">
-        <ul>
-          <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
-          <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
-          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 1-bit answers 2.2–2.5× faster since 0.4.7. <a href="#faq-release">What's new</a></li>
-        </ul>
-      </div>
-      <section id="dash" class="dash" aria-label="This computer: controls and diagnostics"></section>
     </section>
+    </div>
 
-    <nav class="tabs" role="tablist" aria-label="more about bankML"><button type="button" role="tab" id="tab-faq" aria-controls="panel-faq" aria-selected="true" tabindex="0">FAQ</button><button type="button" role="tab" id="tab-logs" aria-controls="panel-logs" aria-selected="false" tabindex="-1">Logs</button></nav>
-    <div class="panel" role="tabpanel" id="panel-faq" aria-labelledby="tab-faq">
+    <!-- ── component: the FAQ ── -->
+    <div class="panel" role="tabpanel" id="panel-faq" aria-labelledby="tab-faq" hidden>
       <section class="faq">
         <h2>Questions people ask</h2>
         <details open><summary>What is bankML?</summary><p>A runtime for 1-bit and ternary language models, written in Rust,
@@ -488,7 +241,7 @@
           <code>bankml serve</code> gives. Nothing is installed and nothing you ask leaves your computer.</p>
           <p>It is exact before it is fast: the release check runs browseML against llama-server b11192's recorded answers
           and requires the same text, token for token. Today it uses one thread (with WebAssembly SIMD) — about one to
-          two tokens a second on a laptop, slower than the native engine; the 8B models and full speed are in
+          two tokens a second on a two-core, 15-watt processor, slower than the native engine; the 8B models and full speed are in
           <b>Your own bankML</b>.</p></details>
         <details><summary>Who speaks — bankML or Savante?</summary><p><b>speaks as</b> chooses the persona: bankML, from
           <code>sAGI/personas/bankml.persona</code> with the context of its own codebase, or Savante, from her own
@@ -520,10 +273,27 @@
           <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results">gate records</a>.</p></details>
       
         <h3 class="faq-group">More about bankML</h3>
-        <details><summary>What's new — updated 17 December 2026</summary><div class="faq-body"><p>bankML 0.4.91 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The releases, in full</a>.</p></div></details>
-        <details id="faq-release"><summary>Latest release: v0.4.91</summary><div class="faq-body"><p>0.4.91 was released 17 December 2026; 0.4.9 and 0.4.8 on the 16th. None is faster
-      than 0.4.7: they show what bankML did and what it cost, and fix what it may take of the memory.</p>
-      <ul>
+        <details><summary>What's new — updated 19 December 2026</summary><div class="faq-body"><p>bankML 0.5.0, which opens the hardware milestone, is the latest release.
+          <a href="#faq-release">The releases, in full</a>.</p></div></details>
+        <details id="faq-release"><summary>Latest release: v0.5.0 — the hardware milestone opens</summary><div class="faq-body"><p>Released 19 December 2026, after one run of the full release gate in which
+          all 71 stages passed. 0.5.0 is the first release of the hardware milestone, not the end of it.</p>
+        <ul>
+          <li><strong>The first graphics card that is not the test machine's.</strong> On a rented NVIDIA RTX 4090, driven through CUDA, bankML's 1-bit arithmetic gave the
+            CPU kernel's bits on every row of every 1-bit matrix of Bonsai-8B (1,400,832 rows) and Bonsai-1.7B (573,440 rows). No answer was generated on the card, and
+            bankML's own GPU component has no NVIDIA row yet: an upper bound on a future backend, not a speed bankML has.</li>
+          <li><strong>Measurements checked from outside.</strong> A script acting as the client counts the tokens, the time, the energy and the memory itself and compares
+            them with what the engine reports: 22 checks, all hold (27.10&nbsp;J reported against 27.13&nbsp;J read from the processor's counter).</li>
+          <li><strong>A meter that reads nothing says why.</strong> The cores' part and the whole computer's draw now give their reason (one core's counter only, plugged
+            in, no sensor) on the status page, the console and the power study. A mouse's or headset's battery is no longer added to the computer's draw.</li>
+          <li><strong>Kernels in this release's gate</strong> (AMD Ryzen 3 3200U, one thread): 1-bit level with llama.cpp's own (1.02×), ternary 9.6–9.8× faster per matrix, the same bits.</li>
+        </ul>
+        <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0">the release</a> ·
+          <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.5.0.txt">the gate record</a> ·
+          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md#an-nvidia-card-by-cuda-2026-12-19-after-0493">the NVIDIA card, measured</a></p>
+        <h4>v0.4.8 to v0.4.93</h4>
+        <p>Released 16 to 18 December 2026. None is faster at answering than 0.4.7: they show what bankML did and what it cost, and fix what it may take of the memory.</p>
+        <ul>
+          <li><strong>0.4.93: the tokenizer 3–4× faster,</strong> the same ids.</li>
         <li><strong>0.4.91: what each answer cost.</strong> bankml serve's page and the console show a Power card: watts now, the last
           answer's joules for reading and for writing, the energy per token against your usual, and the last 32 answers. Buttons go down
           when pressed.</li>
@@ -531,9 +301,9 @@
           container with a limit. With the 8B in 1,000 MB, 0.4.8 was stopped before it answered; 0.4.9 answers, slowly. Under a tight
           limit it can choose the slower kernel where the fast one would just have fitted.</li>
         <li><strong>0.4.8: who computed the answer.</strong> Each answer's record says how much of the writing the graphics card did and which
-          kernel ran. Connected to your own bankML, this page shows both. Made to help, our test laptop's small graphics card slowed the 1.7B
+          kernel ran. Connected to your own bankML, this page shows both. Made to help, our test machine's integrated graphics (Radeon Vega 3) slowed the 1.7B
           down, from about 22 to 13 tokens per second.</li>
-        <li><strong>In this browser</strong> bankML is 0.4.9 too, with the earlier kernel: the fast one needs processor instructions (AVX2) that a
+        <li><strong>In this browser</strong> bankML is still 0.4.9, with the earlier kernel: the fast one needs processor instructions (AVX2) that a
           web page cannot use.</li>
       </ul>
       <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9">the release</a> ·
@@ -543,9 +313,9 @@
       <p>Released 15 December 2026 with 0.4.5 and 0.4.6, which were never tagged.</p>
       <ul>
         <li><strong>1-bit answers 2.2–2.5× faster, the same bits.</strong> Four weights times four values have only 16 possible sums, so they
-          are looked up instead of added. Bonsai-8B on one thread of our test laptop: 1.31 → 3.09 tokens per second.</li>
+          are looked up instead of added. Bonsai-8B on one thread of our test machine (AMD Ryzen 3 3200U: 2 cores, 4 threads, 15 W; 6 GB RAM): 1.31 → 3.09 tokens per second.</li>
         <li><strong>On mindX's server</strong>, against 0.4.4 and with the same answer: reading 3.4 → 8.3 tokens per second, writing 2.5 → 6.9.</li>
-        <li><strong>Less electricity:</strong> an answer token of the 8B costs 2.0 joules on that laptop where it cost 4.6. bankML now
+        <li><strong>Less electricity:</strong> an answer token of the 8B costs 2.0 joules on that machine where it cost 4.6. bankML now
           reports reading and writing apart, and each receipt carries its answer's energy.</li>
         <li><strong>What it costs:</strong> a second copy of the 1-bit weights in memory, about 1.1 GB for the 8B.
           <code>BANKML_PACK=off</code> turns it off.</li>
@@ -587,7 +357,7 @@
           log). The console opens on the ultimate input field and has Engine, Diagnostics and Thesis tabs. A
           <em>scientific diagnostic</em> writes every token's probability from both engines to 18 decimals: 32 of 32
           bit-equal, difference <code>0.000000000000000000</code>.</li>
-        <li><strong>Kernels on this laptop, three threads:</strong> 1-bit level with llama.cpp's own (1.02×), ternary
+        <li><strong>Kernels on the test machine (Ryzen 3 3200U), three threads:</strong> 1-bit level with llama.cpp's own (1.02×), ternary
           8.9× faster, the same bits.</li>
       </ul>
       <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.0">the release</a> ·
@@ -612,7 +382,7 @@
           answer in nonsense. Where the reference is slow, the answer is a new kernel, not acceptance.</li>
         <li><strong>Improve by increments, with the oracle in the loop.</strong> A speed counts only when every oracle has
           passed on the same code; the rejected variants are kept as evidence.</li>
-        <li><strong>Use the machine at hand.</strong> Every number was taken on a two-core laptop. Where the machine
+        <li><strong>Use the machine at hand.</strong> Every number was taken on one small machine: an AMD Ryzen 3 3200U (2 cores, 4 threads, 2.6 GHz, 15 W) with 6 GB of RAM. Where the machine
           disturbs a measurement, the record says so.</li>
         <li><strong>Prove the data; keep the data.</strong> What travels is a commitment (a sha256, a CID, a Merkle root),
           never the data itself.</li>
@@ -623,7 +393,7 @@
         <details id="faq-advantages"><summary>The advantages</summary><div class="faq-body"><h3>1. It is fast where it matters most</h3>
       <p>llama.cpp has no fast x86 code for ternary weights; it falls back to plain C. bankML wrote the missing
         kernel. Each matrix is <strong>9.4–10× faster</strong>, and whole answers on the ternary model come out at
-        <strong>about 8× llama-server's speed</strong> (2.3–2.4 tokens/s against 0.30 on the same laptop). The
+        <strong>about 8× llama-server's speed</strong> (2.3–2.4 tokens/s against 0.30 on the same machine). The
         ternary model gives the better answers of the two, so this is the speed that counts.</p>
       <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md">PERFORMANCE.md</a> ·
         the kernel: <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/q2_0.md">modules/q2_0.md</a>,
@@ -675,7 +445,7 @@
       <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/metrics.md">metrics.md</a> ·
         <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/console.md">console.md</a> · the GPU:
         <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/gpu.md">gpu.md</a></p></div></details>
-        <details><summary>bankML in one paragraph</summary><div class="faq-body"><p>bankML runs language models on the computer you already have: a laptop, a small server, no graphics card
+        <details><summary>bankML in one paragraph</summary><div class="faq-body"><p>bankML runs language models on the computer you already have: a low-power machine of two cores and 6 GB of RAM, a small server, no graphics card
         needed. It specialises in <strong>1-bit and ternary models</strong>, which store each weight in one or two
         bits instead of sixteen. An 8-billion-parameter model then fits in 1.2 GB (1-bit) or 2.3 GB (ternary). bankML
         gives <strong>exactly the same answers as llama.cpp</strong>, the reference engine, and checks that it does,
@@ -775,18 +545,15 @@
           ternary models.</li>
         <li><strong>0.4.7</strong> (released 15 December 2026): 1-bit answers 2.2–2.5× faster than 0.4.6, the same bits, and energy measured
           for reading and writing apart.</li>
-        <li><strong>0.4.8 and 0.4.9</strong> (released 16 December 2026): each answer says what the graphics card and the kernel did, and a
-          container's memory limit counts.</li>
-        <li><strong>0.4.x:</strong> stop the work of a request whose client has gone, and a one-line measured self for the
-          console, so long conversations keep their cache.</li>
-        <li><strong>0.5.0, hardware:</strong> ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and more
-          graphics cards.</li>
-        <li><strong>1.0.0:</strong> llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs
+        <li><strong>0.4.8 to 0.4.93</strong> (released 16 to 18 December 2026): each answer says what the graphics card and the kernel did and what it cost in energy, a container's memory limit counts, and the tokenizer is 3–4× faster.</li>
+          <li><strong>0.5.0</strong> (released 19 December 2026): the hardware milestone opens. A rented NVIDIA card gives the same bits, and the measurements are checked from outside.</li>
+          <li><strong>0.5.x, hardware:</strong> a CUDA backend, ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and several graphics cards.</li>
+          <li><strong>1.0.0:</strong> llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs
           at llama.cpp's speed or better on every supported format, its interfaces are stable, and receipts are
           signed.</li>
       </ul></div></details>
         <details><summary>Our hope for bankML</summary><div class="faq-body"><p>We hope bankML shows that a capable, private AI does not need a data centre or a graphics card: that an
-        eight-billion-parameter model can run on the laptop in front of you and give answers you can check. We want
+        eight-billion-parameter model can run on the small computer in front of you and give answers you can check. We want
         every speed claim to come with proof that the numbers are the same, so that "faster" always means faster
         <em>and</em> correct. We hope the ternary kernel goes back upstream to llama.cpp, so everyone benefits from it.
         We want bankML to become the dependable, verifiable engine under Savante, mindX and the agents built on them.
@@ -798,8 +565,10 @@
         how it was built: <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/BUILD_HISTORY.md">BUILD_HISTORY.md</a></p></div></details>
       </section>
     </div>
-    <div class="panel" role="tabpanel" id="panel-logs" aria-labelledby="tab-logs" hidden>
-      <section class="logs">
+    <!-- ── component: admin — this computer (space-dashboard.js) and this page's log (space-menu.js) ── -->
+    <div class="panel" role="tabpanel" id="panel-admin" aria-labelledby="tab-admin" hidden>
+      <section id="dash" class="dash" aria-label="This computer: controls and diagnostics"></section>
+      <section class="logs" id="logs">
         <h2>This page's log</h2>
         <p class="quiet-note">What this page did, newest last: connections to your bankML, questions, the time to the
           first token, receipt checks, errors. It stays in this browser tab; nothing is sent anywhere.</p>
@@ -808,6 +577,7 @@
       </section>
     </div>
 
+    <!-- ── component: the footer ── -->
     <footer>
     <div class="social">
       <a href="https://github.com/cryptoAGI/bankml" rel="noopener" aria-label="bankML on GitHub">
@@ -833,59 +603,23 @@
     <p>bankML · MIT OR Apache-2.0 · Professor Codephreak · Gregory L. Magnusson · the substrate: DeltaVerse (MIT) ·
       <a href="https://deltaverse.pythai.net/bankml">deltaverse.pythai.net/bankml</a></p>
   </footer>
+  </main>
 
+  <!-- the background (space-ground.js), on DeltaVerse's engine -->
   <script src="https://deltaverse.pythai.net/engine/ngn/half-sweep.js?v=09912494"></script>
   <script src="https://deltaverse.pythai.net/engine/ngn/triad-genesis.js?v=09912494"></script>
-  <script>
-  /* the ground: DeltaVerse's triad genesis, three points and everything after, looping (no letters) */
-  (() => {
-    if (!window.DVTriadGenesis) return;               // the page stands without its ground
-    try { window.DVGround = new DVTriadGenesis.Field(document.getElementById('mark'), { loop: true, radius: 0.3 }).start(); } catch (e) {}
-  })();
-  </script>
   <script src="https://deltaverse.pythai.net/engine/ngn/platonic-lattice.js?v=09912494"></script>
   <script src="https://deltaverse.pythai.net/engine/ngn/prime-horizon.js?v=09912494"></script>
   <script src="https://deltaverse.pythai.net/engine/ngn/emergent-menu.js?v=09912494"></script>
-  <script>
-  /* the bankML substrate: triad genesis under the page, and one layer chosen from the ⟁ layers menu,
-     'ground only' first and the default — as on the landing page and in bankML's Savante UI (sAGI/substrate) */
-  (function layers(){
-    if (!window.DVEmergentMenu) return;
-    var cv = document.getElementById('layer'), KEY = 'bankml_page';
-    var MAKE = {
-      'platonic-lattice': function(){ return window.DVPlatonicLattice && new DVPlatonicLattice.Field(cv, { scale:0.30, scope:0.5, pop:9, nested:true }); },
-      'prime-horizon':    function(){ return window.DVPrimeHorizon && new DVPrimeHorizon.Field(cv, { cols:110 }); },
-      'half-sweep':       function(){ return window.DVHalfSweep && new DVHalfSweep.Field(cv, { axis:'both' }); }
-    };
-    var layer = 'none';
-    try { layer = localStorage.getItem(KEY) || 'none'; } catch (e) {}
-    var current = null;
-    function mount(id){
-      if (current) { try { current.stop(); } catch (e) {} current = null; }
-      cv.style.opacity = '0'; layer = id;
-      try { localStorage.setItem(KEY, id); } catch (e) {}
-      if (!MAKE[id]) return;
-      try { current = MAKE[id](); if (current) { current.start(); cv.style.opacity = '0.55'; } } catch (e) {}
-      try { document.dispatchEvent(new CustomEvent('dv:layer', { detail: { id: id } })); } catch (e) {}
-    }
-    DVEmergentMenu.mount({
-      id:'bankml-layers', anchor:'bottom-left', label:'⟁ layers', selected:layer,   // explicit: never items[0] by accident
-      items:[ {id:'none',label:'ground only'},
-              {id:'platonic-lattice',label:'platonic lattice'},
-              {id:'prime-horizon',label:'prime horizon'},
-              {id:'half-sweep',label:'half sweep'} ],
-      onSelect:function(it){ mount(it.id); }
-    });
-    mount(layer);
-  })();
-  </script>
-  <script src="space-tabs.js"></script>
+  <script src="space-ground.js"></script>
+  <script src="space-menu.js"></script>
   <!-- what is happening now (bankml-chat.js): downloading, verifying, reading the prompt, writing -->
   <div id="activity" class="activity" role="status" aria-live="polite" hidden>
     <span class="act-dot" aria-hidden="true"></span><span id="activity-text"></span>
     <span class="act-bar" hidden><i id="activity-bar"></i></span>
   </div>
-  <!-- the ultimate input field (cryptoAGI/ultimate-bankml-ui, space-mount: src/space/main.tsx), and its engine -->
+  <!-- the ultimate input field (cryptoAGI/ultimate-bankml-ui, space-mount: src/space/main.tsx): its bundle loads here,
+       and bankml-chat.js mounts it in #uif-root when a model is chosen from the menu, not before -->
   <div id="uif-root"></div>
   <script src="uif-space.js"></script>
   <!-- the credential module: Hugging Face sign-in and the token, GPL-3.0-only, in its own file the core never imports
