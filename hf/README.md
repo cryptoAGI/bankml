@@ -15,6 +15,7 @@ The files of [PYTHAI/bankml](https://huggingface.co/spaces/PYTHAI/bankml), kept 
 | `space/space-menu.js` | the same | the menu: Models (the landing), Ask (once a model is chosen), FAQ, Admin; this page's log |
 | `space/space.css`, `space/space-ground.js` | the same | the page's styles; its background (DeltaVerse's ground and layers) |
 | `space/browseml-gpu.js` | the same | the device's graphics card for browseML: what the browser gives of it (WebGPU, WebGL), and a check that compares one compute shader's results with the processor's. No answer is computed on the card |
+| `space/browseml-q1.js` | the same | the 1-bit kernel as a WebGPU shader, with its on-card oracle (`verify`). Bit-exact on the cards tried (`testing/partial/0.5.0-webgpu-q1.txt`); not used by the page yet |
 | `sAGI/personas/bankml.context`, `savante.context` | the same | what each persona knows of its own repositories (`tools/context.py`) |
 | `Dockerfile`, `start.sh` | `Dockerfile`, `hf/start.sh` | the live engine for when the Space has Docker hardware: `bankml serve --native` with the ternary Bonsai-8B and `sAGI/console.py --public` in front |
 
