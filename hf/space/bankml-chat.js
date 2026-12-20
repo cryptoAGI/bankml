@@ -935,12 +935,12 @@ async function checkGpu() {
   if (!settings.gpu) { stats.gpuCheck = { error: "the graphics card is switched off under Admin" }; stats.emit(); return stats.gpuCheck; }
   try {
     const r = stats.gpuCheck = await gpu.check(settings.gpuPower);
-    log(r.ok ? "gpu" : "error", `check of the card through ${r.via}: ${r.rows} rows of ${r.bits} sign bits, ${r.mismatches} differ from the processor's · card ${r.card_ms.toFixed(1)} ms, processor ${r.cpu_ms.toFixed(1)} ms`);
+    log(r.ok ? "gpu" : "error", "check of the card: " + gpu.checkLine(r));
   } catch (e) { stats.gpuCheck = { error: e.message || String(e) }; log("error", "check of the card: " + stats.gpuCheck.error); }
   stats.emit();
   return stats.gpuCheck;
 }
-window.bankmlGpu = { check: checkGpu, powers: gpu.POWER, nameOf: gpu.nameOf };
+window.bankmlGpu = { check: checkGpu, powers: gpu.POWER, nameOf: gpu.nameOf, checkLine: gpu.checkLine };
 // the response windows, coloured by what a line says (the field gives every page line one class): a failure or "No
 // delivery" in red, a delivery line in green; an answer the engine took back ("Error: ✗…" / "Error: No delivery…",
 // see failed()) is hidden — the red line under it already says what happened
@@ -1105,7 +1105,7 @@ const pageCommands = [
       if (a === "high" || a === "low") { setSettings({ gpuPower: a === "high" ? "high-performance" : "low-power" }); return ctx.print(`asking the browser for the ${settings.gpuPower} card`); }
       if (a === "check") {
         const r = await checkGpu();
-        return ctx.print(r.error ? `no check: ${r.error}` : `${r.ok ? "✓" : "✗"} through ${r.via}, ${r.rows} rows of ${r.bits} sign bits: ${r.mismatches} differ from the processor's · card ${r.card_ms.toFixed(1)} ms, processor ${r.cpu_ms.toFixed(1)} ms (a check of the card, not bankML's kernel)`, r.error || !r.ok ? "err" : undefined);
+        return ctx.print(gpu.checkLine(r), r.error || !r.ok ? "err" : undefined);
       }
       const d = stats.gpu;
       if (!d || d.off) return ctx.print("the graphics card is not read. gpu on · off · high · low · check");

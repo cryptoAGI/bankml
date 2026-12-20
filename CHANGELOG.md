@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### The Admin card check runs bankML's own kernel
+
+`hf/space`: "Check the card" under Admin, and T mode's `gpu check`.
+- **Where the browser offers WebGPU** it runs the 1-bit kernel (`browseml-q1.js`) on the visitor's card and compares
+  every row with the CPU kernel's recorded bits: 608 rows in three cases from the on-card oracle's stream. The cases
+  are `browseml-q1-vectors.bin` (537,520 bytes), written by `cargo test q1_0_vectors_for_webgpu` with
+  `BANKML_Q1_VECTORS_SMALL=1` and pinned in `browseml-gpu.js` by sha256; another file is refused and nothing runs.
+- **Without WebGPU** it stays the integer sum through WebGL 2, now labelled as not bankML's kernel.
+- One line says which ran and what it found, the same in the panel, the log and T mode. A failure names the first row
+  with both values' bits.
+- Run through the page itself: the Radeon Vega 3 through WebGPU (headless, WebGPU forced on), 608 of 608 rows; the
+  same machine's ordinary browser, which offers no adapter, 4,096 of 4,096 through WebGL 2.
+- Still no answer comes from the card.
+
 ### The 1-bit kernel as a WebGPU shader, bit-exact on the cards tried
 
 `hf/space/browseml-q1.js`, a module of its own: the Q1_0 matrix–vector kernel in WGSL, in the CPU kernel's order, as the
