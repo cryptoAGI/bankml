@@ -63,7 +63,7 @@
     {"@type":"TechArticle","@id":"https://deltaverse.pythai.net/bankml#article",
      "headline":"Why bankML — verified 1-bit and ternary AI on the CPU you already have",
      "description":"What bankML is good for, how Rust makes it fast and exact, and where it is going.",
-     "datePublished":"2026-10-06","dateModified":"2026-10-06","inLanguage":"en",
+     "datePublished":"2026-10-06","dateModified":"2026-12-19","inLanguage":"en",
      "url":"https://deltaverse.pythai.net/bankml",
      "image":[{"@type":"ImageObject","url":"https://deltaverse.pythai.net/gfx/og-bankml.jpg","width":1200,"height":630},
               {"@type":"ImageObject","url":"https://deltaverse.pythai.net/gfx/og-bankml-square.jpg","width":1200,"height":1200}],
@@ -126,7 +126,7 @@
         <ul>
           <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
           <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
-          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 1-bit answers 2.2–2.5× faster since 0.4.7. <a href="#faq-release">What's new</a></li>
+          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 0.5.0 is the latest release. <a href="#faq-release">What's new</a></li>
         </ul>
       </div>
       </section>
@@ -273,10 +273,27 @@
           <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results">gate records</a>.</p></details>
       
         <h3 class="faq-group">More about bankML</h3>
-        <details><summary>What's new — updated 17 December 2026</summary><div class="faq-body"><p>bankML 0.4.91 is the latest release, after 0.4.0, the milestone. <a href="#faq-release">The releases, in full</a>.</p></div></details>
-        <details id="faq-release"><summary>Latest release: v0.4.91</summary><div class="faq-body"><p>0.4.91 was released 17 December 2026; 0.4.9 and 0.4.8 on the 16th. None is faster
-      than 0.4.7: they show what bankML did and what it cost, and fix what it may take of the memory.</p>
-      <ul>
+        <details><summary>What's new — updated 19 December 2026</summary><div class="faq-body"><p>bankML 0.5.0, which opens the hardware milestone, is the latest release.
+          <a href="#faq-release">The releases, in full</a>.</p></div></details>
+        <details id="faq-release"><summary>Latest release: v0.5.0 — the hardware milestone opens</summary><div class="faq-body"><p>Released 19 December 2026, after one run of the full release gate in which
+          all 71 stages passed. 0.5.0 is the first release of the hardware milestone, not the end of it.</p>
+        <ul>
+          <li><strong>The first graphics card that is not the test machine's.</strong> On a rented NVIDIA RTX 4090, driven through CUDA, bankML's 1-bit arithmetic gave the
+            CPU kernel's bits on every row of every 1-bit matrix of Bonsai-8B (1,400,832 rows) and Bonsai-1.7B (573,440 rows). No answer was generated on the card, and
+            bankML's own GPU component has no NVIDIA row yet: an upper bound on a future backend, not a speed bankML has.</li>
+          <li><strong>Measurements checked from outside.</strong> A script acting as the client counts the tokens, the time, the energy and the memory itself and compares
+            them with what the engine reports: 22 checks, all hold (27.10&nbsp;J reported against 27.13&nbsp;J read from the processor's counter).</li>
+          <li><strong>A meter that reads nothing says why.</strong> The cores' part and the whole computer's draw now give their reason (one core's counter only, plugged
+            in, no sensor) on the status page, the console and the power study. A mouse's or headset's battery is no longer added to the computer's draw.</li>
+          <li><strong>Kernels in this release's gate</strong> (AMD Ryzen 3 3200U, one thread): 1-bit level with llama.cpp's own (1.02×), ternary 9.6–9.8× faster per matrix, the same bits.</li>
+        </ul>
+        <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0">the release</a> ·
+          <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.5.0.txt">the gate record</a> ·
+          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md#an-nvidia-card-by-cuda-2026-12-19-after-0493">the NVIDIA card, measured</a></p>
+        <h4>v0.4.8 to v0.4.93</h4>
+        <p>Released 16 to 18 December 2026. None is faster at answering than 0.4.7: they show what bankML did and what it cost, and fix what it may take of the memory.</p>
+        <ul>
+          <li><strong>0.4.93: the tokenizer 3–4× faster,</strong> the same ids.</li>
         <li><strong>0.4.91: what each answer cost.</strong> bankml serve's page and the console show a Power card: watts now, the last
           answer's joules for reading and for writing, the energy per token against your usual, and the last 32 answers. Buttons go down
           when pressed.</li>
@@ -286,7 +303,7 @@
         <li><strong>0.4.8: who computed the answer.</strong> Each answer's record says how much of the writing the graphics card did and which
           kernel ran. Connected to your own bankML, this page shows both. Made to help, our test machine's integrated graphics (Radeon Vega 3) slowed the 1.7B
           down, from about 22 to 13 tokens per second.</li>
-        <li><strong>In this browser</strong> bankML is 0.4.9 too, with the earlier kernel: the fast one needs processor instructions (AVX2) that a
+        <li><strong>In this browser</strong> bankML is still 0.4.9, with the earlier kernel: the fast one needs processor instructions (AVX2) that a
           web page cannot use.</li>
       </ul>
       <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9">the release</a> ·
@@ -528,13 +545,10 @@
           ternary models.</li>
         <li><strong>0.4.7</strong> (released 15 December 2026): 1-bit answers 2.2–2.5× faster than 0.4.6, the same bits, and energy measured
           for reading and writing apart.</li>
-        <li><strong>0.4.8 and 0.4.9</strong> (released 16 December 2026): each answer says what the graphics card and the kernel did, and a
-          container's memory limit counts.</li>
-        <li><strong>0.4.x:</strong> stop the work of a request whose client has gone, and a one-line measured self for the
-          console, so long conversations keep their cache.</li>
-        <li><strong>0.5.0, hardware:</strong> ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and more
-          graphics cards.</li>
-        <li><strong>1.0.0:</strong> llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs
+        <li><strong>0.4.8 to 0.4.93</strong> (released 16 to 18 December 2026): each answer says what the graphics card and the kernel did and what it cost in energy, a container's memory limit counts, and the tokenizer is 3–4× faster.</li>
+          <li><strong>0.5.0</strong> (released 19 December 2026): the hardware milestone opens. A rented NVIDIA card gives the same bits, and the measurements are checked from outside.</li>
+          <li><strong>0.5.x, hardware:</strong> a CUDA backend, ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and several graphics cards.</li>
+          <li><strong>1.0.0:</strong> llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs
           at llama.cpp's speed or better on every supported format, its interfaces are stable, and receipts are
           signed.</li>
       </ul></div></details>

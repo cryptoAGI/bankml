@@ -14,6 +14,7 @@
 - **Wording:** the test machine is named by what it is (AMD Ryzen 3 3200U: 2 cores, 4 threads, 15 W; 6 GB RAM) in place
   of "laptop"; "this device" says the browser's memory figure is rounded.
 - `bankml-chat.js` is the Space's copy, which already opened outside links in a new tab.
+- **The FAQ's release text is 0.5.0's** (it said 0.4.91): what's new, the latest release, where it is going.
 
 ## 0.5.0 — 2026-12-19
 
