@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A browser's name is never shown as the graphics card
+
+`hf/space/browseml-gpu.js`: Brave's fingerprinting protection answers "Brave" where WebGL would name the card, and
+Admin's Graphics card panel showed that as the card. A browser's or a generic name is now recognised
+(`isBrowserName`) and the panel says "not named: this browser hides the card's name". The card is still tested and
+used as before: only its name is hidden.
+
 ### browseML gives a verified card a share of the rows, and counts this device's contribution
 
 The browser engine now does what the native one does: a card that reproduces the CPU kernel's bits computes a share of

@@ -71,7 +71,7 @@ export async function adapterText(gpu, power = "high-performance") {
   const i = a.info || {};
   const kind = i.isFallbackAdapter || a.isFallbackAdapter ? "cpu" : "integrated";  // WebGPU does not say discrete; the calibration decides
   const named = i.vendor || i.architecture || i.description || i.device;  // some browsers give no name at all
-  return [i.vendor || "", i.architecture || "", i.description || i.device || (named ? "" : "a card the browser does not name"), kind, String(a.limits.maxBufferSize || 0), String(i.subgroupMaxSize || 0)].join("\t");
+  return [i.vendor || "", i.architecture || "", i.description || i.device || (named ? "" : "a card this browser does not name"), kind, String(a.limits.maxBufferSize || 0), String(i.subgroupMaxSize || 0)].join("\t");
 }
 
 /** The GPU worker: serve the engine's calls on `gpu` (navigator.gpu, or Dawn's in Node). `onMessage(f)` registers the

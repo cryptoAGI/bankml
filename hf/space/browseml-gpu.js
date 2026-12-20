@@ -25,8 +25,15 @@ export function webglName() {
     if (!gl) return null;
     const ext = gl.getExtension("WEBGL_debug_renderer_info");
     const n = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || "");
-    return n.replace(/^ANGLE \((.*)\)$/, "$1") || null;
+    const name = n.replace(/^ANGLE \((.*)\)$/, "$1").trim();
+    return name && !isBrowserName(name) ? name : null;
   } catch { return null; }
+}
+
+/** A browser that hides the card (Brave's fingerprinting protection, Firefox's) answers with its own name, or a
+ *  generic one, where the card's would be. That is not a card's name, and is never shown as one. */
+export function isBrowserName(n) {
+  return /^(brave|chrome|chromium|google chrome|microsoft edge|edge|firefox|mozilla|safari|opera|vivaldi|webkit|webkit webgl|generic renderer|unknown)$/i.test(String(n || "").trim());
 }
 
 async function adapterFor(power) {
@@ -61,7 +68,8 @@ export async function detect(power = POWER[0], modelBytes = 0) {
 export function nameOf(d) {
   if (!d) return "not read";
   const a = d.adapter, bits = a ? [a.vendor, a.architecture, a.device || a.description].filter(Boolean).join(" ") : "";
-  return bits || d.webgl || (d.webgpu ? "a card the browser does not name" : "none reported");
+  if (bits && !isBrowserName(bits)) return bits;
+  return d.webgl || (d.webgpu || d.webgl2 ? "not named: this browser hides the card's name" : "none reported");
 }
 
 // ── the check ──────────────────────────────────────────────────────────────────────────────────────────────────────
