@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### The oracles page brought up to date
+
+[docs/oracles.md](docs/oracles.md) said its latest record was 0.3.6's and marked 0.3.7 and 0.3.8 unreleased. It now
+names 0.5.2's record; the gate table lists every stage the gate runs (seven were missing: the ternary GPU kernel, card
+memory on drop, `cache_prompt: false`, a client that goes away, logprobs on Ollama's API, `max_tokens: 0`); §5f has
+the Bonsai-8B sampler figure (76 of 76); §5g the 0.4.1–0.4.2 oracles; §5i the WebGL 2 row, the card test since 0.5.2
+and the engine's share; and two new sections: §5j, the RTX 4090 by CUDA (every 1-bit row of Bonsai-8B and Bonsai-1.7B
+bit-exact), and §5k, bankML's measurements checked from outside and the card test's energy. Planned work for the
+hardware milestone is listed in §6.
+
 ## 0.5.2 — 2026-12-20 — the card test shows and measures what it ran
 
 **Admin's "Test the card" says what it did.** Its result is under the button, with a table of what each case took,

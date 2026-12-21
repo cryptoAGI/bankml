@@ -15,9 +15,10 @@ the THOT spec's vectors, Hugging Face's and Ollama's sha256 for a model file), a
 
 This file lists every oracle bankml uses, what it checks, how to run it, and what it last found. The results are in
 [`testing/results/`](../testing/results/), one record per release, written by
-[`testing/release_gate.sh`](../testing/release_gate.sh). The latest record is 0.3.6's; figures marked 0.3.7, 0.3.8 or
-0.4.0 are from [CHANGELOG.md](../CHANGELOG.md) for versions not yet released, and reach [`testing/results/`](../testing/results/) when each
-is cut. Each module's own oracles are also listed on its page in [modules/](modules/README.md), under *How it is
+[`testing/release_gate.sh`](../testing/release_gate.sh). The latest record is
+[0.5.2's](../testing/results/0.5.2.txt) (2026-12-20, 71 stages, all passed). Checks that need hardware or a browser
+the gate does not have (a rented card, a visitor's graphics card, the processor's energy counter around a page) are
+kept as partial records in [`testing/partial/`](../testing/partial/) and named in §5i–§5k. Each module's own oracles are also listed on its page in [modules/](modules/README.md), under *How it is
 verified*.
 
 ## The release gate, stage by stage
@@ -35,7 +36,7 @@ end of this file they are not oracles.
 | `spdx_check.py` | every tracked source file names its licence in an SPDX header matching its layer | LICENSING.md | — |
 | `test_gguf_guard.py` | the Python guard's own suite | its fixtures | §3 |
 | `test_ui.py` | the UI's data layer: keccak256, THOT manifests, CIDv1, the RFC 6962 tree | published values | §4 |
-| `test_console.py` (0.3.7) | the console's routes, loopback and CSP rules, the SELF block's units, the persona's doctrine root, the Infotags metadata | RFC 6962 roots; *regression* otherwise | §4 |
+| `test_console.py` | the console's routes, loopback and CSP rules, the SELF block's units, the persona's doctrine root, the Infotags metadata | RFC 6962 roots; *regression* otherwise | §4 |
 | `test_connectors.py` | PostgreSQL publish and load on a throwaway cluster; a tampered row refused | the manifest's bytes | §4 |
 | `test_chain.py` | iNFT mint and load on a throwaway anvil devnet | the compiled contract | §4 |
 | `test_models.py` | the model importer: the pin, the licence gate, resume, a carrier started and rolled back | published sha256 values | §4 |
@@ -56,15 +57,17 @@ end of this file they are not oracles.
 | `oracle_greedy_llama_server`, `_ternary`, `_long`, `_deep` | greedy tokens, short, long and deep prompts | llama-server | §1d |
 | `oracle_sample_llama_server` | seeded sampling, 40 continuations | llama-server | §1d |
 | `oracle_native_serve` | three conversations, 9 turns: text, counts, cache reuse | llama-server `/v1` | §1d |
+| `cache_prompt_false_is_an_empty_slot` | `cache_prompt: false` after a warm-up starts from an empty slot (`cache_n` 0) | llama-server's rule (`n_past = 0`) | §5g |
 | `oracle_grammar_masks` | whole-vocabulary masks, both paths since 0.4.0 | libllama's grammar sampler | §5c, §5h |
 | `oracle_json_mode`, `oracle_json_mode_ternary` | answers under JSON mode and user grammars | llama-server | §5c |
 | `oracle_schema_grammars`, `oracle_json_schema`, `oracle_json_schema_ternary`, `oracle_json_schema_o4`, `oracle_json_content` | schema grammars, answers under schemas, the content rule | llama.cpp's own code; llama-server | §5e |
 | `oracle_persona_layer` | mindX's persona Modelfile, two ways | llama-server with the persona as system message | §5e |
 | `oracle_penalties`, `oracle_penalties_8b` | the repeat, frequency and presence penalties | llama-server | §5f |
-| `oracle_samplers`, `oracle_samplers_8b` (0.3.7) | typical-p, top-n-σ, XTC, dynamic temperature, DRY | llama-server | §5f |
-| `oracle_std_sort` (0.3.7) | `std::sort`'s order of equal keys | libstdc++ | §5f |
-| `oracle_ggml_b11192_q8_0_kv_kernels` (0.4.0) | the `q8_0` KV cache's quantizer and dot product | the shipped ggml | §5h |
-| `gpu_q1_0_mat_vec_bit_exact` | the GPU kernels on every usable card | the CPU kernel, itself proven against ggml | §1d (0.2.13) |
+| `oracle_samplers`, `oracle_samplers_8b` | typical-p, top-n-σ, XTC, dynamic temperature, DRY | llama-server | §5f |
+| `oracle_std_sort` | `std::sort`'s order of equal keys | libstdc++ | §5f |
+| `oracle_ggml_b11192_q8_0_kv_kernels` | the `q8_0` KV cache's quantizer and dot product | the shipped ggml | §5h |
+| `gpu_q1_0_mat_vec_bit_exact`, `gpu_q2_0_mat_vec_bit_exact` | the 1-bit and ternary GPU kernels on every usable card, layer-shaped data included | the CPU kernels, themselves proven against ggml | §1d (0.2.13), §5j |
+| `gpu_objects_are_released_on_drop` | card memory before and after 30 rounds of open, buffers, a run and drop | the driver's own count (*regression*) | §5j |
 | `oracle_train_script`, `oracle_train_imprint` | mindXtrain's author and score stages | mindXtrain's Python | §1d (0.2.13) |
 | `oracle_ggml_b11192_real_bonsai_1_7b`, `_real_bonsai_8b_q1_0`, `_real_ternary_bonsai_8b` | every weight, `q8_0` rows, dot products | the shipped ggml | §1 |
 | `oracle_ggml_b11192_f16` | F16 products, both of ggml's paths | the shipped ggml | §5d |
@@ -74,11 +77,14 @@ end of this file they are not oracles.
 | `o4_live` | the conversations, JSON mode and schemas live, on Bonsai-1.7B, SmolLM2-135M-Instruct and `mindx-gen39` | llama-server's records | §5d, §5e |
 | `persona_oracle_live` | the created `mindx-gen39` through `/api/chat`, `/api/generate`, `/v1`; `/api/ps` | llama-server's record | §5e |
 | `penalty_oracle_live`, `sampler_oracle_live` | the penalties and the sampler chain through `/v1` and `/api/chat` | llama-server's records | §5f |
-| `context_oracle_live` (0.3.8) | the context limit | llama-server's record | §5g |
-| `slot_oracle_live` (0.3.8) | slot save, restore and erase | the engine's own empty-slot answer; llama-server's refusals | §5g |
-| `session_oracle_live` (0.3.8) | interleaved conversations; simultaneous requests | llama-server's record; the queue against itself | §5g |
-| `kv_oracle_live` (0.4.0) | answers over a `q8_0` KV cache | llama-server with `--cache-type-k/v q8_0` | §5h |
-| `logprobs_oracle_live` (0.3.8) | logprobs, streamed and not | llama-server's record | §5g |
+| `context_oracle_live` | the context limit | llama-server's record | §5g |
+| `slot_oracle_live` | slot save, restore and erase | the engine's own empty-slot answer; llama-server's refusals | §5g |
+| `session_oracle_live` | interleaved conversations; simultaneous requests | llama-server's record; the queue against itself | §5g |
+| `kv_oracle_live` | answers over a `q8_0` KV cache | llama-server with `--cache-type-k/v q8_0` | §5h |
+| `logprobs_oracle_live` | logprobs, streamed and not | llama-server's record | §5g |
+| `disconnect_oracle_live` | a run whose client goes away stops, keeps what it computed, changes no answer | the engine's empty-slot answer (*regression* for the answer) | §5g |
+| `logprobs_ollama_oracle_live` | logprobs on `/api/chat` and `/api/generate`, streamed and not, and the receipts over them | llama-server's record | §5g |
+| `maxzero_oracle_live` | `max_tokens: 0` (one token, as llama-server samples) and Ollama's `num_predict: 0` | llama-server's record | §5g |
 | `json_oracle_live`, `json_schema_oracle_live` | JSON mode and schemas live on the 8B model | llama-server's records | §5c, §5e |
 | `capi_chat_oracle` | `bankml_chat` | `serve --native`; llama-server's record | §5b |
 
@@ -522,7 +528,7 @@ oracle.
   derived model. (Without the empty slot, seeded answers moved: a cached prefix changes F16's product paths, so the
   live check starts each answer as the record did.)
 
-## 5f. The penalties (0.3.6) and the rest of the sampler chain (0.3.7, unreleased)
+## 5f. The penalties (0.3.6) and the rest of the sampler chain (0.3.7)
 
 - **The penalties** ([`testing/penalty_oracle.py`](../testing/penalty_oracle.py) → `oracle_penalties`, `oracle_penalties_8b`). llama-server b11192
   runs with Savante's flags from an empty cache, greedy and seeded, on 17 variants × 4 prompts made to repeat; the
@@ -533,8 +539,7 @@ oracle.
   typical-p, top-n-σ, XTC, dynamic temperature and DRY, the same way, on 23 variants × 4 prompts — each sampler alone,
   typical-p before top-p and min-p's unsorted path, XTC with a clamped probability and a disabling threshold, dynamic
   temperature at 0, DRY with defaults, custom breakers and the repeat penalty, all five at once. **mindx-gen39 76 of 76
-  (3,576 tokens), Bonsai-1.7B 76 of 76 (2,587); 16 of 16 refusals each.** The Bonsai-8B record is still to be taken
-  (CHANGELOG 0.3.7).
+  (3,576 tokens), Bonsai-1.7B 76 of 76 (2,587), Bonsai-8B 76 of 76 (2,361); 16 of 16 refusals each** (0.5.2's gate).
 - **`std::sort`'s order** ([`testing/sort_oracle.cpp`](../testing/sort_oracle.cpp) → `oracle_std_sort`). typical-p sorts with `std::sort`, which is
   not stable, so the order equal scores end in is the algorithm's own. The oracle is libstdc++ itself, compiled by the
   gate: **876 of 876 orders identical**, sizes 0 to 1,000, heavy ties, sorted, reversed and equal keys.
@@ -543,7 +548,7 @@ oracle.
   be a 400 with llama-server's message. The penalties: **85 of 85** on mindx-gen39. On `/api/chat` only typical-p of
   the 0.3.7 samplers exists; the others are not Ollama options and go through `/v1`.
 
-## 5g. The serving contract (0.3.8, unreleased)
+## 5g. The serving contract (0.3.8; 0.4.1–0.4.2)
 
 Each records llama-server b11192's answers (`--record`) and replays the same requests through `bankml serve --native`
 on Bonsai-1.7B.
@@ -568,6 +573,17 @@ on Bonsai-1.7B.
   same token ids, texts and bytes, every logprob the same 32-bit float, llama-server's entry rules for stop words and
   split UTF-8, and its refusals. Five cases are streamed, and there every chunk's delta and entry must match.
   **14 of 14.**
+- **Logprobs on Ollama's API** (0.4.2, [`testing/logprobs_ollama_oracle.py`](../testing/logprobs_ollama_oracle.py) → `logprobs_ollama_oracle_live`).
+  `/api/chat` and `/api/generate`, streamed and not, must carry llama-server's entries (text, bytes, every logprob the
+  same float) in Ollama's shape, and each receipt must hash what the client received (`logprobs_sha256`). **19 of 19.**
+- **`max_tokens: 0`** (0.4.2, `maxzero_oracle_live`). llama-server samples one token for it; bankML must give the same
+  token and its logprobs, and Ollama's `num_predict: 0` means no limit. **7 of 7.**
+- **`cache_prompt: false`** (0.4.0, `cache_prompt_false_is_an_empty_slot`). After a warm-up, a request with
+  `cache_prompt: false` must start from an empty slot, as llama-server sets `n_past = 0` for it: 32 tokens, `cache_n`
+  0; with `true` it reuses 36 of 37. Found when the first pinned A/B refused its round: the answers parted at token 40.
+- **A client that goes away** (0.4.1, `disconnect_oracle_live`). A request abandoned during the prefill stops there and
+  says how far it got, no answer is recorded for it, the next request reuses what it computed, and that answer is an
+  empty slot's. **6 of 6.** The last half compares bankML with itself.
 
 ## 5h. The q8_0 KV cache and the grammar trie (0.4.0)
 
@@ -583,7 +599,7 @@ on Bonsai-1.7B.
 - **The grammar mask through a trie** (`oracle_grammar_masks`, §5c). The oracle now computes every mask both ways, one
   candidate at a time and by the trie's walk, each against llama.cpp's mask: **196 of 196 runs, 1,645 of 1,645 masks** identical to llama.cpp b11192 by each.
 
-## 5i. The 1-bit kernel in a browser (0.5.1): the CPU kernel as the oracle for WGSL
+## 5i. The 1-bit kernel in a browser (0.5.1–0.5.2): the CPU kernel as the oracle for WGSL
 
 `hf/space/browseml-q1.js` is the Q1_0 matrix–vector kernel as a WebGPU compute shader. Its oracle is bankML's CPU
 kernel, itself bit-exact against ggml: the ignored test `q1_0_vectors_for_webgpu` writes the on-card oracle's five
@@ -591,29 +607,65 @@ cases (`kernels::Q1_0_CASES`, the same random stream as `bankml gpu --verify`) w
 [`testing/webgpu/q1_oracle.sh`](../testing/webgpu/q1_oracle.sh) runs them in a headless browser of its own and
 compares the bits of every row.
 
-| WebGPU adapter | rows bit-exact |
-|---|---|
-| AMD Radeon Vega 3, RADV 25.2.8, Chrome 158's Dawn through Vulkan | 12,264 of 12,264 |
-| SwiftShader (software) | 12,264 of 12,264 |
+| adapter | path | rows bit-exact |
+|---|---|---|
+| AMD Radeon Vega 3, RADV 25.2.8, Brave 158 (Chromium's Dawn through Vulkan) | WebGPU | 12,264 of 12,264 |
+| SwiftShader (software) | WebGPU | 12,264 of 12,264 |
+| AMD Radeon Vega 3, ANGLE on Vulkan | WebGL 2 (`q1_oracle.html?via=webgl2`) | 12,264 of 12,264 |
 
-What it found: WGSL has no `NoContraction`, and the driver's optimizer rewrote the steps of the exact fused
+What it found: WGSL and GLSL have no `NoContraction`, and the driver's optimizer rewrote the steps of the exact fused
 multiply-add, so the first version was one unit in the last place off on 255 of 608 layer-shaped rows, and on none of
 the uniform ones. The same lesson as 0.2.14, one layer up: only layer-shaped data shows it. Each intermediate of that
 sum is now xor-ed with a zero read from a uniform at run time. Record, with the failing run kept as the control:
-[testing/partial/0.5.0-webgpu-q1.txt](../testing/partial/0.5.0-webgpu-q1.txt).
+[testing/partial/0.5.0-webgpu-q1.txt](../testing/partial/0.5.0-webgpu-q1.txt). The rules this rests on, with their
+sources: [webgpu.md](webgpu.md).
 
-The module has the kernel a second time as a WebGL 2 fragment shader, for browsers that offer no WebGPU adapter. The
-same cases through it (`q1_oracle.html?via=webgl2`): 12,264 of 12,264 rows bit-exact on the Vega 3, ANGLE on Vulkan.
+**A visitor's own card.** The Space's Admin, "Test the card", runs three cases from the same stream (608 rows, a file
+pinned by sha256) through WebGPU where the browser gives an adapter and WebGL 2 otherwise, and since 0.5.2 runs each
+case five more times, checking every run's bits again, and shows the times. The card is found with no setting taking
+part (`requestAdapter()` with no options). The test is not in the release gate (it needs a browser and a card), and
+it covers the page's kernel only.
 
-The Space carries the same check for any visitor's card: Admin, "Test the card" runs three short cases from the same
-stream (608 rows, a file pinned by sha256), through WebGPU where the browser offers it and WebGL 2 otherwise. It is
-not in the release gate (it needs a browser and a card), and it covers the page's kernel only.
+**The engine's share of the rows** (0.5.1). browseML gives a card a share through its own WebGPU backend, and there
+the oracle is the engine's own: `verify_q1_0` runs on the card at open, as `bankml gpu --verify` does natively, before
+any row is given. Answers with the card off and on, in a browser on the Vega 3: **12 of 12 identical**
+([record](../testing/partial/0.5.0-browse-card-share.txt)); browseML's Node oracle on 0.5.1's engine, no card:
+**3 of 3** against llama-server's record. No speed gain was claimed: speed and joules per token stayed within the
+spread.
 
-Since then browseML's engine gives a card a share of the rows through its own WebGPU backend, and there the oracle is
-the engine's own: `verify_q1_0` runs on the card at open, as `bankml gpu --verify` does natively, before any row is
-given. Answers with the card off and on were compared in a browser on the Vega 3: 12 of 12 identical
-([record](../testing/partial/0.5.0-browse-card-share.txt)); browseML's Node oracle, no card: 3 of 3 against
-llama-server's record.
+## 5j. A card that is not the laptop's: an NVIDIA RTX 4090 by CUDA (0.5.0)
+
+On a rented RTX 4090 (a container on a time-shared card), Vulkan could not reach the card, so `bankml gpu --verify` had
+nothing to verify and the Vulkan vendor matrix's NVIDIA row is still open. The CUDA driver API was reachable, and the
+oracle is again bankML's CPU kernel ([record](../testing/partial/0.4.93-gpu-nvidia.txt), scripts in
+[`testing/cuda/`](../testing/cuda/), PTX through `libcuda.so.1`, no SDK):
+
+- **The FMA probe** (`fma_probe.py`): `fma.rn.f32` gave the correctly rounded fused result on 65,536 of 65,536 cases,
+  and `mul.rn` + `add.rn` the two-rounding one on 65,536 of 65,536; the two differ on 5,620, so the probe can tell
+  them apart. Unlike WGSL, PTX says which it is.
+- **Shapes** (`q1_0_shapes.py`): bankML's Q1_0 × q8_0 product, one thread per row, bit-exact on every shape up to
+  151,936 × 4,096 (the output matrix); sustained 50 s, the last product still bit-exact.
+- **Whole models** (`q1_0_model.py`, products written by `examples/q1dump.rs`): every row of every 1-bit block matrix,
+  **Bonsai-8B 1,400,832 of 1,400,832 rows (252 matrices), Bonsai-1.7B 573,440 of 573,440 (196)**.
+
+No answer was generated on the card: bankML has no CUDA backend yet. The speeds in the record bound a future one; they
+are not a speed bankML has.
+
+## 5k. bankML's own measurements, checked from outside (0.5.0)
+
+Tokens, time, energy and memory are what bankML reports of itself, so their oracle is the client and the machine:
+[`testing/measure_check.py`](../testing/measure_check.py) starts a fresh `serve --native`, sends greedy requests and,
+as the client, counts and times them itself. **22 checks, all hold** on Bonsai-1.7B: prompt tokens against the
+engine's own `/tokenize`, generated tokens against `max_tokens` and the logprobs entries, `prompt_ms + eval_ms`
+against the request's wall clock, the rates against tokens over time, the engine's joules against the RAPL counter
+read around the request (27.10 J against 27.13 J), reading + writing = the whole, the cached prompt, `package_watts`
+at rest against the counter (2.27 W against 2.33 W), `rss_bytes` against `/proc`, the totals against the records.
+It is outside the gate: the energy checks need a quiet machine.
+
+A browser gives a page no energy counter, so browseML's answers and the card test carry no joules. The card test's
+energy was read once on the test machine by a local server around the page (RAPL, whole chip, 10 s spans, three
+rounds, every row checked): WebGPU 2.62–3.96 W and WebGL 2 2.72–3.57 W against 1.64–2.25 W idle, **0 rows differing**
+([record](../testing/partial/0.5.1-card-test-joules.txt)).
 
 ## 6. Oracles planned
 
@@ -622,6 +674,10 @@ llama-server's record.
   under seeded sampling too (0.2.11), and for whole conversations (0.3.0).
 - **Planned** ([TODO.md](TODO.md)): tool calls, each with llama-server's answers; a 4-bit (`q4_0`) KV cache with the
   same rotation; `Q8_0` weights with an oracle for Qwen's own template; NEON kernels against llama.cpp's ARM build.
+- **The hardware milestone (0.5.x)**: `bankml gpu --verify` on an NVIDIA card through Vulkan (the row §5j could not
+  fill) and on a discrete AMD card; a CUDA backend held to the same CPU kernel, then answers on the card against
+  llama-server's records; the browser kernel on more cards and backends (Direct3D, Metal, phones) through Admin's
+  test; the ternary kernel in WGSL.
 - **Speculative decoding (measured in 0.1.8).** A draft model (Bonsai-1.7B) and n-gram speculation both left the
   output **token-identical** at temperature 0 on every run; neither was faster beyond this laptop's noise, so neither
   is the default (n-gram is an opt-in). The same criterion applies to any future speed-up that changes how tokens are
