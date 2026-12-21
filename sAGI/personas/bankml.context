@@ -1,11 +1,11 @@
 {
  "context": "bankml.context/1",
  "persona": "bankml.persona",
- "version": "0.5.1",
- "commit": "9620682",
+ "version": "0.5.2",
+ "commit": "a6c2865",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
- "summary": "bankML 0.5.1: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
+ "summary": "bankML 0.5.2: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
  "chunks": [
   {
    "id": "bankml",
@@ -310,7 +310,7 @@
    "source": "docs/PERFORMANCE.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/PERFORMANCE.md",
-   "sha256": "0fb1a62595b2c85cb7af3cc1db593694278b792d27d5c92749989c9bf0c100cd",
+   "sha256": "3be41a426452e6dc3d53be2f8a69e8bf8a41ef1f310c8063287461bab7611379",
    "text": "Every number in this file was measured, on the hardware named beside it, and can be reproduced with the command given. Nothing is quoted from upstream. Where a result is a lower bound, an estimate or a single run, it says so. The per-release records are in CHANGELOG.md and testing/results/<version.txt; the kernels' own pages are q10.rs, q20.rs, f16.rs, par.rs and forward.rs. - Reference engine: llama.cpp b11192, the ubuntu-x64 release checked against its sha256 (34cf6fa5de9da0db3932c78fe15fed2fbca17451e665dac0a4f6a3c8fc881ec7)."
   },
   {
@@ -364,8 +364,8 @@
    "source": "docs/TODO.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/TODO.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/TODO.md",
-   "sha256": "a61a33bf0db1755de20929cc4ac20d4845e3891dedb709632bfb7bc2ce1fef97",
-   "text": "What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records, is in CHANGELOG.md. The latest release is v0.5.1, in the hardware milestone that v0.5.0 opened; v0.4.0 was the milestone before. The current plan is 0.5.x, in the order proposed in report-0.4.91.md. The argument for the method is thesis.md."
+   "sha256": "30c13044e438aade3f3fcd35ba196fc0d4ba44a187eec14832fafd1f6f7ac8b8",
+   "text": "What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records, is in CHANGELOG.md. The latest release is v0.5.2, in the hardware milestone that v0.5.0 opened; v0.4.0 was the milestone before. The current plan is 0.5.x, in the order proposed in report-0.4.91.md. The argument for the method is thesis.md."
   }
  ]
 }

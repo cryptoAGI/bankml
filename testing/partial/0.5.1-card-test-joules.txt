@@ -1,0 +1,31 @@
+# The card test's energy, read at the processor's counter — 2026-12-20, after 0.5.1
+#
+# What: hf/space/browseml-q1.js's 1-bit kernel (the one Admin's "Test the card" runs) in a loop for 10 s, every
+# result compared with the CPU kernel's bits, between two readings of RAPL (intel-rapl:0, the package: cores, the
+# integrated card, the rest of the chip). An idle span of 10 s before each, the same page doing nothing. Three
+# rounds: idle, WebGL 2, WebGPU. A browser cannot read this counter: a local server read it for the page.
+# Machine: AMD Ryzen 3 3200U, Radeon Vega 3 (RADV 25.2.8), Brave 158 headless with WebGPU forced on
+#   (--enable-unsafe-webgpu --enable-features=Vulkan --use-vulkan=native --use-angle=vulkan); load about 1.
+# The counter covers the whole chip and every program on it. "Above idle" subtracts that round's idle watts.
+# Each product sends the weights to the card again, which an engine does once: this is the test's cost, not an
+# answer's. One token of Bonsai-1.7B is 573,440 such rows; the last columns carry the test's cost over to that.
+#
+# round  path    watts  joules  seconds  rows     differing  rows/s  µJ/row  µJ/row above idle  J per 573,440 rows  above idle
+  1      idle    2.25   22.6    10.0
+  1      webgl2  3.57   35.7    10.0     401888   0          40116   89      33                 51.0                18.8
+  1      webgpu  3.27   32.8    10.0     493088   0          49242   66      21                 38.1                11.9
+  2      idle    1.64   16.4    10.0
+  2      webgl2  2.79   28.0    10.0     424384   0          42365   66      27                 37.8                15.6
+  2      webgpu  2.62   26.2    10.0     511328   0          51076   51      19                 29.4                11.0
+  3      idle    1.79   18.0    10.0
+  3      webgl2  2.72   27.2    10.0     425600   0          42502   64      22                 36.7                12.6
+  3      webgpu  3.96   39.7    10.0     485792   0          48542   82      45                 46.8                25.7
+#
+# webgl2: 40116–42502 rows/s · 2.72–3.57 W · 64–89 µJ/row (above idle 22–33) · carried to one token: 36.7–51.0 J (above idle 12.6–18.8)
+# webgpu: 48542–51076 rows/s · 2.62–3.96 W · 51–82 µJ/row (above idle 19–45) · carried to one token: 29.4–46.8 J (above idle 11.0–25.7)
+# idle: 1.64–2.25 W
+# every row of every product bit-exact: 0 differing in all six spans
+# For comparison, browseML answering on the CPU on this machine: 1.79–1.87 J per token, whole chip
+#   (testing/partial/0.5.0-browse-card-share.txt). The test's path on the card costs many times that.
+# Limits: one machine, one run of three rounds, the spread between rounds is wide (round 3's WebGPU span
+#   drew half again as much as round 2's); headless; no other card.
