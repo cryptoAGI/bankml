@@ -126,7 +126,7 @@
         <ul>
           <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
           <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
-          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 0.5.1 is the latest release. <a href="#faq-release">What's new</a></li>
+          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 0.5.2 is the latest release. <a href="#faq-release">What's new</a></li>
         </ul>
       </div>
       </section>
@@ -273,9 +273,20 @@
           <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results">gate records</a>.</p></details>
       
         <h3 class="faq-group">More about bankML</h3>
-        <details><summary>What's new — updated 20 December 2026</summary><div class="faq-body"><p>bankML 0.5.1 is the latest release: its 1-bit kernel runs on your graphics card in this browser and gives the processor's bits. Admin, "Test the card", runs it on yours.
+        <details><summary>What's new — updated 20 December 2026</summary><div class="faq-body"><p>bankML 0.5.2 is the latest release: its 1-bit kernel runs on your graphics card in this browser and gives the processor's bits. Admin, "Test the card", runs it on yours and shows what it measured.
           <a href="#faq-release">The releases, in full</a>.</p></div></details>
-        <details id="faq-release"><summary>Latest release: v0.5.1 — the graphics card in the browser</summary><div class="faq-body"><p>Released 20 December 2026, after one run of the full release gate: all 71 stages passed.</p>
+        <details id="faq-release"><summary>Latest release: v0.5.2 — the card test shows and measures what it ran</summary><div class="faq-body"><p>Released 20 December 2026, after one run of the full release gate: all 71 stages passed. Page files and documents only: bankML's engine is 0.5.1's.</p>
+        <ul>
+          <li><strong>The result where you asked for it.</strong> Under "Test the card": the verdict, which press it was and when, and a table of what each case took.</li>
+          <li><strong>Measured.</strong> Each case runs five more times with every result checked again; the panel gives the rate and holds it against one token of Bonsai-1.7B (573,440 rows). No token is computed by the test, and the panel says so.</li>
+          <li><strong>Found with no setting taking part.</strong> The card is asked for with no options; "which card" and the share switch appear only once a usable card is found.</li>
+          <li><strong>Power.</strong> A browser gives a page no energy counter, so none is shown for your run. On our test machine the test drew 2.6 to 4.0 W against 1.6 to 2.3 W idle, with every row matching.</li>
+        </ul>
+        <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.5.2">the release</a> ·
+          <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.5.2.txt">the gate record</a> ·
+          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/webgpu.md">WebGPU as bankML uses it</a></p>
+        <h4>v0.5.1 — the graphics card in the browser</h4>
+        <p>Released 20 December 2026; all 71 gate stages passed.</p>
         <ul>
           <li><strong>The 1-bit kernel on a browser's graphics card.</strong> Written as a WebGPU shader and as a WebGL 2 shader, it gave the CPU kernel's bits on
             12,264 of 12,264 rows on our test machine's Radeon Vega 3. Only that card and a software renderer have been tried.</li>
@@ -562,7 +573,7 @@
           for reading and writing apart.</li>
         <li><strong>0.4.8 to 0.4.93</strong> (released 16 to 18 December 2026): each answer says what the graphics card and the kernel did and what it cost in energy, a container's memory limit counts, and the tokenizer is 3–4× faster.</li>
           <li><strong>0.5.0</strong> (released 19 December 2026): the hardware milestone opens. A rented NVIDIA card gives the same bits, and the measurements are checked from outside.</li>
-          <li><strong>0.5.1</strong> (released 20 December 2026): the 1-bit kernel on a browser's graphics card, bit-exact; a card that passes can compute a share, with no gain claimed.</li>
+          <li><strong>0.5.1 and 0.5.2</strong> (released 20 December 2026): the 1-bit kernel on a browser's graphics card, bit-exact; a card that passes can compute a share, with no gain claimed; the card test shows and measures what it ran.</li>
           <li><strong>0.5.x, hardware:</strong> a CUDA backend, ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and several graphics cards.</li>
           <li><strong>1.0.0:</strong> llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs
           at llama.cpp's speed or better on every supported format, its interfaces are stable, and receipts are

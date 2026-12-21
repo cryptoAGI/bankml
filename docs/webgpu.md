@@ -98,6 +98,12 @@ Radeon Vega 3, Bonsai-1.7B, 3 threads, three alternating rounds
 identical with the card off and on; speed and joules per token within the spread of the card off. **No gain on this
 card.** No other card, browser or backend has been measured.
 
+The card test's own energy, read at the processor's counter while its kernel ran in a loop
+([record](../testing/partial/0.5.1-card-test-joules.txt)): 2.72–3.57 W through WebGL 2 and 2.62–3.96 W through WebGPU,
+against 1.64–2.25 W idle, whole chip; 64–89 and 51–82 µJ a row; 0 rows differing. Carried to one token that is 29–51 J,
+many times the CPU's 1.79–1.87 J, because the test sends the weights with every product. A page cannot read this
+counter: the figures are the test machine's, not a visitor's.
+
 ## Not tried
 
 Compatibility mode; Direct3D and Metal backends; Firefox and Safari; a phone; a discrete card in a browser; the

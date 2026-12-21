@@ -1,6 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 — 2026-12-20 — the card test shows and measures what it ran
+
+**Admin's "Test the card" says what it did.** Its result is under the button, with a table of what each case took,
+the rate, and that rate held against one token; the card is found with no setting taking part, and the choices appear
+only once a usable card is found; the test's energy was read at the processor's counter on the test machine; and
+[docs/webgpu.md](docs/webgpu.md) sets down the WebGPU rules bankML relies on, with their sources. Page files and
+documents only: no Rust changed since 0.5.1, and the native engine's answers are unchanged. Gate:
+[testing/results/0.5.2.txt](testing/results/0.5.2.txt).
+
+### The card test's energy, measured on the test machine
+
+A browser gives a page no energy counter, so the panel shows no joules for the visitor's own run. On the test machine
+a local server read the processor's counter (RAPL, the whole chip) for the page while the test's kernel ran in a loop
+for 10 s, three rounds, every row checked ([record](testing/partial/0.5.1-card-test-joules.txt)):
+
+| | idle | WebGL 2 | WebGPU |
+|---|---|---|---|
+| watts, whole chip | 1.64–2.25 | 2.72–3.57 | 2.62–3.96 |
+| rows a second | | 40,116–42,502 | 48,542–51,076 |
+| µJ a row (above idle) | | 64–89 (22–33) | 51–82 (19–45) |
+| carried to one token of Bonsai-1.7B, J (above idle) | | 36.7–51.0 (12.6–18.8) | 29.4–46.8 (11.0–25.7) |
+
+0 rows differing in all six spans. browseML answering on the CPU on the same machine took 1.79–1.87 J a token: the
+test's path on the card costs many times that, because it sends the weights with every product. The panel now quotes
+the test machine's watts beside "not measured here". One machine, one run, a wide spread between rounds.
 
 ### "Test the card" shows its result where it was asked for
 

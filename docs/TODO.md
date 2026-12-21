@@ -2,7 +2,7 @@
 
 What comes next, and where each item came from. Every item ends in a measured, reproducible result, or it is recorded
 as rejected with its numbers (the house rule: the same bits first, then the speed). What has shipped, and its records,
-is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.5.1, in the hardware milestone that v0.5.0 opened; v0.4.0 was the milestone before. **The current plan is [0.5.x](#05x--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
+is in [CHANGELOG.md](../CHANGELOG.md). The latest release is v0.5.2, in the hardware milestone that v0.5.0 opened; v0.4.0 was the milestone before. **The current plan is [0.5.x](#05x--hardware)**, in the order proposed in [report-0.4.91.md](report-0.4.91.md#the-approach-to-050-hardware).
 The argument for the method is [thesis.md](thesis.md). Sources:
 **R** = [research.md](research.md) (the field, 2026-09-29) · **K** = the clean-room study of KoboldCpp (docs only) ·
 **V** = the vLLM code review (main @ `36768d1`, Apache-2.0) · **Rs** = the Rust 1.95 study (the `rust` skill) ·

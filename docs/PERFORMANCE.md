@@ -526,6 +526,24 @@ each answer; it counts other programs too. [Record](../testing/partial/0.5.0-bro
 **No gain is claimed.** Every figure with the card on lies within the spread of the card off. A quiet-machine A/B and
 a discrete card are still to do.
 
+## The card test's energy (2026-12-20, 0.5.2)
+
+The 1-bit kernel that Admin's "Test the card" runs, in a loop for 10 s between two readings of the processor's
+counter (RAPL package: the whole chip), with an idle span before each; three rounds; every row compared with the CPU
+kernel's bits. Ryzen 3 3200U, Radeon Vega 3, a headless Brave 158 with WebGPU forced on; load about 1.
+[Record](../testing/partial/0.5.1-card-test-joules.txt).
+
+| | idle | WebGL 2 | WebGPU |
+|---|---|---|---|
+| watts, whole chip | 1.64–2.25 | 2.72–3.57 | 2.62–3.96 |
+| rows a second | | 40,116–42,502 | 48,542–51,076 |
+| µJ a row (above idle) | | 64–89 (22–33) | 51–82 (19–45) |
+| rows differing | | 0 | 0 |
+| carried to one token of Bonsai-1.7B (573,440 rows), J (above idle) | | 36.7–51.0 (12.6–18.8) | 29.4–46.8 (11.0–25.7) |
+
+This is the test's cost, not an answer's: each product sends the weights to the card again. browseML answering on the
+CPU on this machine took 1.79–1.87 J a token. One machine, one run; the rounds differ widely.
+
 ## The speed cards (0.2.2 gate)
 
 Drawn from the gate's record by [`tools/cards.py`](../tools/cards.py); they were on the front page until 0.4.8.

@@ -5,7 +5,12 @@ release's [gate record](../testing/results/).
 
 ## The recent ones in short
 
-**Latest release: [v0.5.1](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.1)** (2026-12-20, [record](../testing/results/0.5.1.txt)):
+**Latest release: [v0.5.2](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.2)** (2026-12-20, [record](../testing/results/0.5.2.txt)):
+**the card test shows and measures what it ran.** Its result sits under the button with what each case took and the rate held
+against one token; the card is found with no setting taking part; the test's energy was read at the processor's counter on the
+test machine; [webgpu.md](webgpu.md) is the reference. Page files and documents only. All 71 gate stages passed ([CHANGELOG](../CHANGELOG.md)).
+
+**Before it: [v0.5.1](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.1)** (2026-12-20, [record](../testing/results/0.5.1.txt)):
 **the graphics card in the browser.** bankML's 1-bit kernel as a WebGPU and a WebGL 2 shader gives the CPU kernel's bits on
 12,264 of 12,264 rows on the card tried; the Space tests a visitor's own card with it, and browseML gives a card that passed a
 share of the rows, counted in every answer. No gain is claimed: on the Radeon Vega 3 speed and joules per token stayed within
@@ -73,7 +78,7 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 
 ## State by version
 
-**[v0.5.1](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.1) is the latest release** (gate passed, every stage): the second of the hardware milestone, which [v0.5.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0) opened. Before them,
+**[v0.5.2](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.2) is the latest release** (gate passed, every stage): the third of the hardware milestone, which [v0.5.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0) opened. Before them,
 [v0.4.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.0) was the milestone: native serving complete. What comes next is in [TODO.md](TODO.md).
 
 | release | state | what it brings |
@@ -82,6 +87,7 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 | **0.3.8** | **released** 2026-10-06 | llama-server's behaviour at the context limit; slots saved and restored; a host prompt cache, so conversations taking turns keep their context; logprobs, streamed or not; the plain-language [why-bankml.md](why-bankml.md) |
 | **0.4.0** | **released** 2026-10-07 — the milestone | native serving complete: everything Savante and mindX ask of llama-server, with bankML's own engine chosen by default for 1-bit and ternary models ([TODO.md](TODO.md)); with it: a q8_0 conversation memory with llama.cpp's Hadamard rotation (53 % of the f16 cache, 6 / 6 answers identical); the grammar mask 13× faster at the median; a code audit and full docs pass; [thesis.md](thesis.md). Left: 1-bit decode measured against llama-server, pinned and idle |
 | **0.4.2** | **released** 2026-10-08 | with 0.4.1 (never tagged): logprobs on Ollama's API and `logprobs_sha256` on receipts; `max_tokens: 0` as llama-server; a request whose client has gone stops; GPU objects released on drop; ternary on the GPU bit-exact; CI on aarch64; the console and Savante in one theme with a dark-mode switch; Savante's calculator; `install.sh restart` |
+| **0.5.2** | **released** 2026-12-20 | the card test shows its result under the button and measures it (time per case, the rate, that rate against one token); the card is found with no setting taking part; the test's energy measured on the test machine; the WebGPU reference |
 | **0.5.1** | **released** 2026-12-20 | the 1-bit kernel as a WebGPU and a WebGL 2 shader, bit-exact on the card tried; the Space tests a visitor's card with it; browseML gives a card that passed a share of the rows (no gain claimed) and counts this device's part of every answer |
 | **0.5.0** | **released** 2026-12-19 — the hardware milestone opens | the first card that is not the laptop's, an RTX 4090 through CUDA, with the 1-bit kernel bit-exact on every row; bankML's measurements checked from outside; power that is not measured says why; the Admin tab says what a change will do |
 | **0.4.93** | **released** 2026-12-18 | with 0.4.92 (never tagged): the tokenizer 3–4× faster with the same ids; the console's Send button never covered; the Space reworked |
@@ -98,11 +104,12 @@ mindX ask of llama-server is answered by bankML's own engine, identical to llama
 
 Every release passed the full gate (build, tests, clippy, every suite, every oracle, the A/Bs and the decode budgets)
 before it was tagged; its record is `testing/results/<version>.txt`, and the details are in
-**[CHANGELOG.md](../CHANGELOG.md)**. The latest release is 0.5.1, in the hardware milestone that 0.5.0 opened; 0.4.0 was the milestone before. What comes next is
+**[CHANGELOG.md](../CHANGELOG.md)**. The latest release is 0.5.2, in the hardware milestone that 0.5.0 opened; 0.4.0 was the milestone before. What comes next is
 in the changelog's *Unreleased* sections until its gate passes and it is tagged.
 
 | version | what it brought |
 |---|---|
+| [0.5.2](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.2) | **The card test shows and measures what it ran** — the result under the button with a table per case, the rate and that rate against one token of Bonsai-1.7B; detection with no setting taking part, the choices only after a usable card is found; the test's energy at the processor's counter on the test machine (2.6–4.0 W against 1.6–2.3 W idle, every row bit-exact); [webgpu.md](webgpu.md). Page files and documents only |
 | [0.5.1](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.1) | **The graphics card in the browser** — the 1-bit kernel as a WebGPU shader and a WebGL 2 shader, bit-exact against the CPU kernel on 12,264 of 12,264 rows (Radeon Vega 3; WebGPU on SwiftShader too); the Space's Admin tests a visitor's own card with it; browseML gives a card that passed a share of each 1-bit matrix's rows, with identical answers and no gain claimed; each answer counts what this device computed; a browser's name is never shown as the card |
 | [0.5.0](https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0) | **The hardware milestone opens** — the first card that is not the laptop's, an RTX 4090 through CUDA, with the 1-bit kernel bit-exact on every row; bankML's measurements checked from outside; power that is not measured says why; the Admin tab says what a change will do; the Engine tab and the power card show totals since the engine started. The Vulkan component has no NVIDIA row yet, and the CUDA backend is 0.5.x |
 | [0.4.93](https://github.com/cryptoAGI/bankml/releases/tag/v0.4.93) | **The tokenizer, 3–4× faster, the same ids** — 11.3 → 42.1 MB/s on Qwen3 and Bonsai's vocabulary, 3.0× on SmolLM2's, every id unchanged (the tokenizer oracles); with 0.4.92, Send is never covered in the console's field; the Hugging Face Space reworked (triad genesis, the field docked at the bottom); 71 of 71 gate stages |

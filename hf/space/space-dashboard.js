@@ -135,7 +135,7 @@ function cardMeasured(gc) {
       el("tbody", {}, ...t.cases.map((c) => el("tr", {}, ...[c.shape, `${c.rows} of ${c.rows}`, `${ms(c.first_ms)} ms`, `${ms(c.best_ms)} ms`, `${ms(c.median_ms)} ms`, n(c.rows / (c.median_ms / 1000))].map((v) => el("td", { textContent: v })))))),
     el("p", { textContent: `Measured: ${n(t.rows)} rows (${(t.weights / 1e6).toFixed(1)} million 1-bit weights) in ${ms(t.median_ms)} ms at the median of ${t.repeats} runs, ${ms(t.best_ms)} ms at best: ${n(t.rows_per_s)} rows, ${(t.weights_per_s / 1e6).toFixed(0)} million weights a second. Each time is one product: the data sent to the card, the kernel run, the result read back.` }),
     el("p", { textContent: perToken ? `Against a token: one token of ${M.title} is ${n(M.q1Rows)} such rows (${n(M.q1Weights / 1e6)} million weights). At the test's rate those products would take ${perToken < 10 ? perToken.toFixed(2) : perToken.toFixed(1)} s a token (${(1 / perToken).toFixed(2)} tokens a second). That is the test carried over, not an answer: no token was computed here, and the test sends the weights with every product, which an engine does once. Tokens are counted per answer, under Usage.` : "" }),
-    el("p", { textContent: "Power: not measured. A browser gives a page no energy counter, so no joules are shown rather than a guess. bankML on your own machine measures them, per answer." }));
+    el("p", { textContent: "Power: not measured here. A browser gives a page no energy counter, so no joules are shown rather than a guess. On our test machine (Radeon Vega 3) this test drew 2.6 to 4.0 W against 1.6 to 2.3 W idle, read at the processor's counter. bankML on your own machine measures joules per answer." }));
 }
 
 function render() {
