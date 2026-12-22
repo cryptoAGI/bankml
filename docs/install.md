@@ -35,7 +35,7 @@ kernels, `sAGI/*.py` and `testing/`. If a setting is not on this page, bankML do
 | crates | none. Both packages in the workspace (`bankml` and `bankml-capi`) build offline, with no download |
 | tools the installer checks | `git`, `curl`, `tar`, `ss` (iproute2), and `sha256sum` (or `shasum`) |
 | Python | 3.10 or newer, for the Savante UI and the model importer |
-| Gradio | `gradio>=3.37,<4`, plus `numpy`. The UI is written for Gradio 3, and its layout and scripts work around Gradio 3. Gradio 4 is not supported |
+| Gradio | `gradio>=3.37,<4`, plus `numpy`. The UI is written for Gradio 3, and its layout and scripts work around Gradio 3. Gradio 4 is not supported. Its web libraries are held at versions that still serve it: `fastapi>=0.110,<0.116`, `starlette<0.47`, `websockets>=11,<12` |
 
 ### CPU features: chosen at run time
 
@@ -90,8 +90,10 @@ The importer refuses an import when either limit is crossed, and gives the numbe
 ### Python: the venv rule
 
 The `python` step first tries the interpreter it was given (`BANKML_PYTHON`, else the one a previous run recorded,
-else `python3`). If that interpreter imports both `gradio` and `numpy`, it is used as it is. Otherwise the step
-creates `~/.local/share/bankml/venv` with `--system-site-packages` and installs `gradio>=3.37,<4` and `numpy` into it.
+else `python3`). If that interpreter has `numpy` and its `gradio` serves a page (one is served on a free loopback port
+and fetched), it is used as it is. Otherwise the step creates `~/.local/share/bankml/venv` with
+`--system-site-packages`, or repairs the one that is there, and installs `gradio>=3.37,<4`, the web libraries that fit
+it and `numpy`. The new environment must serve a page too, or the step fails.
 The system Python is never modified. The chosen interpreter is recorded as `INSTALL_PYTHON` in `install.env`, and
 later runs use it. If `python3 -m venv` fails (on Debian and Ubuntu, `python3-venv` is missing), install that package,
 or point `BANKML_PYTHON` at an interpreter that already has Gradio 3 and numpy.
