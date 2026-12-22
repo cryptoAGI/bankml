@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// The Space's menu: Models (the landing), Ask (shown once a model is chosen), FAQ and Admin. One panel is open at a
-// time; arrow keys move between the entries and the address keeps the open one (#faq, #admin; #logs opens the log
-// under Admin). Also this page's own log, which the chat writes to through window.bankmlLog.
-// window.bankmlMenu: open(name) · showAsk() — bankml-chat.js calls them when a model is chosen.
+// On every page: the links to sibling Spaces, shown once public, and links to other sites, opened in a new tab.
+// On Ask: its two views, Ask and Admin. One is open at a time; arrow keys move between them and the address keeps the
+// open one (#admin; #logs opens the log under Admin). And the page's own log, written through window.bankmlLog.
+// window.bankmlMenu: open(name), where the page has views.
 "use strict";
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -37,12 +37,12 @@
 
   // ── the menu ────────────────────────────────────────────────────────────────────────────────────────────────────
   const tabs = () => [...document.querySelectorAll('.tabs [role="tab"]')];
-  const ALIAS = { logs: "admin", home: "models" };   // #logs: the log is a part of Admin
+  const ALIAS = { logs: "admin" };   // #logs: the log is a part of Admin
   function open(name, focus) {
     const part = ALIAS[name] ? name : null;
     name = ALIAS[name] || name;
     const target = $("tab-" + name);
-    if (!target || target.hidden) name = "models";   // Ask before a model is chosen: the models
+    if (!target) return;
     for (const t of tabs()) {
       const on = t.id === "tab-" + name;
       t.setAttribute("aria-selected", String(on));
@@ -51,26 +51,17 @@
       if (on) { t.classList.remove("has-news"); if (focus) t.focus(); }
     }
     try { history.replaceState(null, "", "#" + (part || name)); } catch (err) { /* a sandboxed frame */ }
-    // the menu stays at the top of the screen: a panel opened from far down a longer one starts under it, not above
-    const p = $("panel-" + name), m = $("menu");
-    if (p && m && p.getBoundingClientRect().top < m.getBoundingClientRect().bottom - 1) window.scrollTo({ top: window.scrollY + p.getBoundingClientRect().top - m.offsetHeight });
+    // a view opened from far down the other one starts at its top
+    const m = $("menu");
+    if (m && m.getBoundingClientRect().top < 0) m.scrollIntoView({ block: "start" });
     if (part && $(part)) $(part).scrollIntoView({ block: "start" });
   }
-  window.bankmlMenu = {
-    open,
-    // a model is chosen: Ask joins the menu and opens
-    showAsk() { const t = $("tab-ask"); if (t) t.hidden = false; open("ask"); },
-  };
+  if (tabs().length) window.bankmlMenu = { open };
   document.addEventListener("click", (e) => {
     const t = e.target.closest('.tabs [role="tab"]'); if (t) { open(t.id.slice(4)); return; }
     const a = e.target.closest('a[href^="#"]'); if (!a) return;
     const name = a.getAttribute("href").slice(1);
     if ($("tab-" + name) || ALIAS[name]) { e.preventDefault(); open(name); return; }
-    // a link to an FAQ entry: open the FAQ tab, open the entry, and go to it
-    const d = $(name);
-    if (d && d.tagName === "DETAILS" && d.closest('[role="tabpanel"]')) {
-      e.preventDefault(); open(d.closest('[role="tabpanel"]').id.slice(6)); d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" });
-    }
   });
   document.addEventListener("keydown", (e) => {
     const t = e.target.closest && e.target.closest('.tabs [role="tab"]'); if (!t) return;
@@ -81,9 +72,28 @@
   });
   document.addEventListener("DOMContentLoaded", () => {
     const want = location.hash.slice(1);
-    if (want && ($("tab-" + want) || ALIAS[want])) { if (want !== "ask") open(want); return; }
-    // a link to an FAQ entry: its panel, the entry open
-    const d = want && $(want);
-    if (d && d.tagName === "DETAILS" && d.closest('[role="tabpanel"]')) { open(d.closest('[role="tabpanel"]').id.slice(6)); d.open = true; d.scrollIntoView({ block: "start" }); }
+    if (want && want !== "ask" && ($("tab-" + want) || ALIAS[want])) open(want);
+  });
+
+  // the other Spaces: shown, as links, once the Space is public (Hub API); until then not shown at all
+  // Hugging Face shows this page in a sandboxed frame: huggingface.co and github.com refuse to be framed
+  // (X-Frame-Options: DENY), and the sandbox forbids navigating the whole tab (no allow-top-navigation), but allows
+  // new tabs that escape it (allow-popups, allow-popups-to-escape-sandbox). So every link to another site opens in a
+  // new tab; links within the page, and links that already choose a target, are left alone.
+  const toTop = (a) => {
+    if (!a || a.target || !a.href) return;
+    try {
+      if (new URL(a.href, location.href).origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
+    } catch {}
+  };
+  document.querySelectorAll("a[href]").forEach(toTop);
+  document.addEventListener("click", (e) => toTop(e.target.closest?.("a[href]")), true);
+  document.querySelectorAll("a[data-space]").forEach(async (a) => {
+    try {
+      const r = await fetch(`https://huggingface.co/api/spaces/${a.dataset.space}`, { cache: "no-store" });
+      if (!r.ok) return;
+      a.href = `https://huggingface.co/spaces/${a.dataset.space}`; a.rel = "noopener"; a.hidden = false;
+      const item = a.closest("[data-space-item]"); if (item) item.hidden = false;
+    } catch { /* offline, or the Hub refused: it stays out of sight */ }
   });
 })();

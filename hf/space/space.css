@@ -21,16 +21,10 @@ body{margin:0; color:var(--txt); font:17px/1.62 system-ui,-apple-system,"Segoe U
 #mark{z-index:0; opacity:.9;}
 #layer{z-index:1; opacity:0; transition:opacity 1.2s ease;}
 main,footer{position:relative; z-index:2;}
-main{max-width:780px; margin:0 auto; padding:56px 16px 60px;}
+main{max-width:780px; margin:0 auto; padding:18px 16px 40px;}
 /* once a model is chosen the field is docked at the bottom: the end of the page clears it */
-body.has-field main{padding-bottom:190px}
-.hero{text-align:center; padding:2.5vh 0 2vh;}
-.hero .delta{font-size:15px; letter-spacing:.5em; color:rgba(var(--cy),.75); text-transform:uppercase;}
-.hero .delta a{color:inherit;border:none;text-decoration:none} .hero .delta a:hover,.hero .delta a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px}
-.hero h1{font-size:clamp(40px,9vw,76px); letter-spacing:.14em; margin:.2em 0 .1em; font-weight:300;
-  text-shadow:0 0 28px rgba(var(--cy),.35);}
-.hero p{color:var(--muted); margin:.4em auto 0; max-width:34em;}
-.date{color:var(--quiet); font-size:14px; margin-top:1.2em !important;}
+body.has-field main{padding-bottom:210px}
+body.has-field{scroll-padding-bottom:200px}
 section{background:var(--panel); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
   border:1px solid var(--rule); border-radius:14px; padding:22px 26px; margin:0 0 22px;}
 h2{font-size:22px; font-weight:500; letter-spacing:.04em; margin:0 0 .6em; color:#fff;}
@@ -51,17 +45,6 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 .table{width:100%; border-collapse:collapse; font-size:15.5px;}
 .table td{padding:9px 8px; border-top:1px solid var(--rule); vertical-align:top; color:var(--muted);}
 .table td:first-child{color:#fff; font-weight:500; width:34%;}
-.road li strong{color:rgb(var(--am));}
-.hope p{font-size:18px; color:#eef;}
-.release{border:1px solid rgba(var(--am),.45); border-radius:14px; padding:6px 22px 14px; background:rgba(var(--am),.06);
-         box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 14px 34px -14px rgba(0,0,0,.7);}
-.release li, .thesis li{margin:0 0 10px;}
-.release li strong, .thesis li strong{color:rgb(var(--am));}
-.thesis ol{padding-left:1.3em;}
-.spaces{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:100%;border:1px solid var(--rule);border-radius:22px;padding:3px;font-size:13px;margin-bottom:18px;background:rgba(0,0,0,.35)}
-.spaces a,.spaces span{padding:3px 14px;border-radius:999px;border:none;color:var(--muted)}
-.spaces a:hover{color:#fff}
-.spaces .on{background:#fff;color:#000;font-weight:600}
 [hidden]{display:none!important}
 #ask .mantra{font-size:19px;color:#fff;margin:.2em 0 .6em}
 #ask .speakers{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:6px 0 4px;font-size:14px}
@@ -139,8 +122,7 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 @media (min-width:760px){.highlights ul{grid-template-columns:1fr 1fr}}
 .highlights li{color:var(--muted);font-size:14.5px;line-height:1.5}
 .highlights b{color:#fff}
-.highlights.leaving{opacity:0;transform:translateY(-6px);max-height:0;padding-top:0;padding-bottom:0;margin:0;border-width:0}
-/* the menu: Models · Ask (once a model is chosen) · FAQ · Admin */
+/* Ask's two views: Ask · Admin */
 .tabs{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 0;padding:6px;border-radius:14px 14px 0 0;
   background:rgba(8,10,22,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--rule);border-bottom:0}
 .tabs [role=tab]{flex:1 1 auto;background:transparent;border:1px solid transparent;color:var(--muted);border-radius:10px;padding:7px 12px;
@@ -178,7 +160,6 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 /* who answers: a real tablist over the conversation; the active tab in bitcoin orange; on phones it scrolls sideways */
 #ask .anspanel{min-width:0}
 #ask .spacemodel{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;color:var(--muted)}
-#ask .spacemodel select,#ask .cscard select{min-height:var(--tap);background:var(--field-bg);color:var(--field-text);border:1px solid rgba(148,163,184,.35);border-radius:8px;padding:6px 8px;font-size:16px;max-width:100%}
 /* the browseML consent card and the not-found card: glass, in the palette */
 #ask .cscard{flex:1 1 100%;min-width:0;background:rgba(0,0,0,.34);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #ask .cscard h3{margin:0 0 6px;font-size:15px;color:#fff}
@@ -209,7 +190,6 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 #ask .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
 #ask .chips button{background:rgba(255,255,255,.05);border-color:rgba(148,163,184,.35);font-weight:500;border-radius:999px;padding:8px 14px}
 #ask .chips button:hover{border-color:var(--btc-orange)}
-#ask .askhint{font-size:13.5px;color:var(--quiet);margin:6px 0 8px}
 :focus-visible{outline:2px solid var(--btc-orange);outline-offset:2px}
 /* the input field (uif-space.css): its text was the bundle's light-theme ink (#020817) on a dark field — the page
    now sets .dark on <html> and gives the field its own colours from the palette */
@@ -247,12 +227,13 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.uif-output{background:var(--glass-solid)}}
 /* tablet and up: the page a little wider where there is room */
 @media (min-width:1200px){ main{max-width:880px;} }
-@media (pointer:coarse){ .spaces a,.spaces span{min-height:var(--tap);display:inline-flex;align-items:center} .dcard button,.logtools button,.tabs [role=tab]{min-height:var(--tap)} .faq summary{min-height:var(--tap);align-items:center} }
+@media (pointer:coarse){ .top a,.social a{min-height:var(--tap)} .dcard button,.logtools button,.tabs [role=tab]{min-height:var(--tap)} .faq summary{min-height:var(--tap);align-items:center} }
 /* phone: 16px gutters, the field docked to the bottom above the keyboard and the safe area, windows inside the screen */
 @media (max-width:640px){
-  main{padding:44px var(--gutter) calc(190px + env(safe-area-inset-bottom));}
+  main{padding:10px var(--gutter) 40px}
+  body.has-field main{padding-bottom:calc(210px + env(safe-area-inset-bottom))}
   section{padding:16px;}
-  .hero h1{letter-spacing:.08em;} .hero .delta{letter-spacing:.3em;}
+  .hero h1{letter-spacing:.08em}
   .ultimate-input-field:not(.is-maximized){left:0!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;
     border-radius:14px 14px 0 0;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
   .ultimate-input-field:not(.is-maximized)>.uif-corner{display:none}
@@ -264,14 +245,10 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 /* tablet and desktop: the field floats over the bottom of the screen — the chooser, its note and Load sit above it on
    the first view, and the page ends clear of it */
 @media (min-width:641px){
-  main{padding-top:28px} .hero{padding:1vh 0 1.2vh} .hero h1{font-size:clamp(40px,7vw,64px);margin:.1em 0 0} .spaces{margin-bottom:10px}
-  #ask .mantra{margin:.1em 0 .3em} footer{margin-bottom:170px}
+  main{padding-top:18px}
 }
 @media (max-width:560px){ body{font-size:16px;} section{padding:18px 16px;} .table td:first-child{width:auto;} .table td{display:block; border-top:none; padding:4px 0;} .table tr{display:block; border-top:1px solid var(--rule); padding:8px 0;} }
-/* the models: the menu's first panel. One button a model; the field to ask in opens when one is chosen */
 .tabs [role=tab][hidden]{display:none}
-.models .lede{color:var(--muted);margin:0 0 14px}
-.models h3{margin:16px 0 8px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--quiet);font-weight:600}
 .models-list{display:grid;gap:8px}
 @media (min-width:640px){.models-list{grid-template-columns:1fr 1fr}}
 .models-list button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:var(--tap);text-align:left;cursor:pointer;
@@ -282,7 +259,6 @@ ul{padding-left:1.2em;} li{margin:.35em 0;}
 .models-list button:focus-visible{outline:2px solid var(--btc-orange);outline-offset:2px}
 .models-list button[aria-pressed=true]{border-color:var(--btc-orange);background:rgba(247,147,26,.14);box-shadow:0 0 0 1px var(--btc-orange) inset}
 .models-list button[aria-pressed=true] b{color:var(--btc-orange)} .models-list button[aria-pressed=true] small{color:#fbd9ae}
-.models .highlights{margin-top:18px}
 #ask .asking{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 8px;font-size:14.5px;color:var(--muted)}
 #ask .asking b{color:var(--btc-orange);font-weight:600}
 .admin-note{font-size:14px;color:var(--quiet);margin:0 0 12px}
@@ -306,10 +282,73 @@ section section{box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 8px 22px -14px
 .models-list button:active{transform:translateY(0)}
 .models-list button[aria-pressed=true]{box-shadow:0 0 0 1px var(--btc-orange) inset, 0 1px 0 rgba(255,255,255,.12) inset, 0 0 26px -8px rgba(247,147,26,.8)}
 .highlights{border:1px solid rgba(148,163,184,.26);box-shadow:0 1px 0 rgba(255,255,255,.07) inset, 0 10px 24px -16px rgba(0,0,0,.85)}
-.spaces{border-color:rgba(148,163,184,.3);box-shadow:0 1px 0 rgba(255,255,255,.08) inset, 0 8px 20px -12px rgba(0,0,0,.9)}
 .faq details{border-top-color:rgba(148,163,184,.2)}
 .stat,.table{border-color:rgba(148,163,184,.26)}
 @media (prefers-reduced-motion:reduce){.models-list button{transition:none}.models-list button:hover{transform:none}}
+
+/* ── the four pages: index (the landing) · ask · faq · huggingbank ── */
+/* the header, the same on every page */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px}
+.top a{display:inline-flex;align-items:center;border:0;padding:6px 12px;border-radius:10px;color:var(--muted);font-size:15px}
+.top a:hover{color:#fff}
+.top nav{display:flex;gap:4px}
+.top nav a[aria-current]{color:#fff;background:rgba(255,255,255,.08)}
+.top .brand{padding-left:0;color:#fff;font-size:20px;font-weight:300;letter-spacing:.1em}
+.landing .top .brand{visibility:hidden}   /* the landing says the name itself */
+h1{font-size:26px;font-weight:500;letter-spacing:.03em;margin:0 0 .35em;color:#fff}
+/* the footer, the same on every page. The icons carry their own size too (width, height on the svg) */
+footer{margin:36px 0 0;padding:18px 0 0;border-top:1px solid rgba(148,163,184,.2);text-align:center;font-size:13.5px}
+footer p{color:var(--quiet);margin:.5em 0} footer a{color:var(--muted);border-bottom-color:transparent}
+.social{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px}
+.social a{display:inline-flex;align-items:center;gap:8px}
+.social svg{width:18px;height:18px;flex:none;fill:currentColor}
+/* the landing */
+.hero{text-align:center;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:7vh 0 5vh;margin:0}
+.hero h1{font-size:clamp(48px,9vw,84px);letter-spacing:.14em;margin:0 0 .15em;padding-left:.14em;font-weight:300;line-height:1.15;text-shadow:0 0 28px rgba(var(--cy),.35)}
+.hero p{margin:0 auto;max-width:34em;font-size:18px}
+.hero .ways{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+.go{display:inline-flex;align-items:center;min-height:var(--tap);box-sizing:border-box;padding:10px 24px;border-radius:12px;font-weight:600;font-size:16px;color:#fff;
+  background:rgba(var(--cy),.18);border:1px solid rgba(var(--cy),.6)}
+.go:hover{background:rgba(var(--cy),.32);border-color:rgba(var(--cy),.9)}
+.go.quiet{background:rgba(255,255,255,.04);border-color:rgba(148,163,184,.4);font-weight:500}
+.go.quiet:hover{background:rgba(255,255,255,.1)}
+.landing .highlights{max-height:none;padding:18px 22px}
+@media (min-width:760px){.landing .highlights ul{grid-template-columns:1fr 1fr 1fr;padding:0;list-style:none}}
+
+
+
+/* the FAQ */
+#faqform{margin:0 0 6px}
+#faqsearch{width:100%;box-sizing:border-box;min-height:var(--tap);padding:8px 14px;border-radius:10px;border:1px solid rgba(148,163,184,.35);
+  background:var(--field-bg);color:var(--field-text);font:16px system-ui,sans-serif}
+#faqsearch::placeholder{color:var(--field-placeholder);opacity:1}
+#faqcount{min-height:1.4em;margin:6px 2px 0;font-size:13.5px;color:var(--quiet)}
+#entries{display:flex;flex-direction:column}
+#entries details{scroll-margin-top:16px}
+/* Ask and huggingbank: who answers in one line, the rest folded */
+#ask .models-list{margin:0 0 12px}
+#ask .models-list button{min-height:0;padding:10px 14px;font-weight:400;border-color:rgba(148,163,184,.4);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.015))}
+#ask .models-list button[aria-pressed=true]{border-color:var(--btc-orange);background:rgba(247,147,26,.14)}
+#ask .models-list.wanted button{border-color:var(--btc-orange);box-shadow:0 0 26px -6px rgba(247,147,26,.8)}
+#ask .asking #asking{font-weight:400;color:var(--muted)}
+#ask .lede{margin:0 0 14px}
+#ask details>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:var(--quiet);font-size:14px}
+#ask details>summary::before{content:"▸";margin-right:8px} #ask details[open]>summary::before{content:"▾"}
+#ask details>summary::-webkit-details-marker{display:none}
+.bk-faq{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:2px 0 6px;font-size:13.5px}
+.bk-faq button{min-height:36px;padding:6px 14px;border-radius:8px;border:1px solid var(--btc-orange);background:rgba(247,147,26,.16);color:#fff;font:600 13.5px system-ui,sans-serif;cursor:pointer}
+.bk-faq button:hover{background:rgba(247,147,26,.3)}
+/* the windows step aside while the page under them is needed (bankml-chat.js aside) */
+body.windows-aside .uif-output{visibility:hidden}
+#ask .aside{margin:0 0 10px} #ask .aside button{min-height:36px;padding:6px 14px;font-size:13.5px;font-weight:500}
+/* Ask's views: a small switch, so it does not read as the page's own menu */
+#menu{position:static;display:inline-flex;padding:4px;border-radius:12px;border-bottom:1px solid rgba(148,163,184,.3);margin:0 0 12px}
+#menu [role=tab]{min-height:36px;padding:5px 16px;font-size:14px;font-weight:500}
+.panel > section:first-child{border-radius:16px}
+.landing section{margin-bottom:22px}
+#ask #endpoint,#ask #model{box-sizing:border-box;height:var(--tap)}
+#ask .spacemodel{flex:1 1 100%;flex-wrap:nowrap}
+@media (min-width:760px){[data-page=huggingbank] .models-list{grid-template-columns:1fr 1fr 1fr}}
 
 /* the landing's "bankML on this device": the recommended way, shown before the others are needed */
 .models-list button.recommended{border-color:rgba(var(--cy),.75);background:linear-gradient(180deg,rgba(var(--cy),.16),rgba(var(--cy),.04))}
@@ -334,3 +373,6 @@ section section{box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 8px 22px -14px
 .ondevice .od-go{background:rgba(247,147,26,.2);border-color:var(--btc-orange)}
 .ondevice .od-alt{background:none}
 .ondevice[data-verdict=no] .od-go{display:none}
+.ondevice h2{margin:0 0 8px;font-size:17px;color:#fff}
+.ondevice .od-actions a{display:inline-flex;align-items:center;min-height:var(--tap);box-sizing:border-box;border-radius:8px;padding:8px 14px;
+  font:600 14px system-ui,sans-serif;color:#fff;text-decoration:none;border:1px solid rgba(var(--cy),.5)}

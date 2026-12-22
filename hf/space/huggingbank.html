@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <!-- what this page may connect to: itself, Hugging Face (the free CPU Space, sign-in,
+       providers), the Gradio client's CDN, the Savante persona on GitHub, the background's origin -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://huggingface.co https://router.huggingface.co https://*.huggingface.co https://*.hf.space wss://*.hf.space https://cdn.jsdelivr.net https://raw.githubusercontent.com https://deltaverse.pythai.net; object-src 'none'; base-uri 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>huggingbank — language models hosted by Hugging Face</title>
+  <meta name="description" content="huggingbank: Bonsai on Hugging Face's free CPU, or a provider under your own Hugging Face account. Hosted answers, each saying what ran it." />
+  <meta name="author" content="Professor Codephreak · Gregory L. Magnusson (cryptoAGI)" />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="canonical" href="https://pythai-bankml.static.hf.space/huggingbank.html" />
+  <link rel="icon" href="https://deltaverse.pythai.net/favicon.ico" sizes="16x16 32x32 48x48" />
+  <link rel="apple-touch-icon" href="https://deltaverse.pythai.net/gfx/bankml-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PYTHAI on Hugging Face" />
+  <meta property="og:url" content="https://pythai-bankml.static.hf.space/huggingbank.html" />
+  <meta property="og:title" content="huggingbank — language models hosted by Hugging Face" />
+  <meta property="og:description" content="huggingbank: Bonsai on Hugging Face's free CPU, or a provider under your own Hugging Face account. Hosted answers, each saying what ran it." />
+  <meta property="og:image" content="https://deltaverse.pythai.net/gfx/og-bankml.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="bankML: verified 1-bit and ternary language models on the CPU you already have" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@aiosml" />
+  <meta name="twitter:title" content="huggingbank — language models hosted by Hugging Face" />
+  <meta name="twitter:description" content="huggingbank: Bonsai on Hugging Face's free CPU, or a provider under your own Hugging Face account. Hosted answers, each saying what ran it." />
+  <meta name="twitter:image" content="https://deltaverse.pythai.net/gfx/og-bankml.jpg" />
+  <meta name="twitter:image:alt" content="bankML: verified 1-bit and ternary language models on the CPU you already have" />
+  <link rel="stylesheet" href="uif-space.css" />
+  <link rel="stylesheet" href="space.css" />
+</head>
+<body data-page="huggingbank" data-modes="space hf">
+  <canvas id="mark" aria-hidden="true"></canvas>
+  <canvas id="layer" aria-hidden="true"></canvas>
+
+  <main>
+    <!-- ── component: the header, the same on every page ── -->
+    <header class="top">
+      <a class="brand" href="index.html">bankML</a>
+      <nav aria-label="bankML"><a href="ask.html">Ask</a><a href="faq.html">FAQ</a></nav>
+    </header>
+
+    <!-- ── component: huggingbank: models hosted by Hugging Face, apart from bankML (bankml-chat.js) ── -->
+    <section id="ask">
+      <h1>huggingbank</h1>
+      <p class="lede">Models that Hugging Face runs, with nothing to download. Their answers carry no receipt. For answers bankML verifies,
+        <a href="ask.html">ask bankML</a>.</p>
+      <div id="models" class="models-list">
+        <button type="button" data-mode="space" data-space-model="ternary" aria-pressed="false"><b>Ternary-Bonsai-8B</b><small>llama.cpp on the free CPU · public · free</small></button>
+        <button type="button" data-mode="space" data-space-model="bonsai" aria-pressed="false"><b>Bonsai-8B, 1-bit</b><small>llama.cpp on the free CPU · public · free</small></button>
+        <button type="button" data-mode="hf" aria-pressed="false"><b>Qwen3-8B, or one you name</b><small>a provider, under your Hugging Face account · your quota</small></button>
+      </div>
+      <p class="asking" hidden>answers from <b id="asking">—</b></p>
+      <div id="modeldetails" hidden>
+      <div id="hfrow" class="row" hidden>
+        <label class="spacemodel"><span>model</span> <input id="model" aria-label="provider model (owner/name)" spellcheck="false"></label>
+        <div id="credspanel" class="credspanel" aria-label="your credentials"></div>
+      </div>
+      <p class="carrier" id="modenote"></p>
+      </div>
+      <div class="counter" id="counter" aria-live="polite" hidden>
+        <span><i>session</i> <b id="c_in">0</b> in · <b id="c_out">0</b> out · <b id="c_turns">0</b> turns</span>
+        <span id="c_live" class="live"></span>
+        <span id="c_last" class="muted"></span>
+      </div>
+      <details class="options"><summary>Who speaks</summary>
+      <p class="mantra" id="mantra"></p>
+      <div class="speakers" role="radiogroup" aria-label="who speaks">
+        <span class="lbl">speaks as</span>
+        <label><input type="radio" name="speaker" value="bankml" checked> bankML</label>
+        <label><input type="radio" name="speaker" value="savante"> Savante</label>
+      </div>
+      </details>
+    </section>
+
+    <!-- ── component: the footer, the same on every page ── -->
+    <footer>
+      <p class="social">
+        <a href="https://github.com/cryptoAGI/bankml" rel="noopener" aria-label="bankML on GitHub"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> cryptoAGI/bankml</a>
+        <a href="https://github.com/cryptoAGI/bankML-UIF" rel="noopener" aria-label="bankML UIF on GitHub"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> cryptoAGI/bankML-UIF</a>
+        <a href="https://x.com/aiosml" rel="noopener" aria-label="aiosml on X"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> @aiosml</a>
+      </p>
+      <p>also here: <a href="huggingbank.html">huggingbank</a> · <a href="https://huggingface.co/spaces/PYTHAI/savante">Savante</a>
+        <span data-space-item hidden>· <a data-space="PYTHAI/browseML">browseML</a></span>
+        <span data-space-item hidden>· <a data-space="PYTHAI/bankML-UIF">bankML UIF</a>, experimental</span>
+        · <a href="https://github.com/minaiml">minaiml</a>
+        · <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md">thesis</a>
+        · <a href="https://deltaverse.pythai.net/bankml">DeltaVerse</a></p>
+      <p class="licence">bankML · MIT OR Apache-2.0 · Professor Codephreak · Gregory L. Magnusson ·
+        <a href="faq.html#faq-licence">licences</a></p>
+    </footer>
+  </main>
+
+  <!-- the background (space-ground.js), on DeltaVerse's engine -->
+  <script src="https://deltaverse.pythai.net/engine/ngn/half-sweep.js?v=09912494"></script>
+  <script src="https://deltaverse.pythai.net/engine/ngn/triad-genesis.js?v=09912494"></script>
+  <script src="https://deltaverse.pythai.net/engine/ngn/platonic-lattice.js?v=09912494"></script>
+  <script src="https://deltaverse.pythai.net/engine/ngn/prime-horizon.js?v=09912494"></script>
+  <script src="https://deltaverse.pythai.net/engine/ngn/emergent-menu.js?v=09912494"></script>
+  <script src="space-ground.js"></script>
+  <script src="space-menu.js"></script>
+  <!-- what is happening now (bankml-chat.js): downloading, verifying, reading the prompt, writing -->
+  <div id="activity" class="activity" role="status" aria-live="polite" hidden>
+    <span class="act-dot" aria-hidden="true"></span><span id="activity-text"></span>
+    <span class="act-bar" hidden><i id="activity-bar"></i></span>
+  </div>
+  <div id="uif-root"></div>
+  <script src="uif-space.js"></script>
+  <!-- the credential module: Hugging Face sign-in and the token, GPL-3.0-only, in its own file the core never imports
+       (bankml-creds.js; licence: bankml-creds-LICENSE.txt). Only this page loads it. -->
+  <script type="module" src="bankml-creds.js" data-bankml-creds></script>
+  <script type="module" src="bankml-chat.js"></script>
+</body>
+</html>

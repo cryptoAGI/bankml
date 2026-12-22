@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """The credential split on bankML's Hugging Face page (LICENSING.md): hf/space/bankml-creds.js — the GPL-3.0-only module
-that signs a visitor in and holds their token — is the only file there with token code; the page's core (index.html,
-bankml-chat.js, the dashboard, the input field's bundle uif-space.js) contains none of it, and loads the module with its
-own <script type="module"> instead of importing it. The same check as ultimate-bankml-ui's scripts/check-creds-split.mjs.
+that signs a visitor in and holds their token — is the only file there with token code; the page's core (the pages,
+bankml-chat.js, the dashboard, the input field's bundle uif-space.js) contains none of it. Only huggingbank.html loads
+the module, with its own <script type="module">; bankML's own pages neither load it nor may reach a provider. The same check as ultimate-bankml-ui's scripts/check-creds-split.mjs.
 run: python3 testing/creds_split.py   (exit 0 = split holds)"""
 import re, sys
 from pathlib import Path
@@ -27,9 +27,17 @@ for p in core:
             bad.append(f"hf/space/{p.name}: contains {m!r} (token code belongs in bankml-creds.js)")
     if re.search(r"""(import\s[^;]*from\s*|import\(\s*)['"][^'"]*bankml-creds""", t):
         bad.append(f"hf/space/{p.name}: imports bankml-creds.js (the core talks to it only through window.bankmlCreds)")
-page = (space / "index.html").read_text(encoding="utf-8")
-if not re.search(r'<script type="module" src="bankml-creds\.js"', page):
-    bad.append("hf/space/index.html does not load bankml-creds.js with its own <script type=\"module\">")
+LOADS = r'<script[^>]*src="bankml-creds\.js"'
+for p in sorted(space.glob("*.html")):
+    t = p.read_text(encoding="utf-8")
+    if p.name == "huggingbank.html":
+        if not re.search(r'<script type="module" src="bankml-creds\.js"', t):
+            bad.append("hf/space/huggingbank.html does not load bankml-creds.js with its own <script type=\"module\">")
+    else:   # bankML's own pages offer no sign-in: they neither load the module nor may reach a provider
+        if re.search(LOADS, t):
+            bad.append(f"hf/space/{p.name} loads bankml-creds.js (only huggingbank.html may)")
+        if "router.huggingface.co" in t:
+            bad.append(f"hf/space/{p.name} may connect to router.huggingface.co (only huggingbank.html may)")
 for b in bad:
     print("FAIL", b)
 print(f"credential split: {'ok' if not bad else 'FAILED'} — {len(core)} core files checked; bankml-creds.js GPL-3.0-only, its licence beside it")
