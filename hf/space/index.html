@@ -3,6 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <!-- what this page may connect to: itself, the Hub (which sibling Spaces are public), the background's origin -->
+  <script>
+    // links to the one page this Space used to be go to the page that has it now, before anything else loads
+    (function (h) {
+      var to = /^faq(-|$)/.test(h) ? "faq.html" + (h === "faq" ? "" : "#" + h) : h === "admin" || h === "logs" ? "ask.html#" + h
+        : h === "ask" || h === "models" ? "ask.html" : null;
+      if (to) location.replace(to);
+    })(location.hash.slice(1));
+  </script>
   <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://huggingface.co https://deltaverse.pythai.net; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Why bankML — verified 1-bit and ternary AI on the CPU you already have</title>
@@ -110,10 +118,21 @@
           <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 0.5.2 is the latest release. <a href="faq.html#faq-release">What's new</a></li>
         </ul>
     </section>
-    <section class="install" aria-labelledby="install">
-      <h2 id="install">On your own machine</h2>
-      <pre><code>git clone https://github.com/cryptoAGI/bankml &amp;&amp; cd bankml &amp;&amp; ./install.sh</code></pre>
-      <p class="more"><a href="faq.html#faq-machine">what machine it needs</a> · <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/install.md">the install guide</a></p>
+    <section id="ondevice" class="ondevice" aria-labelledby="ondevice-h">
+      <h2 id="ondevice-h">Best: bankML on this device</h2>
+      <p class="od-lede">Install bankML on your own computer and this Space talks to it. <b>Private</b>: your questions never
+        leave your computer. <b>Free</b>: your CPU, no account, no quota. <b>Verified</b>: the model's sha256 checked before
+        it loads, and a receipt the page checks on every answer. <b>Bigger</b>: Bonsai-8B and Ternary-Bonsai-8B at your
+        CPU's own speed, with no queue on a shared free CPU.</p>
+      <div id="ondevice-plan" class="od-plan" aria-live="polite">
+        <p>On Linux x86-64 (or Windows with WSL2):</p>
+        <div class="od-code"><pre>git clone https://github.com/cryptoAGI/bankml &amp;&amp; cd bankml &amp;&amp; ./install.sh --space</pre></div>
+      </div>
+      <p class="od-update">Installed already? Update it and start it for this Space:</p>
+      <div class="od-code"><pre id="ondevice-update">cd bankml &amp;&amp; git pull &amp;&amp; ./install.sh build start --space</pre><button type="button" class="od-copy" data-copy="ondevice-update">copy</button></div>
+      <div class="od-actions"><a class="od-go" href="ask.html#local">It is running: connect</a><a class="od-alt" href="ask.html#browse">Not now: bankML in this browser</a></div>
+      <p class="od-note">Each answer still names who gave it. <code>./install.sh start --no-space</code> takes this Space's permission back.
+        <a href="faq.html#faq-machine">What machine it needs</a> · <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/install.md">the install guide</a></p>
     </section>
 
     <!-- ── component: the footer, the same on every page ── -->
@@ -142,5 +161,8 @@
   <script src="https://deltaverse.pythai.net/engine/ngn/emergent-menu.js?v=09912494"></script>
   <script src="space-ground.js"></script>
   <script src="space-menu.js"></script>
+  <!-- the field's bundle, for its device recogniser and install plan only: nothing is mounted here -->
+  <script src="uif-space.js" defer></script>
+  <script src="space-device.js" defer></script>
 </body>
 </html>

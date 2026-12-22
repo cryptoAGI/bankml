@@ -314,9 +314,9 @@ footer p{color:var(--quiet);margin:.5em 0} footer a{color:var(--muted);border-bo
 .go.quiet:hover{background:rgba(255,255,255,.1)}
 .landing .highlights{max-height:none;padding:18px 22px}
 @media (min-width:760px){.landing .highlights ul{grid-template-columns:1fr 1fr 1fr;padding:0;list-style:none}}
-.install h2{font-size:17px}
-.install pre{margin:0;padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.55);overflow-x:auto}
-.install pre code{background:none;padding:0;color:#a7f3d0}
+
+
+
 /* the FAQ */
 #faqform{margin:0 0 6px}
 #faqsearch{width:100%;box-sizing:border-box;min-height:var(--tap);padding:8px 14px;border-radius:10px;border:1px solid rgba(148,163,184,.35);
@@ -349,3 +349,30 @@ body.windows-aside .uif-output{visibility:hidden}
 #ask #endpoint,#ask #model{box-sizing:border-box;height:var(--tap)}
 #ask .spacemodel{flex:1 1 100%;flex-wrap:nowrap}
 @media (min-width:760px){[data-page=huggingbank] .models-list{grid-template-columns:1fr 1fr 1fr}}
+
+/* the landing's "bankML on this device": the recommended way, shown before the others are needed */
+.models-list button.recommended{border-color:rgba(var(--cy),.75);background:linear-gradient(180deg,rgba(var(--cy),.16),rgba(var(--cy),.04))}
+.models-list button .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;border:1px solid rgba(var(--cy),.7);
+  color:#dff9ff;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;vertical-align:2px}
+.ondevice{margin:18px 0 6px;padding:16px 18px;border-radius:14px;border:1px solid rgba(var(--cy),.55);
+  background:linear-gradient(160deg,rgba(var(--cy),.12),rgba(var(--vi),.08));box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 18px 40px -22px rgba(var(--cy),.55)}
+.ondevice h3{margin:0 0 8px;color:#fff;letter-spacing:.06em}
+.ondevice p{margin:6px 0;color:var(--muted);font-size:14.5px;line-height:1.55}
+.ondevice b{color:#fff}
+.ondevice .od-device{color:#fff}
+.ondevice .od-note{font-size:12.5px;color:var(--quiet)}
+.ondevice .od-code{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.ondevice pre{flex:1 1 auto;min-width:0;margin:0;padding:10px 12px;overflow-x:auto;border-radius:8px;border:1px solid rgba(148,163,184,.3);
+  background:rgba(0,0,0,.35);color:#e6f7ff;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.ondevice button{min-height:var(--tap);border-radius:8px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;
+  background:rgba(var(--cy),.16);color:#fff;border:1px solid rgba(var(--cy),.5)}
+.ondevice button:hover{background:rgba(var(--cy),.26)}
+.ondevice button:focus-visible{outline:2px solid var(--btc-orange);outline-offset:2px}
+.ondevice .od-copy{flex:0 0 auto;font-weight:500}
+.ondevice .od-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.ondevice .od-go{background:rgba(247,147,26,.2);border-color:var(--btc-orange)}
+.ondevice .od-alt{background:none}
+.ondevice[data-verdict=no] .od-go{display:none}
+.ondevice h2{margin:0 0 8px;font-size:17px;color:#fff}
+.ondevice .od-actions a{display:inline-flex;align-items:center;min-height:var(--tap);box-sizing:border-box;border-radius:8px;padding:8px 14px;
+  font:600 14px system-ui,sans-serif;color:#fff;text-decoration:none;border:1px solid rgba(var(--cy),.5)}

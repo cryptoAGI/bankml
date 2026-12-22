@@ -1195,7 +1195,9 @@ window.bankmlSpaceEngine.actions = pageCommands.filter((c) => !elsewhere.include
     mountField();
     rage.loadFaq().then((f) => { faqNow = f; faqButtons(); }).catch((e) => log("warn", `the FAQ could not be read: ${e.message || e}`));
     // the model is already kept here, so the visitor chose it before: it answers, and starts with the first question for it
-    if (await browseml.isCached().catch(() => false) && !current) setMode("browse", false);
+    const asked = location.hash.slice(1);   // ask.html#local, #browse: the landing's two ways on
+    if (MODES.includes(asked)) setMode(asked);
+    else if (await browseml.isCached().catch(() => false) && !current) setMode("browse", false);
   }
   clientEnv();
   try { if (U().recognise) consentInfo.platform = U().recognise(await U().readHints()); } catch { /* hints refused */ }

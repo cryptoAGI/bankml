@@ -1,16 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // On every page: the links to sibling Spaces, shown once public, and links to other sites, opened in a new tab.
-// On the landing: links to the one page this Space used to be (#faq, #faq-…, #admin, #logs) go to the page that has it now.
 // On Ask: its two views, Ask and Admin. One is open at a time; arrow keys move between them and the address keeps the
 // open one (#admin; #logs opens the log under Admin). And the page's own log, written through window.bankmlLog.
 // window.bankmlMenu: open(name), where the page has views.
 "use strict";
 (function () {
-  if (document.body.classList.contains("landing")) {
-    const h = location.hash.slice(1);
-    const to = /^faq(-|$)/.test(h) ? "faq.html" + (h === "faq" ? "" : "#" + h) : h === "admin" || h === "logs" ? "ask.html#" + h : h === "ask" || h === "models" ? "ask.html" : null;
-    if (to) { location.replace(to); return; }
-  }
   const $ = (id) => document.getElementById(id);
 
   // ── the log: what this page did, newest last, kept in this tab only ──────────────────────────────────────────
