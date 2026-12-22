@@ -248,9 +248,9 @@ In the next release (not yet tagged); each is checked against llama-server b1119
   0 off, -1 no limit; unset, 8192 MiB but at most a quarter of the memory available at load), so a conversation that comes back after
   another does not recompute its whole history.
 - **Your bankML from a web page (0.4.0).** `./install.sh start --space` lets the bankML Spaces' pages
-  ([PYTHAI/bankml](https://huggingface.co/spaces/PYTHAI/bankml), *Your own bankML*, and [PYTHAI/ultimate-bankml-ui](https://huggingface.co/spaces/PYTHAI/ultimate-bankml-ui)) talk to your own `bankml serve`
+  ([PYTHAI/bankml](https://huggingface.co/spaces/PYTHAI/bankml), *Your own bankML*, [PYTHAI/ultimate-bankml-ui](https://huggingface.co/spaces/PYTHAI/ultimate-bankml-ui) and [PYTHAI/bankML-UIF](https://huggingface.co/spaces/PYTHAI/bankML-UIF)) talk to your own `bankml serve`
   from your browser: your CPU, your verified model, a receipt on every answer, nothing sent anywhere else. It starts
-  serve with `--allow-origin` for those two origins, so only those pages get CORS headers;
+  serve with `--allow-origin` for those three origins, so only those pages get CORS headers;
   `./install.sh start --no-space` takes it back.
 
   In [PYTHAI/ultimate-bankml-ui](https://huggingface.co/spaces/PYTHAI/ultimate-bankml-ui), what bankML is told comes from the
