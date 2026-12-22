@@ -71,10 +71,18 @@ What else takes memory:
 - **llama-server** adds about 250 MB of compute buffers and runtime beside the weights and KV (`OVERHEAD` in
   `sAGI/models.py`, an order-of-magnitude measurement).
 - **The whole stack** (8B 1-bit model, engine, UI) runs in about 2 GB of free RAM. Plan for 3 GB of free disk.
+- **The neural voice**, once installed, adds about 0.55 GB while Savante renders a phrase. A render can start soon after
+  the page opens. Under a memory cap of your own (systemd's `MemoryMax`), leave the UI room for it: 700 MB was too
+  little on a 5.7 GB laptop, and 1.3 GB held, with a peak of 1.07 GB.
 
 The importer refuses an import when either limit is crossed, and gives the numbers:
 - **Disk:** the file's size plus a 1.5 GB margin must be free.
 - **Memory:** weights larger than 70 % of the machine's RAM are refused, because they would page to swap.
+
+A new checkout has an empty `.models`. If another folder on this computer already holds the model, and its pin is among the
+`FORK.json` files, link it before the `model` step; nothing is downloaded and no disk is used:
+`mkdir -p .models && ln -s /path/to/Bonsai-8B-Q1_0.gguf .models/`. `python3 sAGI/models.py list` must then say `pinned`,
+and `bankml serve` still hashes the whole file. Keep the original: the link is not a copy.
 
 ### Optional components
 
@@ -670,7 +678,8 @@ pins.
   0.23 s of matmuls). Measuring the whole-token figure needs at least 3 GB free.
 - **One Piper render at a time.** `speak.py` takes a machine-wide lock (`$BANKML_PIPER/.render.lock`), because
   memory, not speed, is the limit. On a small machine run `python3 sAGI/speak.py` alone, or set
-  `BANKML_VOICE_ASYNC=0` so the UI does not render in the background.
+  `BANKML_VOICE_ASYNC=0` so the UI does not render in the background. `./install.sh stop` stops the services by their
+  ports, so a render in progress goes on until its phrase is done.
 - **bge-m3 needs about 1.2 GB to load** and holds 1.14 GB while loaded. Hence the 1.3 GB free-memory guard
   (`BANKML_EMBED_NEED_GB`) and the 60 s keep-alive. On a laptop with about 1 GB free while the chat model runs,
   search falls back to BM25 rather than push the machine into swap.
@@ -881,6 +890,7 @@ A speed counts only if every oracle passed on the same code. The full list of te
 | `no llama.cpp b11192 build for <OS>/<arch> here` | the release archive is Linux x86_64 only | build llama.cpp b11192 and set `BANKML_LLAMA_SERVER` |
 | `bankml serve did not come up: see …/carrier.log` | the carrier failed to verify or start | read `~/.local/share/bankml/savante/carrier.log`; the last lines name the refusal |
 | a UI step says `did not start: see …/logs/<name>.log` | Python, Gradio or the canon | read that log |
+| that log says `cannot import name 'ServerProtocol' from 'websockets.server'`, or Savante's page answers 500 with `unhashable type: 'dict'` | web libraries too old or too new for Gradio 3, from an installer that did not hold their versions | with a current `install.sh`: `./install.sh python start` repairs the environment and starts the UI |
 
 ### Starting `bankml serve`
 

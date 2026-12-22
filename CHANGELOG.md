@@ -8,6 +8,8 @@
   the last step failed or every page answered 500. `fastapi`, `starlette` and `websockets` are now held at versions that fit.
 - **The `python` step serves a page** before it says VERIFIED (it only imported Gradio), and repairs an environment that
   an earlier run left broken.
+- **Docs** (`install.md`, `usage.md`): these two failures under Troubleshooting, the memory the voice needs, and how to
+  link a model that is already on the computer instead of downloading it again.
 
 ### The Space: Enter sends from every keyboard; no answer offers the install
 

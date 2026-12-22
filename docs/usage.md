@@ -59,7 +59,7 @@ It runs these steps in order, and stops at the first one that fails, saying why:
 | `check` | Rust 1.99+ (pinned in `rust-toolchain.toml`), Python 3.10+, git, curl, tar, ss, sha256sum; reports AVX2, RAM and free disk |
 | `build` | `cargo build --release` and `cargo test --release` |
 | `engine` | downloads llama.cpp b11192 (17 MB) and refuses it unless its sha256 is the published one |
-| `python` | uses your Python if it has Gradio and numpy; otherwise makes a venv with Gradio 3 |
+| `python` | uses your Python if it has numpy and its Gradio serves a page; otherwise makes, or repairs, a venv with Gradio 3 |
 | `canon` | clones Savante's canon to `~/cryptoAGI/savante` (beside jaimla and luvai) if it is not there; an existing canon is left as it is, and a machine that still has the older `~/savante` keeps using it |
 | `model` | imports Bonsai-8B (1.16 GB) if absent, verifies it, and starts `bankml serve` with llama-server behind it |
 | `start` | starts Savante on `http://127.0.0.1:7873` |
