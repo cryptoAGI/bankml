@@ -461,6 +461,9 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
   const est = estTokens / rate;
   const thr = `${v.threads} thread${v.threads > 1 ? "s" : ""}`;
   const t0 = performance.now();
+  // meter.js: the engine's threads' CPU time, memory and the chip's joules, when the page's server answers /__diag
+  // (tools/serve-space.mjs on this machine); elsewhere it says "not measured" and nothing is guessed
+  const meter = globalThis.DVMeter ? globalThis.DVMeter.start({ key: "browseml:" + v.model + ":" + v.threads, noun: "engine", allThreads: true }) : null;
   let first = null, text = "", result = null, n = 0, lastShown = 0;
   const reading = (s) => {
     const over = s > est * 1.05;  // past the estimate: say so, and keep the clock running rather than a stuck bar
@@ -481,10 +484,12 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
       }
       text += piece; live(`streaming · ${n} pieces`); push(piece);
     },
-    (level, t) => log(level === 0 ? "error" : "engine", t)).then((d) => { result = d; end(); }, (e) => { activity.clear(); live(""); fail(e); }));
+    (level, t) => log(level === 0 ? "error" : "engine", t)).then((d) => { result = d; end(); }, (e) => { if (meter) meter.stop(); activity.clear(); live(""); fail(e); }));
   for await (const p of pieces) yield p;
   live("");
   lastBrowse = result;
+  const spent = meter ? meter.stop({ wasmBytes: browseml.memoryBytes }) : null;
+  const energyJ = spent && spent.measured && Number.isFinite(spent.joules) ? spent.joules : null;
   const receipt = result.bankml_receipt, tm = result.timings || {};
   const ok = !!receipt && (await sha256hex(text)) === receipt.response_sha256;
   progress(`read ${tm.prompt_n ?? "?"} tokens in ${secs((tm.prompt_ms || 0) / 1000)} (${Number(tm.prompt_per_second || 0).toFixed(1)} tok/s${tm.cache_n ? `, ${tm.cache_n} reused` : ""}) · wrote ${tm.predicted_n ?? n} in ${secs((tm.predicted_ms || 0) / 1000)} (${Number(tm.predicted_per_second || 0).toFixed(2)} tok/s) · ${thr}`);
@@ -499,7 +504,9 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
     card_read: em.gpu_prompt_share, card_write: em.gpu_share, card_ms: em.gpu_ms, energy_j: em.energy_j } : null;
   if (device && !device.agrees) log("error", `the engine counted ${em.prompt_tokens} + ${em.completion_tokens} tokens and the receipt says ${receipt ? `${receipt.prompt_tokens} + ${receipt.completion_tokens}` : "nothing"}`);
   record({ mode: "browse", prompt_n: promptN, predicted_n: completion, cache_n: tm.cache_n, prompt_tps: tm.prompt_per_second,
-           gen_tps: tm.predicted_per_second, ttft_ms: ttft, total_ms: total, ok, memory: browseml.memoryBytes, device });
+           gen_tps: tm.predicted_per_second, ttft_ms: ttft, total_ms: total, ok, memory: browseml.memoryBytes, device,
+           energy_j: energyJ, cpu_s: spent ? spent.cpu_s : null, peak_rss: spent ? spent.peakRss : null,
+           joules_per_eval_token: energyJ !== null && completion ? energyJ / completion : null });
   stats.gpuWork = browseml.gpuStatus;
   if (!completion || !text.trim()) { log("warn", "no delivery: bankML in this browser counted no completion tokens"); throw new NoDelivery(noDelivery("bankML in this browser")); }
   log(receipt ? (ok ? "ok" : "error") : "warn", receipt
@@ -508,7 +515,7 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
   counted(promptN, completion, `last: ${completion} tokens · bankML in this browser`);
   done({ ok, line: brief({ receipt, ok, completion, tps: tm.predicted_per_second, total }),
          details: delivery({ who: `bankML in this browser (${String(v.model).replace(/\.gguf$/, "")}, browseML)`, prompt: promptN, completion, ttft,
-                              tps: tm.predicted_per_second, total, where: `in this browser on your CPU (WebAssembly, ${thr})`, verdict: receiptVerdict(receipt, ok) }) + " · energy: a browser cannot measure it" });
+                              tps: tm.predicted_per_second, total, where: `in this browser on your CPU (WebAssembly, ${thr})`, verdict: receiptVerdict(receipt, ok) }) + (energyJ !== null ? ` · energy: ${globalThis.DVMeter.joules(energyJ)}, the whole chip (measured by this machine's /__diag)` : " · energy: a browser cannot measure it alone; served by tools/serve-space.mjs, this page measures it") });
   hist.push({ role: "user", content: message }, { role: "assistant", content: text });
 }
 
