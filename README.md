@@ -47,7 +47,8 @@ curl -s 127.0.0.1:18093/v1/chat/completions -H 'Content-Type: application/json' 
 ```
 
 [All six steps](docs/quickstart.md) · [the usage guide](docs/usage.md) · [servers and every setting](docs/install.md) ·
-[in the browser, nothing to install](https://huggingface.co/spaces/PYTHAI/bankml)
+[in the browser, nothing to install](https://huggingface.co/spaces/PYTHAI/bankml) ·
+[bankML UIF, the experimental interface](https://github.com/cryptoAGI/bankML-UIF) ([its Space](https://huggingface.co/spaces/PYTHAI/bankML-UIF))
 
 ## Results
 
