@@ -26,7 +26,8 @@ crate with no dependencies. It checks a model's sha256 before it answers, and pu
 
 An 8-billion-parameter model fits in 1.2 GB at one bit per weight, and in 2.3 GB at three values per weight. That is small enough
 for a laptop. The ternary model gives the better answers, but llama.cpp b11192 has no vectorised x86 kernel for it. bankML has
-one: the same bits, 9.4–10.0× faster per matrix. [The short version](docs/why-bankml.md) · [the full argument](docs/thesis.md)
+one: the same bits, 9.4–10.0× faster per matrix. [The short version](docs/why-bankml.md) · [the full argument](docs/thesis.md) ·
+[Savante reads the bankML thesis](https://rage.pythai.net/savante-reads-the-bankml-thesis/)
 
 ## Install and use
 
