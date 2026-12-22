@@ -463,7 +463,8 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
   const t0 = performance.now();
   // meter.js: the engine's threads' CPU time, memory and the chip's joules, when the page's server answers /__diag
   // (tools/serve-space.mjs on this machine); elsewhere it says "not measured" and nothing is guessed
-  const meter = globalThis.DVMeter ? globalThis.DVMeter.start({ key: "browseml:" + v.model + ":" + v.threads, noun: "engine", allThreads: true }) : null;
+  const meter = globalThis.DVMeter ? globalThis.DVMeter.start({ key: "browseml:" + v.model + ":" + v.threads, noun: "engine", allThreads: true,
+    unit: "tokens", total: settings.maxTokens, wasm: () => browseml.memoryBytes }) : null;
   let first = null, text = "", result = null, n = 0, lastShown = 0;
   const reading = (s) => {
     const over = s > est * 1.05;  // past the estimate: say so, and keep the clock running rather than a stuck bar
@@ -482,7 +483,7 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
         const t = `read the prompt in ${secs((first - t0) / 1000)} · writing: ${n} tokens${tps ? ` · ${tps.toFixed(2)} tok/s` : ""} · ${settings.maxTokens} at most`;
         progress(t); activity.set("✍ " + t, n / settings.maxTokens);
       }
-      text += piece; live(`streaming · ${n} pieces`); push(piece);
+      text += piece; live(`streaming · ${n} pieces`); push(piece); if (meter) meter.units(1);
     },
     (level, t) => log(level === 0 ? "error" : "engine", t)).then((d) => { result = d; end(); }, (e) => { if (meter) meter.stop(); activity.clear(); live(""); fail(e); }));
   for await (const p of pieces) yield p;
@@ -506,6 +507,7 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
   record({ mode: "browse", prompt_n: promptN, predicted_n: completion, cache_n: tm.cache_n, prompt_tps: tm.prompt_per_second,
            gen_tps: tm.predicted_per_second, ttft_ms: ttft, total_ms: total, ok, memory: browseml.memoryBytes, device,
            energy_j: energyJ, cpu_s: spent ? spent.cpu_s : null, peak_rss: spent ? spent.peakRss : null,
+           share_j: spent ? spent.attribJ : null, share_of_energy: spent ? spent.shareOfEnergy : null, client: spent ? spent.client : null, wasm_peak: spent ? spent.wasm : null,
            joules_per_eval_token: energyJ !== null && completion ? energyJ / completion : null });
   stats.gpuWork = browseml.gpuStatus;
   if (!completion || !text.trim()) { log("warn", "no delivery: bankML in this browser counted no completion tokens"); throw new NoDelivery(noDelivery("bankML in this browser")); }
@@ -515,7 +517,8 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
   counted(promptN, completion, `last: ${completion} tokens · bankML in this browser`);
   done({ ok, line: brief({ receipt, ok, completion, tps: tm.predicted_per_second, total }),
          details: delivery({ who: `bankML in this browser (${String(v.model).replace(/\.gguf$/, "")}, browseML)`, prompt: promptN, completion, ttft,
-                              tps: tm.predicted_per_second, total, where: `in this browser on your CPU (WebAssembly, ${thr})`, verdict: receiptVerdict(receipt, ok) }) + (energyJ !== null ? ` · energy: ${globalThis.DVMeter.joules(energyJ)}, the whole chip (measured by this machine's /__diag)` : " · energy: a browser cannot measure it alone; served by tools/serve-space.mjs, this page measures it") });
+                              tps: tm.predicted_per_second, total, where: `in this browser on your CPU (WebAssembly, ${thr})`, verdict: receiptVerdict(receipt, ok) }) + (energyJ !== null ? ` · energy: ${globalThis.DVMeter.joules(energyJ)}, the whole chip${spent.attribJ !== null ? `; browseML's share ${globalThis.DVMeter.joules(spent.attribJ)} (by CPU time)` : ""} (this machine's /__diag)` : " · energy: a page cannot read electricity; served by tools/serve-space.mjs, it is measured") +
+                              (spent && globalThis.DVMeter.clientLine(spent) ? ` · in this browser: ${globalThis.DVMeter.clientLine(spent)}` : "") });
   hist.push({ role: "user", content: message }, { role: "assistant", content: text });
 }
 

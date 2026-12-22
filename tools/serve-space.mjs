@@ -15,7 +15,7 @@ import { createServer } from 'http';
 import { createReadStream, statSync } from 'fs';
 import { join, resolve, extname, normalize, sep, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { serveDiag } from './diag.mjs';
+import { serveDiag } from './diag.mjs';   // pure Node.js: fs and http only
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.argv[2] || '7875', 10);

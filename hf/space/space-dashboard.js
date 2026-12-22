@@ -270,13 +270,24 @@ function render() {
   // browseML's energy, when the page was served by tools/serve-space.mjs: meter.js read this machine's /__diag
   // around the answer (the chip's RAPL counter and the engine's own threads); otherwise a browser cannot measure it
   function browseEnergy(st) {
-    const a = st.answers.filter((x) => x.mode === "browse").slice(-1)[0], J = globalThis.DVMeter && globalThis.DVMeter.joules;
-    if (!a || num(a.energy_j) === null || !J) return card("Energy", el("p", { className: "dnote", textContent: "A browser cannot measure electricity alone. Serve this page on your computer with node tools/serve-space.mjs and it reads the processor's counter for each answer; or choose “your own bankML” above." }));
-    return card("Energy, measured on this computer", kv([
-      ["last answer", J(a.energy_j)], ["per token written", measured(a.joules_per_eval_token, 2, " J")],
-      ["engine threads", num(a.cpu_s) === null ? "not measured" : `${a.cpu_s.toFixed(1)} CPU-s over ${(a.total_ms / 1000).toFixed(1)} s`],
-      ["page process peak", num(a.peak_rss) === null ? "not measured" : MB(a.peak_rss)]]),
-      el("p", { className: "dnote", textContent: "The processor's own counter (RAPL), read by this machine's /__diag: the whole chip, what it draws at rest included, not browseML alone." }));
+    const a = st.answers.filter((x) => x.mode === "browse").slice(-1)[0], D = globalThis.DVMeter;
+    if (!a || !D) return card("Energy and this computer", el("p", { className: "dnote", textContent: "Ask browseML once: this card then shows what the answer cost this computer, measured in the page." }));
+    const c = a.client || {}, rows = [];
+    if (num(a.energy_j) !== null) {
+      rows.push(["the processor chip, last answer", D.joules(a.energy_j)], ["per token written", measured(a.joules_per_eval_token, 2, " J")]);
+      if (num(a.share_j) !== null) rows.push(["browseML's share (by CPU time)", `${D.joules(a.share_j)}${num(a.share_of_energy) !== null ? ` · ${Math.round(a.share_of_energy * 100)} % of the chip's` : ""}`]);
+      rows.push(["engine threads", num(a.cpu_s) === null ? "not measured" : `${a.cpu_s.toFixed(1)} CPU-s over ${(a.total_ms / 1000).toFixed(1)} s`], ["page process peak", num(a.peak_rss) === null ? "not measured" : MB(a.peak_rss)]);
+    } else rows.push(["electricity", "a page cannot read it: the browser never tells one"]);
+    rows.push(["writing pace", num(c.ups) === null ? "not measured" : `${c.ups.toFixed(2)} tokens/s`],
+      ["page memory peak, workers included", num(c.pageMemPeak) === null ? "not reported by this browser" : MB(c.pageMemPeak)],
+      ["engine WebAssembly", num(a.wasm_peak) === null ? "—" : MB(a.wasm_peak)],
+      ["CPU pressure during it", c.pressureText || "not reported by this browser"],
+      ["page main thread", num(c.longMs) === null ? "not reported by this browser" : c.longN ? `blocked ${Math.round(c.longMs)} ms in ${c.longN} long tasks` : "never blocked"],
+      ["battery", c.battery ? `${Math.round(c.battery.from * 100)} % → ${Math.round(c.battery.to * 100)} %${c.battery.charging ? ", charging" : ""}` : "not reported by this browser"]);
+    return card(num(a.energy_j) !== null ? "Energy and this computer, measured" : "This computer, measured in the page", kv(rows),
+      el("p", { className: "dnote", textContent: num(a.energy_j) !== null
+        ? "The chip's counter (RAPL) read by this machine's /__diag: the whole chip, what it draws at rest included. browseML's share divides it by CPU time: an attribution, not a reading."
+        : "What the browser tells the page about the last answer. Electricity it never tells: serve this page on your computer with node tools/serve-space.mjs (pure Node.js) and the processor's counter is read, with browseML's share." }));
   }
   const o = mode === "local" ? ownRows() : null;
   const energyCard = mode === "local"

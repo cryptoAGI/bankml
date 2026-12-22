@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### The page measures itself on any host, and browseML's share of the chip's power
+
+- **On Hugging Face too.** The Space's page reads what a browser tells a page: the page's whole memory with its
+  workers, the engine's WebAssembly memory, CPU pressure, the main thread's long tasks, the battery's change, and the
+  writing pace against the last answer. These show in the answer line and the dashboard. Electricity stays "a page
+  cannot read it".
+- **Served by `tools/serve-space.mjs`, now pure Node.js.** `/__diag` adds every RAPL domain and hwmon sensor, CPU
+  clocks, the load average, pressure stall information, the graphics card's busy percentage, and the page process's
+  threads, context switches and I/O. It also gives **browseML's share of the chip's energy**, attributed by CPU time.
+  [docs/modules/meter.md](docs/modules/meter.md).
+
 ### browseML's answers are measured: the meter, shared with DeltaVerse's deployer
 
 A browser does not tell a page its CPU, memory or power, but the computer that serves the page can. Served on your

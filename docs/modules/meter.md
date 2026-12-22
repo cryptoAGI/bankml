@@ -44,6 +44,33 @@ const s = m.stop({ wasmBytes });   // { wall_s, cpu_s, joules, watts, peakRss, p
 DVMeter.lines(s);                  // the log lines
 ```
 
+## In the page alone (2026-12-22, later)
+
+On any host, Hugging Face included, the meter now reads what a browser tells a page:
+- the page's whole memory, its workers included (`measureUserAgentSpecificMemory`; the Space is cross-origin isolated);
+- the engine's WebAssembly memory, live;
+- the Compute Pressure state;
+- the time long tasks blocked the main thread;
+- the battery's change over the answer;
+- the writing pace in tokens per second against the last answer, which also drives the bar's stripe.
+
+The answer line and the dashboard card ("This computer, measured in the page") show them. Electricity stays "a page
+cannot read it".
+
+## More from `/__diag`, in pure Node.js
+
+`diag.mjs` uses `fs` only: no child processes, and USER_HZ is fixed at 100. It now also reads:
+- every RAPL domain and every hwmon sensor (temperatures, power, clocks, fans);
+- each CPU's clock, the load average, and pressure stall information;
+- `gpu_busy_percent`;
+- the page process's threads, context switches and I/O.
+
+A reading takes about 30 ms, so the meter asks once a second.
+
+**browseML's share of the chip's power**, attributed by CPU time: its threads' ticks over every CPU's busy ticks in the
+same interval, times the chip's watts, summed over the answer. It is labelled an attribution, never a reading. In a
+synthetic test with two busy workers it came to 70 % of the CPU work, 21.2 J of the chip's 29.5 J.
+
 ## One file, two homes
 
 `meter.js` and `diag.mjs` are byte-identical with DeltaVerse's `contract.deployer/meter.js` and `scripts/diag.mjs`,
