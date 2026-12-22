@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-// Ask bankML, from this static page: who answers is the model chosen from the menu (Models), and named on every answer.
-//  · bankML · free CPU (the default) — answers at once, as PYTHAI/savante renders from Bonsai: through @gradio/client
-//    to the Space Gregory-L/mindXhfgradio, endpoint /mindx (uif-space.js askSpace). HONEST: that is Bonsai in llama.cpp
-//    on Hugging Face's free CPU, not bankML's engine, and there is no receipt; every answer and the tab's note say so.
-//    What is typed is processed on a public Space. When that Space offers a /bankml endpoint that returns a
-//    bankml_receipt, askSpace uses it and the receipt is checked here.
+// The engine of two pages, each with its own answerers (<body data-modes>):
+// ask.html: bankML. The FAQ answers first, word for word and with no model, when one of its entries clearly is the
+//   answer (space-rage.js); "Ask the model" sends the same question on. Everything else goes to one of:
 //  · browseML — bankML in this browser: the engine compiled to WebAssembly (browseml.js), the model (Bonsai-1.7B
 //    Q1_0, 248 MB) downloaded only after the visitor presses "Download and verify" on the in-page consent card
 //    (browseml-fetch.js: progress, pause, cancel), verified by bankML before it answers, a receipt on every answer.
 //  · your own bankML — `bankml serve` on the visitor's machine (started with --allow-origin for this page), a receipt
 //    on every answer whose sha256 this page checks. When it does not answer, one card offers the ways forward.
-//  · Hugging Face — a provider-hosted model answers under bankML's persona, billed to the visitor's own account. NOT
-//    bankML's arithmetic, no receipt; said on every answer. The sign-in and the token belong to the separate,
-//    GPL-3.0-only module bankml-creds.js (window.bankmlCreds): this file never holds the token, never writes the
-//    token into a request; it asks bankmlCreds.fetchWithToken, which sends only to huggingface.co hosts.
+// huggingbank.html: models Hugging Face runs, apart from bankML. No receipt; every answer says what ran it.
+//  · the free CPU: Bonsai under llama.cpp, through @gradio/client to the public Space Gregory-L/mindXhfgradio, endpoint
+//    /mindx (uif-space.js askSpace), where what is typed is processed. When that Space offers a /bankml endpoint that
+//    returns a bankml_receipt, askSpace uses it and the receipt is checked here.
+//  · a provider, billed to the visitor's own account. The sign-in and the token belong to the separate, GPL-3.0-only
+//    module bankml-creds.js (window.bankmlCreds), which only that page loads: this file never holds the token; it asks
+//    bankmlCreds.fetchWithToken, which sends only to huggingface.co hosts.
 // Who speaks is chosen apart from who answers: bankML or Savante, each from its own .persona and .context.
 // The questions are asked in the ultimate input field (uif-space.js): each response window is its own conversation;
 // this module is its engine (window.bankmlSpaceEngine), and it reports every answer's measurements to the page's
@@ -26,15 +26,17 @@
 import * as browseml from "./browseml.js";
 import * as fetcher from "./browseml-fetch.js";
 import * as gpu from "./browseml-gpu.js";
+import * as rage from "./space-rage.js";
 
 const $ = (id) => document.getElementById(id);
 const DEFAULT_ENDPOINT = "http://127.0.0.1:18093";
 const DEFAULT_MODEL = "Qwen/Qwen3-8B";
 let persona = null;
 
-// who answers: the model chosen from the menu's Models panel. None on landing: the field to ask in is mounted when
-// one is chosen, not before.
-const MODES = ["space", "browse", "local", "hf"];
+// who answers. Each page offers its own answerers (<body data-modes>): Ask has bankML's two, huggingbank the hosted ones.
+// None is chosen on arrival, unless bankML's model is already kept in this browser.
+const PAGE = document.body.dataset.page || "ask";
+const MODES = (document.body.dataset.modes || "browse local").split(" ");
 let current = null;
 const mode = () => current;
 const U = () => window.BankmlSpaceUIF || {};            // uif-space.js: askSpace, the device checks, loadCreds
@@ -49,7 +51,7 @@ const SETTINGS_KEY = "bankml.space.settings";
 // the context a device that reports little memory is advised (the input field's bundle uses the same rule, caps.ctxCapFor),
 // and the default there: a phone that reports 4 GB starts at 2048, not 4096
 const ctxCap = () => { const m = navigator.deviceMemory; return typeof m !== "number" ? null : m <= 2 ? 1024 : m <= 4 ? 2048 : null; };
-const DEFAULTS = { threads: 0 /* 0: every core */, ctx: Math.min(4096, ctxCap() || 4096), maxTokens: 256, lean: true, removeAfterSession: false, spaceModel: "ternary",
+const DEFAULTS = { threads: 0 /* 0: every core */, ctx: Math.min(4096, ctxCap() || 4096), maxTokens: 256, removeAfterSession: false, spaceModel: "ternary",
   gpuPower: "high-performance" /* which card, where a device has two */,
   gpuShare: true /* a card that passes bankML's test computes its share of the rows (WebGPU and threads; on the next load) */ };
 export const settings = (() => { try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") }; } catch { return { ...DEFAULTS }; } })();
@@ -135,32 +137,42 @@ async function loadPersona(key = speaker) {
     if (r.ok) { codebase = await r.json(); log("context", `${codebase.chunks.length} passages for ${P.label}${codebase.version ? " (bankML " + codebase.version + ")" : ""}`); }
   } catch (e) { codebase = null; }
   if (persona.mantra) $("mantra").textContent = "“" + persona.mantra + "”";
-  // what the speaker's prompt costs to read, lean and full: the dashboard's estimate follows who speaks
-  stats.prompt = { speaker: P.label, lean: persona.system_prompt.length, full: baseSystem().length };
+  // what the speaker's prompt costs to read: the dashboard's estimate follows who speaks
+  stats.prompt = { speaker: P.label, chars: persona.system_prompt.length };
   stats.emit();
 }
 
-// ── .context: the summary after the persona (the cached prefix), the passages that match a question after it ──────
+// ── what goes to the model beside the question: the passages that match it, never a background description ───────────
+// bankML's come from the FAQ (space-rage.js). Savante's come from her own .context: the FAQ is not about her.
 let codebase = null;
-const baseSystem = () => persona.system_prompt + (codebase && codebase.summary ? `\n\nCONTEXT — ${PERSONAS[speaker].heading}:\n${codebase.summary}` : "");
-const STOP = new Set(("the and for are was were this that with from what which who whom how why when where does did doing done can could would should will shall may might must have has had having been being into onto over under about your yours you you're its it's they them their there here then than also just only very more most some any all not but yes our ours ask tell me my mine please").split(" "));
-const toks = (t) => (t.toLowerCase().match(/[a-z0-9]+/g) || []);
-// BM25 as the console scores it (savante._BM25), so the same question brings the same passages on both
-function passages(q, k = 2) {
+async function passages(q, k = 2) {
+  if (speaker === "bankml") {
+    try { return rage.passages(await rage.loadFaq(), q, k); }
+    catch (e) { log("warn", `the FAQ could not be read, so no passages go with this question: ${e.message || e}`); return { text: "", ids: [] }; }
+  }
   const chunks = (codebase && codebase.chunks) || [];
-  const words = (q.toLowerCase().match(/[a-z0-9_.]+/g) || []).filter((w) => !STOP.has(w) && w.length > 2).join(" ");
-  if (!chunks.length || !words) return { text: "", ids: [] };
-  const docs = chunks.map((c) => { const tf = {}; for (const w of toks(`${c.title} ${c.title} ${c.text}`)) tf[w] = (tf[w] || 0) + 1; return { c, tf, len: Object.values(tf).reduce((a, b) => a + b, 0) }; });
-  const df = {}; for (const d of docs) for (const w in d.tf) df[w] = (df[w] || 0) + 1;
-  const n = docs.length, avg = docs.reduce((a, d) => a + d.len, 0) / n;
-  const qw = [...new Set(toks(words))];
-  const scored = docs.map((d) => ({ c: d.c, sc: qw.reduce((s, w) => d.tf[w] ? s + Math.log(1 + (n - df[w] + 0.5) / (df[w] + 0.5)) * d.tf[w] * 2.2 / (d.tf[w] + 1.2 * (0.25 + 0.75 * d.len / avg)) : s, 0) }))
-    .filter((x) => x.sc >= 2.5).sort((a, b) => b.sc - a.sc).slice(0, k);
-  if (!scored.length) return { text: "", ids: [] };
-  return { ids: scored.map((x) => x.c.id),
-    text: "CONTEXT — passages that match this question:\n" + scored.map((x) => `- [${x.c.source}] ${x.c.title}: ${x.c.text}` +
-      ([x.c.github && `GitHub ${x.c.github}`, x.c.huggingface && `Hugging Face ${x.c.huggingface}`].filter(Boolean).join(" · ").replace(/^(.+)$/, " ($1)"))).join("\n") };
+  if (!chunks.length) return { text: "", ids: [] };
+  const top = new rage.BM25(chunks).scores(q).filter(([, s]) => s >= 2.5).slice(0, k).map(([i]) => chunks[i]);
+  if (!top.length) return { text: "", ids: [] };
+  return { ids: top.map((c) => c.id),
+    text: "CONTEXT — passages that match this question:\n" + top.map((c) => `- [${c.source}] ${c.title}: ${c.text}` +
+      ([c.github && `GitHub ${c.github}`, c.huggingface && `Hugging Face ${c.huggingface}`].filter(Boolean).join(" · ").replace(/^(.+)$/, " ($1)"))).join("\n") };
 }
+
+// ── the FAQ answers first: an entry's own words, at once, with no model (space-rage.js answer) ───────────────────────
+const FAQ_LINE = "from the FAQ · no model · no receipt";
+const START_LINE = "from this page · no model is started";
+const faqFor = new Map();     // question → the entry shown for it: the buttons under the answer (markWindows)
+let faqNow = null;            // the FAQ, once read
+let modelNext = null;         // a question sent with "Ask the model": the FAQ lets it pass, once
+async function faqAnswer(hist, message) {
+  if (PAGE !== "ask") return null;
+  if (modelNext === message.trim()) { modelNext = null; return null; }
+  // inside a conversation with the model, or with Savante speaking, only an entry's own question is taken from them
+  try { return rage.answer(await rage.loadFaq(), message, { exactOnly: hist.length > 0 || speaker !== "bankml" }); }
+  catch (e) { log("warn", `the FAQ could not be read: ${e.message || e}`); return null; }
+}
+function askModel(q) { modelNext = q.trim(); if (current) reask(q); else { pendingQuestion = q; startBankml(); } }
 
 // ── the SELF block, as the console builds it: one sentence per measurement, "not measured" when it was not ──────
 const get = async (ep, path) => {
@@ -207,8 +219,8 @@ function streamOf(start) {
     }
   })();
 }
-// the system message: the persona, and (unless lean) the summary of its .context — the part the engine caches
-const system = () => (settings.lean ? persona.system_prompt : baseSystem());
+// the system message: the persona alone — the part the engine caches
+const system = () => persona.system_prompt;
 function record(entry) {
   stats.answers.push({ at: Date.now(), speaker: PERSONAS[speaker].label, ...entry });
   if (stats.answers.length > 200) stats.answers.shift();
@@ -245,11 +257,11 @@ const noDelivery = (who, why = "counted no completion tokens") =>
 class NoDelivery extends Error { constructor(line) { super(line); this.line = line; } }
 // errors, said as what to do about them
 function hint(m, msg) {
-  if (/\b402\b|credit|payment required/i.test(msg)) return " — Hugging Face reports no inference credit left (402): free accounts have no included inference credit since 2026-10-07; this needs PRO or purchased credits. The free CPU tab and browseML are free.";
+  if (/\b402\b|credit|payment required/i.test(msg)) return " — Hugging Face reports no inference credit left (402): free accounts have no included inference credit since 2026-10-07; this needs PRO or purchased credits. The free CPU models are free.";
   if (/\b404\b|not supported|no provider|model_not_supported/i.test(msg)) return " — no live provider serves that model (404): try Qwen/Qwen3-8B, or another answerer.";
   if (m === "local" && /failed to fetch|networkerror|load failed|not reachable|TypeError/i.test(msg))
-    return ` — the browser did not reach ${endpoint()}: the card under “your own bankML” shows the ways forward (browseML now, install steps for this device, the free CPU, Hugging Face).`;
-  if (m === "space" && /connection|network|failed to fetch|errored/i.test(msg)) return " — the free CPU Space could not be reached or dropped the connection: ask again, or use browseML.";
+    return ` — the browser did not reach ${endpoint()}: the card under “your own bankML” shows the ways forward (browseML now, install steps for this device, or huggingbank).`;
+  if (m === "space" && /connection|network|failed to fetch|errored/i.test(msg)) return " — the free CPU Space could not be reached or dropped the connection: ask again, or ask bankML in your browser, on the Ask page.";
   if (m === "browse" && /download|HTTP \d|stopped at|longer than/i.test(msg)) return " — the model's download failed: check the connection and press Retry on the browseML card (after a dropped connection it continues from the bytes that arrived).";
   return "";
 }
@@ -273,6 +285,7 @@ async function connect() {
   const v = b.verified || {};
   stats.local = { endpoint: ep, rtt_ms: performance.now() - t0, verified: v, resident: b.resident }; stats.emit();
   log("connect", `${ep} answered in ${(performance.now() - t0).toFixed(0)} ms`);
+  if (v.guard === "play" && notFoundFor) pendingQuestion = notFoundFor;
   hideNotFound();
   $("localstatus").textContent = v.guard === "play"
     ? `✓ connected: ${v.name || b.resident || "model"} · bankML ${v.bankml} · sha256 ${String(v.model_sha256 || "").slice(0, 12)}…`
@@ -281,13 +294,15 @@ async function connect() {
   log(v.guard === "play" ? "ok" : "warn", v.guard === "play"
     ? `verified ${v.name || b.resident || "model"} · bankML ${v.bankml} · sha256 ${String(v.model_sha256 || "").slice(0, 16)}…`
     : "connected, but no verified model is loaded");
+  settle();
+  if (v.guard === "play") askPending("local");
   return v.guard === "play";
 }
 async function* askLocal(hist, message, done, progress = () => {}) {
   const ep = endpoint();
   // the persona first and unchanged, so the engine keeps it cached; SELF (measured now) just before the question
   const self = "SELF (measured by bankML just now):\n" + await selfText(ep);
-  const ctx = passages(message);
+  const ctx = await passages(message);
   if (ctx.ids.length) log("context", "passages: " + ctx.ids.join(", "));
   const t0 = performance.now();
   let first = null, text = "", receipt = null, timings = {}, pieces = 0;
@@ -394,7 +409,7 @@ export async function loadBrowse(progressLine) {
     activity.set(done); setTimeout(() => { if (stats.activity === done) activity.clear(); }, 6000);
     log("ok", `browseML: ${v.model} verified · sha256 ${v.sha256.slice(0, 16)}… · ${v.threads} thread${v.threads > 1 ? "s" : ""}${v.threads > 1 ? "" : " (this page is not cross-origin isolated, or the browser has no SharedArrayBuffer)"} · context ${v.ctx} · engine ${v.engine}`);
     if (lb) lb.hidden = true;
-    fetcher.reset("done"); renderConsent();
+    fetcher.reset("done"); renderConsent(); settle();
     return true;
   } catch (e) {
     say("browseML could not load: " + (e.message || e) + hint("browse", String(e.message || e))); $("browseprogress").hidden = true; $("browsestatus").className = "status is-bad";
@@ -422,7 +437,7 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
       pendingQuestion = message;
       showConsent(true);
       log("mode", "browseML: the consent card is shown; nothing is downloaded until Download and verify is pressed");
-      throw new NoDelivery(noDelivery("bankML in this browser", `has no model yet`) + ` The browseML card above says what the ${mb} MB download needs: press “Download and verify” there and this question is asked again once bankML has verified the model — or choose the free CPU tab.`);
+      throw new NoDelivery(noDelivery("bankML in this browser", `has no model yet`) + ` The browseML card above says what the ${mb} MB download needs: press “Download and verify” there and this question is asked again once bankML has verified the model.`);
     }
     const mirror = () => stats.activity && progress(stats.activity.replace(/^\S+ /, ""));
     window.addEventListener("bankml:activity", mirror);
@@ -433,7 +448,7 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
     } finally { window.removeEventListener("bankml:activity", mirror); }
   }
   const v = stats.browse || await browseml.load(() => {}, () => {});
-  const ctx = passages(message);
+  const ctx = await passages(message);
   if (ctx.ids.length) log("context", "passages: " + ctx.ids.join(", "));
   const msgs = [{ role: "system", content: system() }, ...windowed(hist),
     { role: "system", content: browseSelf(v) + (ctx.text ? "\n\n" + ctx.text : "") }, { role: "user", content: message }];
@@ -497,24 +512,24 @@ async function* askBrowse(hist, message, done, progress = () => {}) {
   hist.push({ role: "user", content: message }, { role: "assistant", content: text });
 }
 
-// ── a Hugging Face provider (not bankML), through the credential module ─────────────────────────────────────────
+// ── huggingbank: a Hugging Face provider, through the credential module ─────────────────────────────────────────
 // The token never reaches this file: bankml-creds.js (GPL-3.0-only) keeps it and attaches it, and only to
 // https://huggingface.co or https://router.huggingface.co. Without that module the page offers no sign-in.
 const signedIn = () => { try { return !!(creds() && creds().status().signedIn); } catch { return false; } };
 const ROUTER = "https://router.huggingface.co/v1/chat/completions";
 async function* askProvider(hist, message, done, progress = () => {}) {
   if (!creds()) throw new Error("the credential module (bankml-creds.js) is not loaded on this page, so there is no Hugging Face sign-in here");
-  if (!signedIn()) throw new Error("sign in to Hugging Face first (above the conversation); free accounts have no included inference credit since 2026-10-07");
+  if (!signedIn()) throw new Error("sign in to Hugging Face first (on this page); free accounts have no included inference credit since 2026-10-07");
   const model = $("model").value.trim() || DEFAULT_MODEL;
   if (!/^[\w.-]+\/[\w.-]+(:[\w.-]+)?$/.test(model)) throw new Error("the model must be a Hugging Face repository id, owner/name");
   // the persona, told the truth about where it is running
-  const ctx = passages(message);
+  const ctx = await passages(message);
   if (ctx.ids.length) log("context", "passages: " + ctx.ids.join(", "));
   const who = PERSONAS[speaker].label;
   const sys = system() + (ctx.text ? "\n\n" + ctx.text : "") + `\n\nWHERE THIS REPLY COMES FROM: you speak as ${who} — the design, the rule, the voice — but this particular reply is generated by ${model} through a Hugging Face inference provider, not by bankML's engine: there is no bankML arithmetic, no receipt and no SELF block behind it. Answer as ${who} would; when asked about your speed, use, receipt, verification or what is running right now, say plainly that this reply comes from ${model}, not from bankML, and that bankML in the browser (browseML) or the visitor's own bankML gives verified answers.`;
   const t0 = performance.now();
   let text = "", shown = "", first = null;
-  activity.tick((s) => { const t = `asking ${model} through a Hugging Face provider (not bankML) · ${secs(s)}`; progress(t); return ["☁ " + t]; });
+  activity.tick((s) => { const t = `asking ${model} through a Hugging Face provider · ${secs(s)}`; progress(t); return ["☁ " + t]; });
   // Qwen3 and other thinking models: /no_think in the prompt (honoured by the model itself) and enable_thinking off
   // (honoured by some providers) — otherwise the whole budget can go to reasoning and no answer arrives
   const r = await creds().fetchWithToken(ROUTER, {
@@ -547,27 +562,29 @@ async function* askProvider(hist, message, done, progress = () => {}) {
   }
   activity.clear(); live("");
   const total = performance.now() - t0, ttft = first === null ? null : first - t0;
-  const label = "not bankML · no receipt · your quota";
+  const label = "huggingbank · no receipt · your quota";
   record({ mode: "hf", prompt_n: usage?.prompt_tokens, predicted_n: usage?.completion_tokens, ttft_ms: ttft, total_ms: total, ok: false });
   // with no text (perhaps only the model's reasoning), or no completion tokens counted, nothing was delivered
   if (!shown.trim() || (usage && !usage.completion_tokens)) {
     throw new NoDelivery(noDelivery(`${model} via a Hugging Face provider`, usage && !usage.completion_tokens ? "counted no completion tokens" : "sent no answer text (perhaps only its reasoning)") + ` · ${label}`);
   }
-  counted(usage?.prompt_tokens, usage?.completion_tokens, `last: ${usage ? usage.completion_tokens + " tokens" : pieces + " pieces (the provider sent no token count)"} · ${model} (not bankML)`);
+  counted(usage?.prompt_tokens, usage?.completion_tokens, `last: ${usage ? usage.completion_tokens + " tokens" : pieces + " pieces (the provider sent no token count)"} · ${model}, a provider`);
   done({ ok: false, receipt: false, line: delivery({ who: `${model} via a Hugging Face provider`, prompt: usage?.prompt_tokens, completion: usage?.completion_tokens,
                                      ttft, total, where: "at a Hugging Face Inference Provider" + (usage ? "" : ` (it sent no token count; ${pieces} pieces)`), verdict: label }) });
   hist.push({ role: "user", content: message }, { role: "assistant", content: shown });
 }
 
-// ── bankML · free CPU: Bonsai on Hugging Face's free CPU, as PYTHAI/savante renders it (uif-space.js askSpace) ────
+// ── huggingbank: Bonsai on Hugging Face's free CPU, as PYTHAI/savante renders it (uif-space.js askSpace) ────
 // The answer is the model's text only; the Space's own footer ("— sAGI …") is split off and shown as the Space's; the
 // delivery line is the Space's own stats. Until bankML runs on that Space every answer carries the honest label.
 const SPACE_NAME = "Gregory-L/mindXhfgradio";
-const spaceHonest = () => U().SPACE_HONEST || "Bonsai on Hugging Face's free CPU — llama.cpp, not bankML's engine, no receipt";
+const spaceHonest = () => "huggingbank: Bonsai under llama.cpp on Hugging Face's free CPU, no receipt";
+// the field's bundle has its own words for these answers: said as this page says them
+const inHouse = (t) => String(t).replace(/no receipt \(not bankML\)/g, "no receipt").replace(/^not bankML · /, "huggingbank · ").replace(/the free CPU tab/g, "huggingbank");
 async function* askFree(hist, message, done, progress = () => {}) {
   const askSpace = U().askSpace;
   if (!askSpace) throw new Error("the input field's bundle (uif-space.js) did not load, so the free CPU cannot be asked: reload the page");
-  const ctx = passages(message);
+  const ctx = await passages(message);
   if (ctx.ids.length) log("context", "passages: " + ctx.ids.join(", "));
   const t0 = performance.now();
   let first = null, text = "", verdict = null;
@@ -588,9 +605,9 @@ async function* askFree(hist, message, done, progress = () => {}) {
     throw new NoDelivery(noDelivery(`the free CPU (${SPACE_NAME})`) + (bankmlThere ? "" : ` · ${spaceHonest()}`));
   }
   log(bankmlThere ? (v.ok ? "ok" : "error") : "warn", bankmlThere ? `receipt ${v.ok ? "✓" : "✗"} from bankML on the free CPU` : `free CPU: ${u.completion_tokens} tokens · ${spaceHonest()}`);
-  counted(u.prompt_tokens, u.completion_tokens, `last: ${u.completion_tokens} tokens · the free CPU${bankmlThere ? "" : " (not bankML)"}`);
+  counted(u.prompt_tokens, u.completion_tokens, `last: ${u.completion_tokens} tokens · the free CPU`);
   // three lines under the answer: the Space's delivery, the honest label, and the Space's footer (not the model's words)
-  const lines = [v.delivery || `delivered by the model — ${u.prompt_tokens ?? "?"} prompt → ${u.completion_tokens} completion tokens · free public CPU (${SPACE_NAME})`,
+  const lines = [v.delivery ? inHouse(v.delivery) : `delivered by the model — ${u.prompt_tokens ?? "?"} prompt → ${u.completion_tokens} completion tokens · free public CPU (${SPACE_NAME})`,
     bankmlThere ? (U().SPACE_BANKML || "bankML on Hugging Face's free CPU — a receipt on the answer, checked here") : spaceHonest()];
   if (v.footer) lines.push(`footer added by the Space (not the model's words): ${v.footer}`);
   // no receipt by design (llama.cpp on the free CPU) is not a failed receipt: the pill then reads a neutral "no receipt"
@@ -614,13 +631,31 @@ function failed(line, done, progress, streamed) {
   try { done(null); } catch { /* the field sets the pill from null ("receipt —") before it reads .line, which throws */ }
   if (streamed) throw new Error(line);
 }
-const HOW = { space: () => "the free CPU (not bankML)", browse: () => "browseML", local: () => "your bankML", hf: () => "provider " + $("model").value };
-const WHO_FAILED = { space: "the free CPU did not answer: ", browse: "bankML in this browser did not answer: ", local: "your bankML did not answer: ", hf: "the provider did not answer (not bankML): " };
+const HOW = { space: () => "huggingbank's free CPU", browse: () => "browseML", local: () => "your bankML", hf: () => "provider " + $("model").value };
+const WHO_FAILED = { space: "the free CPU did not answer: ", browse: "bankML in this browser did not answer: ", local: "your bankML did not answer: ", hf: "the provider did not answer: " };
 let pendingQuestion = null;   // a question asked before browseML was there: asked again once bankML has verified the model
 window.bankmlSpaceEngine = {
   async *ask(hist, message, done, _window, progress = () => {}) {
     const m = mode();
     let streamed = "";
+    aside(false);
+    const found = await faqAnswer(hist, message);
+    if (found) {
+      faqFor.set(message.trim(), found.entry);
+      log("faq", `“${found.entry.title}” answers (${found.how === "exact" ? "its own question" : "its words"}); no model was asked`);
+      yield `${found.entry.title}\n\n${found.text}${found.whole ? "" : "\n\n(part of the entry; the FAQ has the rest)"}`;
+      done({ ok: false, receipt: false, line: FAQ_LINE });
+      return;
+    }
+    if (!m) {   // nothing to ask yet: the nearest entries, and the ways to start bankML (the question waits)
+      let near = [];
+      try { near = rage.search(await rage.loadFaq(), message, 3); } catch { /* said in the log by faqAnswer */ }
+      pendingQuestion = message;
+      yield (near.length ? "The FAQ has no direct answer. The nearest entries:\n" + near.map((e) => `• ${e.title}`).join("\n") : "The FAQ has nothing on this.")
+        + "\n\nbankML can answer once it is started: in this browser, or on your own machine. The question is kept and asked then.";
+      done({ ok: false, receipt: false, line: START_LINE });
+      return;
+    }
     try {
       if (!persona) throw new Error("the persona could not be read: reload the page");
       log("ask", `${PERSONAS[speaker].label} via ${HOW[m]()}: ${message.length > 80 ? message.slice(0, 79) + "…" : message}`);
@@ -640,10 +675,11 @@ window.bankmlSpaceEngine = {
   // the field's left pill: short, so it is never cut off (who speaks is the page's own choice above; Savante is named)
   status() {
     const m = mode(), as = speaker === "savante" ? "Savante · " : "";
-    if (m === "space") return `${as}free CPU · not bankML`;
+    if (!m) return PAGE === "ask" ? "FAQ · bankML not started" : "huggingbank";
+    if (m === "space") return `${as}huggingbank · free CPU`;
     if (m === "browse") return stats.browse ? `${as}browseML · ✓ ${stats.browse.model.replace(/\.gguf$/, "").replace(/-Q1_0$/, "")}` : `${as}browseML · not loaded`;
     if (m === "local") return stats.local?.verified?.guard === "play" ? `${as}your bankML · ✓ verified` : `${as}your bankML · connect`;
-    return `${as}Hugging Face · not bankML`;
+    return `${as}huggingbank · provider`;
   },
   // its dot: green when bankML answers with a receipt (browseML loaded, or your own bankML verified), amber otherwise
   tone() {
@@ -660,6 +696,7 @@ window.bankmlSpaceEngine = {
   onStatus(f) { statusListeners.add(f); },
   async ping() {
     const m = mode();
+    if (!m) return { ok: false, line: "no model is started" };
     if (m === "local") {
       const ts = [];
       for (let i = 0; i < 3; i++) { const t0 = performance.now(); const b = await get(endpoint(), "/health"); if (b === null && !(await fetch(endpoint() + "/bankml").then((r) => r.ok, () => false))) return { ok: false, line: `ping ${endpoint()}: not reachable` }; ts.push(performance.now() - t0); }
@@ -680,31 +717,31 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const MB = (b) => `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`;
 // the carrier note over the conversation: where it runs · what it costs · what is private
 const CARRIER = {
-  space: () => `${spaceHonest()}. Answers at once: ${settings.spaceModel === "bonsai" ? "Bonsai-8B (1-bit)" : "Ternary-Bonsai-8B"} on the public Space ${SPACE_NAME}. Free. For bankML's own verified answers, use browseML or your own bankML.`,
-  browse: () => `bankML in this browser, on your CPU: bankML compiled to WebAssembly, with ${browseml.MODEL.title} downloaded once (${(browseml.MODEL.bytes / 1e6).toFixed(0)} MB, only when you press Download and verify) and checked against its sha256 pin; a receipt on every answer, checked here. Free. Private: nothing you ask leaves this computer. Once loaded it stays available; the free CPU tab stays too.`,
+  space: () => `${settings.spaceModel === "bonsai" ? "Bonsai-8B (1-bit)" : "Ternary-Bonsai-8B"} under llama.cpp on Hugging Face's free CPU. No receipt. Public: what you type is processed on the public Space ${SPACE_NAME}.`,
+  browse: () => `bankML in this browser, on your CPU: bankML compiled to WebAssembly, with ${browseml.MODEL.title} downloaded once (${(browseml.MODEL.bytes / 1e6).toFixed(0)} MB, only when you press Download and verify) and checked against its sha256 pin; a receipt on every answer, checked here. Free. Private: nothing you ask leaves this computer.`,
   local: () => {
     const host = endpoint().replace(/^https?:\/\//, ""), loop = /^(127\.|localhost(:|$)|\[::1\])/.test(host);
     return `Runs on ${loop ? "your machine" : "the machine you named"}: your bankml serve on ${host}, started with --allow-origin ${location.origin}; a receipt on every answer, checked here. Free: your CPU, your electricity. Private: this page talks only to ${loop ? "that loopback address" : host}.${navigator.brave && loop ? " Brave blocks a site from reaching your own computer until you allow it: if connecting fails, allow localhost access for this site in Brave's site settings." : ""}`;
   },
-  hf: () => `A Hugging Face Inference Provider (${DEFAULT_MODEL} unless you name another) under your own account, speaking with the chosen persona: not bankML · no receipt · your quota. Free accounts have no included inference credit since 2026-10-07 (PRO or purchased credits). Your question goes to that provider.`,
+  hf: () => `A Hugging Face Inference Provider (${DEFAULT_MODEL} unless you name another) under your own account. No receipt. Free accounts have no included inference credit since 2026-10-07 (PRO or purchased credits). Your question goes to that provider.`,
 };
 // the environment line, server side: where the model runs
 const SERVER_ENV = {
-  space: () => `Hugging Face's free public CPU — ${SPACE_NAME}, llama.cpp (not bankML)`,
+  space: () => `Hugging Face's free public CPU — ${SPACE_NAME}, llama.cpp`,
   browse: () => `this browser — bankML in WebAssembly on your CPU, ${browseml.MODEL.title}`,
   local: () => `your machine — bankml serve at ${endpoint()}`,
-  hf: () => "a Hugging Face Inference Provider's servers — not bankML",
+  hf: () => "a Hugging Face Inference Provider's servers",
 };
-const TAB_NAME = { space: "bankML · free CPU", browse: "browseML", local: "your own bankML", hf: "Hugging Face" };
+const TAB_NAME = { space: "huggingbank · free CPU", browse: "browseML", local: "your own bankML", hf: "huggingbank · provider" };
 // the name of what answers, as the menu gives it
 const spaceKey = () => (settings.spaceModel === "bonsai" ? "bonsai" : "ternary");
 const CHOSEN = {
-  space: () => `${spaceKey() === "bonsai" ? "Bonsai-8B, 1-bit" : "Ternary-Bonsai-8B"} · free CPU (not bankML)`,
+  space: () => `${spaceKey() === "bonsai" ? "Bonsai-8B, 1-bit" : "Ternary-Bonsai-8B"} · free CPU`,
   browse: () => `${browseml.MODEL.title} · browseML`,
   local: () => "your own bankML",
-  hf: () => `${$("model").value || DEFAULT_MODEL} · Hugging Face (not bankML)`,
+  hf: () => `${$("model").value || DEFAULT_MODEL} · a Hugging Face provider`,
 };
-// the input field: mounted the first time a model is chosen
+// the input field: on Ask from the start (the FAQ answers with no model); on huggingbank once a model is chosen
 let fieldMounted = false;
 function mountField() {
   if (fieldMounted) return;
@@ -712,47 +749,63 @@ function mountField() {
   fieldMounted = true;
   document.body.classList.add("has-field");
   window.BankmlSpaceUIF.mount($("uif-root"), window.bankmlSpaceEngine,
-    { placeholder: "Ask bankML…", terminalPlaceholder: "T mode: help · engine · connect · load · status · ask", dock: "bottom" });
+    { placeholder: PAGE === "ask" ? "Ask bankML…" : "Ask huggingbank…", terminalPlaceholder: PAGE === "ask" ? "T mode: help · engine · connect · load · status · ask" : "T mode: help · engine · cpu · signin · status · ask", dock: "bottom" });
 }
-function setMode(m) {
+function setMode(m, show = true) {
   if (!MODES.includes(m)) return;
   current = m;
   renderMode();
   mountField();
-  if (window.bankmlMenu) window.bankmlMenu.showAsk();
+  if (show && window.bankmlMenu) window.bankmlMenu.open("ask");
+  // what the chosen model needs, open until it is ready to answer
+  if (PAGE === "ask" && show && !ready()) aside(true);
+  const d = $("modeldetails");
+  if (d) { d.hidden = false; if (d.tagName === "DETAILS" && show) d.open = !ready(); }
+  // the card in sight, clear of the field over the bottom of the screen
+  if (show && (m === "hf" ? !signedIn() : !ready())) requestAnimationFrame(() => d.scrollIntoView({ block: "start", behavior: "smooth" }));
 }
+const ready = () => (current === "browse" ? browseml.isReady() : current === "local" ? stats.local?.verified?.guard === "play" : !!current);
+const settle = () => { const d = $("modeldetails"); if (d && d.tagName === "DETAILS" && ready()) d.open = false; markChosen(); };
+/** The response windows float over the page: they step aside while something under them is needed (starting a model),
+ *  and come back when a question is asked, or by "show the conversation". */
+function aside(on) {
+  if (on && !document.querySelector(".uif-output")) return;
+  document.body.classList.toggle("windows-aside", on);
+  if ($("aside")) $("aside").hidden = !on;
+}
+/** The two ways to start bankML, in sight. */
+function startBankml() { aside(true); if (window.bankmlMenu) window.bankmlMenu.open("ask"); const b = $("models"); if (b) { b.classList.add("wanted"); b.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => b.classList.remove("wanted"), 2400); } }
 // the menu's entry for what is chosen (the free CPU has one entry a model)
 function markChosen() {
   const m = mode();
   for (const b of document.querySelectorAll("#models [data-mode]"))
     b.setAttribute("aria-pressed", String(b.dataset.mode === m && (m !== "space" || b.dataset.spaceModel === spaceKey())));
-  if (m) $("asking").textContent = CHOSEN[m]();
+  if (!m) return;
+  $("asking").textContent = PAGE !== "ask" ? CHOSEN[m]() : ready() ? `The FAQ answers what it covers; ${CHOSEN[m]()} the rest.` : `${CHOSEN[m]()}: not started yet. The FAQ answers now.`;
+  $("asking").parentElement.hidden = false;
 }
 function renderMode() {
   const m = mode();
   markChosen();
   if (!m) return;                                    // landing: nothing chosen, nothing to show
-  $("spacerow").hidden = m !== "space";
-  $("browserow").hidden = m !== "browse";
-  $("localrow").hidden = m !== "local";
-  $("hfrow").hidden = m !== "hf";
-  log("mode", TAB_NAME[m] + (m === "space" || m === "hf" ? " (not bankML)" : ""));
+  for (const [id, of] of [["browserow", "browse"], ["localrow", "local"], ["hfrow", "hf"]]) if ($(id)) $(id).hidden = m !== of;
+  log("mode", TAB_NAME[m]);
   $("modenote").textContent = CARRIER[m]();
-  $("env_server").textContent = SERVER_ENV[m]();
+  if ($("env_server")) $("env_server").textContent = SERVER_ENV[m]();
   if (m === "browse") { refreshConsent(); }
   stats.mode = m; stats.emit();
 }
 // the menu: one button a model
 $("models").addEventListener("click", (e) => {
   const b = e.target.closest("[data-mode]"); if (!b) return;
-  if (b.dataset.spaceModel) { setSettings({ spaceModel: b.dataset.spaceModel }); $("spacemodel").value = b.dataset.spaceModel; }
+  if (b.dataset.spaceModel) { setSettings({ spaceModel: b.dataset.spaceModel }); }
   setMode(b.dataset.mode);
 });
-$("changemodel").addEventListener("click", () => window.bankmlMenu && window.bankmlMenu.open("models"));
 
 // ── ask a question again (after browseML verified, or from the not-found card): the field sends it as if typed ─────
 function reask(q) {
   if (!q) return;
+  aside(false);
   putInField(q);
   setTimeout(() => {
     const send = document.querySelector(".uif-send");
@@ -773,6 +826,8 @@ async function refreshConsent() {
 function showConsent(question = false) {
   consentShown = true;
   if (mode() !== "browse") setMode("browse");
+  $("modeldetails").open = true;
+  aside(true);
   refreshConsent().then(() => { const c = $("browsecard"); if (c && question) c.scrollIntoView({ block: "center", behavior: "smooth" }); });
 }
 const isPhone = () => consentInfo.platform === "phone" || consentInfo.platform === "tablet";
@@ -782,8 +837,7 @@ function renderConsent() {
   const avail = consentInfo.estimate ? consentInfo.estimate.quota - consentInfo.estimate.usage : null;
   const kids = [];
   if (!c.wasm || !c.simd) {
-    kids.push(el("p", { className: "cs-line is-bad", textContent: "browseML is unavailable in this browser: it needs WebAssembly SIMD, which this browser does not have." }),
-      el("div", { className: "cs-row" }, el("button", { type: "button", className: "load", textContent: "Use the free CPU", onclick: () => setMode("space") })));
+    kids.push(el("p", { className: "cs-line is-bad", textContent: "browseML is unavailable in this browser: it needs WebAssembly SIMD, which this browser does not have." }));
     box.replaceChildren(...kids); return;
   }
   if (browseml.isReady()) {
@@ -805,24 +859,22 @@ function renderConsent() {
   } else if (d.phase === "failed") {
     kids.push(el("p", { className: "cs-line is-bad", textContent: `✗ ${d.error || "the download or the verification failed"} — ${d.resumable ? `the ${MB(d.got)} that arrived are kept in this tab's memory (a reload loses them): Retry asks for the rest` : "Retry starts it again"}.` }),
       el("div", { className: "cs-row" }, el("button", { type: "button", className: "load", textContent: d.resumable ? `Retry from ${MB(d.got)}` : "Retry", onclick: () => startDownload() }),
-        d.resumable ? el("button", { type: "button", className: "cs-stop", textContent: "Cancel", onclick: () => { fetcher.cancel(); log("mode", "browseML: download cancelled, nothing kept"); } }) : null,
-        el("button", { type: "button", textContent: "Use the free CPU", onclick: () => setMode("space") })));
+        d.resumable ? el("button", { type: "button", className: "cs-stop", textContent: "Cancel", onclick: () => { fetcher.cancel(); log("mode", "browseML: download cancelled, nothing kept"); } }) : null));
   } else if (consentInfo.cached) {
     kids.push(el("p", { className: "cs-line", textContent: `The model is already in this browser's cache (${MB(need)}): starting takes a few seconds, and bankML checks its sha256 again first. Nothing is downloaded.` }),
       el("div", { className: "cs-row" }, el("button", { type: "button", className: "load", textContent: "Start bankML in this browser", onclick: () => verifyAndAsk() })));
   } else {
     kids.push(el("p", { className: "cs-what", textContent: `What happens when you press Download and verify: this browser downloads ${browseml.MODEL.title}, ${MB(need)}, from huggingface.co at a pinned revision; bankML checks its sha256 against the pin before it answers; the model is kept in this browser (Cache Storage) for the next visit, until you remove it. Nothing is downloaded before you press it.` }));
+    const tooSmall = avail !== null && avail < need;
+    kids.push(el("div", { className: "cs-row" },
+      el("button", { type: "button", className: "load", textContent: `Download and verify (${MB(need)})`, disabled: tooSmall, onclick: () => startDownload() })));
     if (d.phase === "cancelled") kids.push(el("p", { className: "cs-line", textContent: "Cancelled: the download was stopped and nothing was kept." }));
     kids.push(el("dl", { className: "dkv cs-kv" },
       el("dt", { textContent: "storage it needs" }), el("dd", { textContent: MB(need) }),
       el("dt", { textContent: "available here" }), el("dd", { className: avail === null ? "warn" : avail >= need * 1.1 ? "ok" : "warn", textContent: avail === null ? "this browser does not say" : `${MB(avail)} (navigator.storage.estimate)` }),
       el("dt", { textContent: "kept under pressure" }), el("dd", { textContent: consentInfo.persisted === null ? "this browser does not say" : consentInfo.persisted ? "yes (persistent storage granted)" : "not yet — Download asks the browser to keep it (navigator.storage.persist)" })));
     const verdicts = U().browseVerdicts ? U().browseVerdicts(c, { phone: isPhone(), available: avail, ctx: settings.ctx }) : [];
-    if (verdicts.length) kids.push(el("ul", { className: "dadvice cs-verdicts" }, ...verdicts.map((v) => el("li", { className: v.level, textContent: v.text }))));
-    const tooSmall = avail !== null && avail < need;
-    kids.push(el("div", { className: "cs-row" },
-      el("button", { type: "button", className: "load", textContent: `Download and verify (${MB(need)})`, disabled: tooSmall, onclick: () => startDownload() }),
-      el("button", { type: "button", textContent: "Use the free CPU instead", onclick: () => setMode("space") })));
+    if (verdicts.length) kids.push(el("ul", { className: "dadvice cs-verdicts" }, ...verdicts.map((v) => el("li", { className: v.level, textContent: inHouse(v.text) }))));
   }
   if (pendingQuestion && !browseml.isReady()) kids.push(el("p", { className: "cs-line", textContent: `Waiting to ask: “${pendingQuestion.length > 90 ? pendingQuestion.slice(0, 89) + "…" : pendingQuestion}” — it is asked again once bankML has verified the model.` }));
   box.replaceChildren(...kids);
@@ -835,6 +887,8 @@ async function startDownload() {
   if (await fetcher.download()) await verifyAndAsk();
   else renderConsent();
 }
+/** The question that waited for a model, asked now that one is ready. */
+function askPending(m) { if (!pendingQuestion) return; const q = pendingQuestion; pendingQuestion = null; if (mode() !== m) setMode(m); modelNext = q.trim(); reask(q); }
 let verifying = false;   // between the download's end and bankML's verdict: "checking sha256…"
 async function verifyAndAsk() {
   verifying = true; renderConsent();
@@ -848,7 +902,7 @@ async function verifyAndAsk() {
   }
   consentInfo.cached = await browseml.isCached();
   renderConsent(); renderConsentControls();
-  if (ok && pendingQuestion) { const q = pendingQuestion; pendingQuestion = null; if (mode() !== "browse") setMode("browse"); reask(q); }
+  if (ok) askPending("browse");
 }
 // the controls on the card (CPU, RAM): the same settings as the dashboard under Admin, kept in this browser
 function renderConsentControls() {
@@ -896,17 +950,18 @@ async function showNotFound(question = null) {
     el("ol", { className: "nf-ways" },
       el("li", {}, el("b", { textContent: "Use browseML now" }), " — bankML in this browser: one click downloads the model (248 MB), verifies it, then asks your question again.", " ",
         el("button", { type: "button", className: "load", textContent: "Use browseML now", onclick: () => { pendingQuestion = q; setMode("browse"); refreshConsent().then(() => (consentInfo.cached ? verifyAndAsk() : startDownload())); } })),
-      el("li", {}, el("b", { textContent: `Install bankML on this machine` }), ` — ${plan.lede}`,
+      el("li", {}, el("b", { textContent: `Install bankML on this machine` }), ` — ${inHouse(plan.lede)}`,
         plan.commands.length ? el("div", { className: "nf-code" }, el("pre", { textContent: plan.commands.join("\n") }), copy(plan.commands.join("\n"))) : null,
         ...plan.notes.map((n) => el("p", { className: "nf-note", textContent: n })),
         reasons.length ? el("details", {}, el("summary", { textContent: "Installed, but not reachable?" }), el("ul", {}, ...reasons.map((r) => el("li", { textContent: r })))) : null,
         el("p", { className: "nf-note", textContent: "Recognised from what this browser reports about itself (navigator.userAgentData, platform, cores, memory), read here and never sent; no IP address is read." })),
-      el("li", {}, el("b", { textContent: "Sign in to Hugging Face, or create an account" }), " — a provider answers under bankML's persona: not bankML, no receipt, your quota.", " ",
-        el("button", { type: "button", textContent: "Hugging Face", onclick: () => setMode("hf") }))),
+      el("li", {}, el("b", { textContent: "Use huggingbank" }), " — models Hugging Face runs, with nothing to install and no receipt.", " ",
+        el("a", { href: "huggingbank.html", textContent: "open huggingbank" }))),
     el("div", { className: "cs-row" },
-      el("button", { type: "button", textContent: q ? "Use the free CPU now (asks again)" : "Use the free CPU now", onclick: () => { setMode("space"); if (q) reask(q); } }),
       el("button", { type: "button", className: "linkish", textContent: "try again", onclick: () => connect() })));
   c.hidden = false;
+  $("modeldetails").open = true;
+  aside(true);
 }
 
 // ── Hugging Face: the credential module's own panel (bankml-creds.js, GPL-3.0-only), or a plain note without it ────
@@ -925,6 +980,7 @@ async function mountCreds() {
 // the environment line, this side: what this device offers. The browser reports cores, RAM rounded and capped at
 // 8 GB (Chromium only) and the GPU's name (WebGL, WebGPU). Read here, never sent.
 async function clientEnv() {
+  if (!$("env_client")) return;
   const bits = [`${navigator.hardwareConcurrency || "?"} CPU threads`,
     // deviceMemory is a rounded figure by design (a power of two, never above 8): said so, not passed off as the RAM
     navigator.deviceMemory ? `${navigator.deviceMemory >= 8 ? "8 GB RAM or more" : `about ${navigator.deviceMemory} GB RAM`} (the browser rounds it)` : "RAM not reported by this browser"];
@@ -971,30 +1027,22 @@ function markWindows() {
     if (e.parentElement && e.parentElement.classList.contains("uif-msg-row")) e.parentElement.classList.toggle("bk-withdrawn", gone);
   }
 }
+// under an answer from the FAQ: the entry in full, and the same question to the model
+function faqButtons() {
+  for (const line of document.querySelectorAll(".uif-output .uif-msg-system")) {
+    if (line.textContent.startsWith(START_LINE) && !line.nextElementSibling?.classList.contains("bk-faq"))
+      line.after(el("div", { className: "bk-faq" }, el("button", { type: "button", textContent: "Start bankML", onclick: startBankml })));
+    if (!line.textContent.startsWith(FAQ_LINE) || line.nextElementSibling?.classList.contains("bk-faq")) continue;
+    let user = line; while (user && !user.matches(".uif-msg-user") && !user.querySelector(".uif-msg-user")) user = user.previousElementSibling;
+    const u = user && (user.matches(".uif-msg-user") ? user : user.querySelector(".uif-msg-user")), q = u && u.textContent.trim(), entry = q && (faqFor.get(q) || (faqNow && rage.answer(faqNow, q)?.entry));   // a conversation kept from an earlier visit has no record here
+    if (!entry) continue;
+    line.after(el("div", { className: "bk-faq" }, el("button", { type: "button", textContent: "Ask the model", onclick: () => askModel(q) }),
+      el("a", { href: "faq.html#" + entry.id, target: "_blank", rel: "noopener", textContent: "open in the FAQ" })));
+  }
+}
 let markQueued = false;
-new MutationObserver(() => { if (!markQueued) { markQueued = true; requestAnimationFrame(() => { markQueued = false; markWindows(); }); } })
+new MutationObserver(() => { if (!markQueued) { markQueued = true; requestAnimationFrame(() => { markQueued = false; markWindows(); faqButtons(); }); } })
   .observe(document.body, { subtree: true, childList: true, characterData: true });
-// the other Spaces: shown, as links, once the Space is public (Hub API); until then not shown at all
-// Hugging Face shows this page in a sandboxed frame: huggingface.co and github.com refuse to be framed
-// (X-Frame-Options: DENY), and the sandbox forbids navigating the whole tab (no allow-top-navigation), but allows
-// new tabs that escape it (allow-popups, allow-popups-to-escape-sandbox). So every link to another site opens in a
-// new tab; links within the page, and links that already choose a target, are left alone.
-const toTop = (a) => {
-  if (!a || a.target || !a.href) return;
-  try {
-    if (new URL(a.href, location.href).origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
-  } catch {}
-};
-document.querySelectorAll("a[href]").forEach(toTop);
-document.addEventListener("click", (e) => toTop(e.target.closest?.("a[href]")), true);
-document.querySelectorAll("a[data-space]").forEach(async (a) => {
-  try {
-    const r = await fetch(`https://huggingface.co/api/spaces/${a.dataset.space}`, { cache: "no-store" });
-    if (!r.ok) return;
-    a.href = `https://huggingface.co/spaces/${a.dataset.space}`; a.rel = "noopener"; a.hidden = false;
-    const item = a.closest("[data-space-item]"); if (item) item.hidden = false;
-  } catch { /* offline, or the Hub refused: it stays out of sight */ }
-});
 // an example question: into the input field (it stays the visitor's to send, Enter)
 function putInField(text) {
   const ta = document.querySelector(".ultimate-input-field textarea, textarea.ultimate-textarea");
@@ -1004,14 +1052,16 @@ function putInField(text) {
   ta.focus();
 }
 document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => putInField(b.dataset.example)));
-$("connect").addEventListener("click", connect);
-$("endpoint").addEventListener("change", () => { if (mode() === "local") { $("env_server").textContent = SERVER_ENV.local(); $("modenote").textContent = CARRIER.local(); } });
-$("spacemodel").addEventListener("change", (e) => { setSettings({ spaceModel: e.target.value }); $("modenote").textContent = CARRIER.space(); markChosen(); });
+if ($("connect")) {
+  $("connect").addEventListener("click", connect);
+  $("endpoint").addEventListener("change", () => { if (mode() === "local") { $("env_server").textContent = SERVER_ENV.local(); $("modenote").textContent = CARRIER.local(); } });
+}
 document.querySelectorAll('input[name="speaker"]').forEach((r) => r.addEventListener("change", async () => {
   // a new speaker: the response windows keep their conversations; the next question is answered as the new persona
   if (r.checked) { await loadPersona(r.value); log("persona", `${PERSONAS[r.value].label} speaks from now on`); stats.emit(); }
 }));
-$("origin").textContent = location.origin;
+if ($("backtotalk")) $("backtotalk").addEventListener("click", () => aside(false));
+if ($("origin")) $("origin").textContent = location.origin;
 // "/" or Ctrl/Cmd+K: to the input field (not while typing elsewhere)
 document.addEventListener("keydown", (e) => {
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "") || document.activeElement?.isContentEditable;
@@ -1021,7 +1071,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 // "remove the model after this session" (the dashboard's disk controls): a new visit removes what the last one kept
-fetcher.sessionCleanup(() => !!settings.removeAfterSession);
+if (PAGE === "ask") fetcher.sessionCleanup(() => !!settings.removeAfterSession);
 window.bankmlBrowseCard = { refresh: refreshConsent, controls: renderConsentControls, show: () => showConsent(true) };
 
 // ── the terminal's page commands (T mode): everything the page's own controls do, typed. The field brings its own
@@ -1033,11 +1083,11 @@ const ANSWERER = { space: "space", free: "space", cpu: "space", browse: "browse"
 const EXAMPLES = () => [...document.querySelectorAll("[data-example]")].map((b) => b.dataset.example);
 const pageCommands = [
   { id: "page-engine", label: "Who answers", command: "engine", aliases: ["answerer", "use"], icon: "⇄", defaultHidden: true,
-    description: "engine [space|browse|local|hf] - who answers: the free CPU, browseML, your own bankML, or Hugging Face",
+    description: `engine [${MODES.join("|")}] - who answers: ${MODES.map((m) => TAB_NAME[m]).join(", or ")}`,
     run(ctx) {
       const want = ANSWERER[(ctx.args[0] || "").toLowerCase()];
-      if (!ctx.args[0]) return ctx.print(`${TAB_NAME[mode()]} answers now. engine space · browse · local · hf`);
-      if (!want) return ctx.print(`no answerer "${ctx.args[0]}": space, browse, local or hf`, "err");
+      if (!ctx.args[0]) return ctx.print(`${mode() ? TAB_NAME[mode()] : "no model"} answers now. engine ${MODES.join(" · ")}`);
+      if (!MODES.includes(want)) return ctx.print(`no answerer "${ctx.args[0]}" on this page: ${MODES.join(" or ")}`, "err");
       setMode(want); ctx.print(`${TAB_NAME[want]} answers from now on — ${CARRIER[want]()}`);
     } },
   { id: "page-connect", label: "Connect your bankML", command: "connect", icon: "⇌", defaultHidden: true,
@@ -1070,15 +1120,16 @@ const pageCommands = [
   { id: "page-model", label: "Free-CPU model", command: "cpu", aliases: ["freecpu"], icon: "▦", defaultHidden: true,
     description: "cpu [ternary|bonsai] - the model on the free CPU (Ternary-Bonsai-8B or the 1-bit Bonsai-8B); not \"model\", the field's own .model window",
     run(ctx) {
-      const sel = $("spacemodel"), want = (ctx.args[0] || "").toLowerCase();
-      if (!want) return ctx.print(`on the free CPU: ${sel.options[sel.selectedIndex].text}. cpu ternary · bonsai`);
-      if (!["ternary", "bonsai"].includes(want)) return ctx.print(`no model "${ctx.args[0]}": ternary or bonsai`, "err");
-      sel.value = want; sel.dispatchEvent(new Event("change")); ctx.print(`on the free CPU from now on: ${sel.options[sel.selectedIndex].text}`);
+      const want = (ctx.args[0] || "").toLowerCase(), name = { ternary: "Ternary-Bonsai-8B", bonsai: "Bonsai-8B, 1-bit" };
+      if (!want) return ctx.print(`on the free CPU: ${name[spaceKey()]}. cpu ternary · bonsai`);
+      if (!name[want]) return ctx.print(`no model "${ctx.args[0]}": ternary or bonsai`, "err");
+      setSettings({ spaceModel: want }); setMode("space"); ctx.print(`on the free CPU from now on: ${name[want]}`);
     } },
   { id: "page-status", label: "Status", command: "status", aliases: ["who"], icon: "≡", defaultHidden: true,
     description: "status - who answers, who speaks, where the model runs",
     run(ctx) {
       ctx.print(window.bankmlSpaceEngine.status());
+      if (!mode()) return ctx.print("no model is started: engine " + MODES.join(" · "));
       ctx.print(`the model runs on: ${SERVER_ENV[mode()]()}`);
       ctx.print(CARRIER[mode()]());
     } },
@@ -1131,19 +1182,25 @@ const pageCommands = [
     description: "logs - open the page's log (under Admin)",
     run(ctx) { if (window.bankmlMenu) window.bankmlMenu.open("logs"); ctx.print("the log is open, under Admin"); } },
 ];
-window.bankmlSpaceEngine.actions = pageCommands;
+// each page has the commands of what it offers
+const ONLY = { ask: ["page-connect", "page-load", "page-self", "page-gpu", "page-logs"], huggingbank: ["page-model", "page-signin", "page-signout"] };
+const elsewhere = Object.entries(ONLY).flatMap(([p, ids]) => (p === PAGE ? [] : ids));
+window.bankmlSpaceEngine.actions = pageCommands.filter((c) => !elsewhere.includes(c.id));
 
 (async () => {
-  $("endpoint").value = DEFAULT_ENDPOINT;
-  $("model").value = DEFAULT_MODEL;
-  $("model").addEventListener("change", markChosen);
-  $("spacemodel").value = settings.spaceModel === "bonsai" ? "bonsai" : "ternary";
+  if ($("endpoint")) $("endpoint").value = DEFAULT_ENDPOINT;
+  if ($("model")) { $("model").value = DEFAULT_MODEL; $("model").addEventListener("change", markChosen); }
   renderMode();
+  if (PAGE === "ask") {
+    mountField();
+    rage.loadFaq().then((f) => { faqNow = f; faqButtons(); }).catch((e) => log("warn", `the FAQ could not be read: ${e.message || e}`));
+    // the model is already kept here, so the visitor chose it before: it answers, and starts with the first question for it
+    if (await browseml.isCached().catch(() => false) && !current) setMode("browse", false);
+  }
   clientEnv();
   try { if (U().recognise) consentInfo.platform = U().recognise(await U().readHints()); } catch { /* hints refused */ }
   await loadPersona("bankml");
   refreshConsent();
   window.addEventListener("bankml:stats", () => { if (mode() === "browse") renderConsentControls(); });
-  mountCreds();
-  // the input field is mounted by mountField, when a model is chosen from the menu
+  if (PAGE === "huggingbank") mountCreds();
 })();

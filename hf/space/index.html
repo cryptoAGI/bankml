@@ -2,9 +2,8 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="utf-8" />
-  <!-- what this page may connect to: itself, Hugging Face (the free CPU Space, sign-in, providers, the model), the
-       Gradio client's CDN, the Savante persona on GitHub, and the visitor's own bankML on this machine -->
-  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://huggingface.co https://router.huggingface.co https://*.huggingface.co https://*.hf.co https://*.hf.space wss://*.hf.space https://cdn.jsdelivr.net https://raw.githubusercontent.com https://deltaverse.pythai.net http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'" />
+  <!-- what this page may connect to: itself, the Hub (which sibling Spaces are public), the background's origin -->
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://huggingface.co https://deltaverse.pythai.net; object-src 'none'; base-uri 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Why bankML — verified 1-bit and ternary AI on the CPU you already have</title>
   <meta name="description" content="1-bit and ternary language models on the CPU you already have: llama.cpp's exact answers, checked bit for bit, then faster. Zero-dependency Rust." />
@@ -16,7 +15,6 @@
   <meta name="color-scheme" content="dark" />
   <meta name="date" content="2026-10-07" />
   <link rel="canonical" href="https://deltaverse.pythai.net/bankml" />
-  <link rel="stylesheet" href="uif-space.css" />
   <link rel="alternate" type="text/plain" title="llms.txt" href="https://github.com/cryptoAGI/bankml/blob/main/llms.txt" />
   <!-- the DeltaVerse $ -->
   <link rel="icon" href="https://deltaverse.pythai.net/favicon.ico" sizes="16x16 32x32 48x48" />
@@ -88,553 +86,52 @@
   <link rel="stylesheet" href="space.css" />
 </head>
 
-<body>
+<body class="landing">
   <canvas id="mark" aria-hidden="true"></canvas>
   <canvas id="layer" aria-hidden="true"></canvas>
 
   <main>
-    <!-- ── component: the header ── -->
-    <header class="hero">
-      <div class="spaces" role="group" aria-label="the Spaces"><a href="https://huggingface.co/spaces/PYTHAI/savante" rel="noopener">Savante</a><span class="on" aria-current="page">bankML · stable</span><a data-space="PYTHAI/bankML-UIF" hidden>bankML UIF · experimental</a><a data-space="PYTHAI/browseML" hidden>browseML</a></div>
-      <div class="delta">Δ <a href="https://deltaverse.pythai.net" rel="noopener">deltaverse</a> · <a href="https://github.com/cryptoAGI" rel="noopener">cryptoAGI</a></div>
-      <h1>bankML</h1>
-      <p>Verified 1-bit and ternary language models on the CPU you already have.</p>
+    <!-- ── component: the header, the same on every page ── -->
+    <header class="top">
+      <a class="brand" href="index.html" aria-current="page">bankML</a>
+      <nav aria-label="bankML"><a href="ask.html">Ask</a><a href="faq.html">FAQ</a></nav>
     </header>
 
-    <!-- ── component: the menu (space-menu.js). Ask appears once a model is chosen ── -->
-    <nav class="tabs" id="menu" role="tablist" aria-label="bankML"><button type="button" role="tab" id="tab-models" aria-controls="panel-models" aria-selected="true" tabindex="0">Models</button><button type="button" role="tab" id="tab-ask" aria-controls="panel-ask" aria-selected="false" tabindex="-1" hidden>Ask</button><button type="button" role="tab" id="tab-faq" aria-controls="panel-faq" aria-selected="false" tabindex="-1">FAQ</button><button type="button" role="tab" id="tab-admin" aria-controls="panel-admin" aria-selected="false" tabindex="-1">Admin</button></nav>
-
-    <!-- ── component: the models (the landing). Choosing one opens Ask and the field (bankml-chat.js) ── -->
-    <div class="panel" role="tabpanel" id="panel-models" aria-labelledby="tab-models">
-      <section class="models">
-        <h2>Choose a model</h2>
-        <p class="lede">The field to ask in opens when you choose one. Each answer names who gave it.</p>
-        <div id="models">
-          <h3>bankML's own answers — verified, with a receipt</h3>
-          <div class="models-list">
-            <button type="button" data-mode="browse" aria-pressed="false"><b>Bonsai-1.7B, 1-bit</b><small>browseML: bankML in this browser, on your CPU · downloaded once, when you agree · private · free</small></button>
-            <button type="button" data-mode="local" aria-pressed="false"><b>Your own bankML</b><small>the model your <code>bankml serve</code> runs, on your machine · private · free</small></button>
-          </div>
-          <h3>Not bankML — no receipt</h3>
-          <div class="models-list">
-            <button type="button" data-mode="space" data-space-model="ternary" aria-pressed="false"><b>Ternary-Bonsai-8B</b><small>llama.cpp on Hugging Face's free CPU · answers at once · public · free</small></button>
-            <button type="button" data-mode="space" data-space-model="bonsai" aria-pressed="false"><b>Bonsai-8B, 1-bit</b><small>llama.cpp on Hugging Face's free CPU · answers at once · public · free</small></button>
-            <button type="button" data-mode="hf" aria-pressed="false"><b>Qwen3-8B, or one you name</b><small>a Hugging Face Inference Provider, under your account · your quota</small></button>
-          </div>
-        </div>
-      <div id="highlights" class="highlights" aria-label="bankML at a glance">
+    <!-- ── component: the landing: what bankML is, and the two ways on. No engine, no sign-in ── -->
+    <section class="hero" aria-labelledby="name">
+      <h1 id="name">bankML</h1>
+      <p>Verified 1-bit and ternary language models on the CPU you already have.</p>
+      <p class="ways"><a class="go" href="ask.html">Ask bankML</a><a class="go quiet" href="faq.html">Read the FAQ</a></p>
+    </section>
+    <section class="highlights" aria-label="bankML at a glance">
         <ul>
           <li><b>Verified before it speaks</b> — the model's sha256 checked against its pin, a receipt on every answer.</li>
           <li><b>The same bits as llama.cpp</b> — token for token, proven in every release, then faster.</li>
-          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 0.5.2 is the latest release. <a href="#faq-release">What's new</a></li>
+          <li><b>On the CPU you have</b> — one Rust crate, no dependencies; 0.5.2 is the latest release. <a href="faq.html#faq-release">What's new</a></li>
         </ul>
-      </div>
-      </section>
-    </div>
-
-    <!-- ── component: ask (bankml-chat.js). Hidden until a model is chosen ── -->
-    <div class="panel" role="tabpanel" id="panel-ask" aria-labelledby="tab-ask" hidden>
-    <section id="ask">
-     <h2>Ask bankML</h2>
-      <p class="mantra" id="mantra"></p>
-      <p class="asking">answers from <b id="asking">—</b> <button type="button" id="changemodel">change model</button></p>
-      <div class="speakers" role="radiogroup" aria-label="who speaks">
-        <span class="lbl">speaks as</span>
-        <label><input type="radio" name="speaker" value="bankml" checked> bankML</label>
-        <label><input type="radio" name="speaker" value="savante"> Savante</label>
-      </div>
-      <div id="anspanel" class="anspanel" role="group" aria-label="the chosen model">
-      <p class="carrier" id="modenote"></p>
-      <div id="spacerow" class="row">
-        <label class="spacemodel">model on the free CPU
-          <select id="spacemodel" aria-label="model on the free CPU">
-            <option value="ternary">Ternary-Bonsai-8B (llama.cpp)</option>
-            <option value="bonsai">Bonsai-8B, 1-bit (llama.cpp)</option>
-          </select></label>
-        <span class="status is-warn">Public: what you type is processed on the public Space Gregory-L/mindXhfgradio.</span>
-      </div>
-      <div id="browserow" class="row browserow" hidden>
-        <div id="browsecard" class="cscard" aria-live="polite">
-          <h3>browseML — bankML in this browser</h3>
-          <div id="browsestate"></div>
-          <p id="browsestatus" class="status" aria-live="polite"></p>
-          <progress id="browseprogress" max="1" value="0" hidden aria-label="loading"></progress>
-          <details class="cs-controls"><summary>CPU and RAM for browseML (kept in this browser)</summary><div id="browsectl"></div></details>
-          <p class="cs-note">The disk and cache controls (what browseML keeps, persistent storage, remove after this session, clear) are under Admin, in “This computer”.</p>
-        </div>
-      </div>
-      <div id="localrow" class="row" hidden>
-        <input id="endpoint" aria-label="your bankml serve address" spellcheck="false">
-        <button id="connect" type="button">connect</button>
-        <span id="localstatus" class="status"></span>
-        <div id="notfound" class="cscard nfcard" role="region" aria-label="your own bankML did not answer" hidden></div>
-        <details>
-          <summary>Start your own bankML for this page (Linux x86-64 with AVX2, or Windows in WSL2; free)</summary>
-          <ol>
-            <li><code>git clone https://github.com/cryptoAGI/bankml &amp;&amp; cd bankml &amp;&amp; ./install.sh --space</code> — builds bankML,
-              imports and verifies Bonsai-8B, and starts it so this page (<span id="origin"></span>) may talk to it. Already installed?
-              <code>git pull &amp;&amp; ./install.sh build start --space</code></li>
-            <li>Press <b>connect</b>. Your browser may ask to let this page reach devices on your local network: that is the
-              request for your own bankML on 127.0.0.1, and nothing else.</li>
-            <li><code>./install.sh start --no-space</code> takes the permission back.</li>
-          </ol>
-        </details>
-      </div>
-      <div id="hfrow" class="row" hidden>
-        <input id="model" aria-label="provider model (owner/name)" spellcheck="false">
-        <div id="credspanel" class="credspanel" aria-label="your credentials"></div>
-        <p class="status">Free Hugging Face accounts have no included inference credit since 2026-10-07: provider answers need PRO or purchased credits. No account? <a href="https://huggingface.co/join" rel="noopener" target="_blank">Create one on huggingface.co</a>.</p>
-      </div>
-      </div>
-      <div class="env" aria-label="environment">
-        <span><i>model runs on</i> <b id="env_server">—</b></span>
-        <span><i>this device</i> <b id="env_client">reading…</b></span>
-        <small>read in this browser, never sent</small>
-      </div>
-      <div class="counter" id="counter" aria-live="polite" hidden>
-        <span><i>session</i> <b id="c_in">0</b> in · <b id="c_out">0</b> out · <b id="c_turns">0</b> turns</span>
-        <span id="c_live" class="live"></span>
-        <span id="c_last" class="muted"></span>
-      </div>
-      <div class="chips" aria-label="example questions">
-        <button type="button" data-example="What makes your answers exact, in three sentences?">What makes it exact?</button>
-        <button type="button" data-example="What is a receipt, and how does this page check it?">What is a receipt?</button>
-        <button type="button" data-example="How fast are you on this computer, and what did you measure?">How fast here?</button>
-        <button type="button" data-example="Why 1-bit and ternary models?">Why 1-bit?</button>
-      </div>
-      <p class="askhint">Ask in the field at the bottom of the screen: <b>Enter</b> sends, <b>Shift+Enter</b> starts a new line.
-        Each answer opens in its own window; double-click its header to fill the screen.</p>
     </section>
-    </div>
+    <section class="install" aria-labelledby="install">
+      <h2 id="install">On your own machine</h2>
+      <pre><code>git clone https://github.com/cryptoAGI/bankml &amp;&amp; cd bankml &amp;&amp; ./install.sh</code></pre>
+      <p class="more"><a href="faq.html#faq-machine">what machine it needs</a> · <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/install.md">the install guide</a></p>
+    </section>
 
-    <!-- ── component: the FAQ ── -->
-    <div class="panel" role="tabpanel" id="panel-faq" aria-labelledby="tab-faq" hidden>
-      <section class="faq">
-        <h2>Questions people ask</h2>
-        <details open><summary>What is bankML?</summary><p>A runtime for 1-bit and ternary language models, written in Rust,
-          that runs them on an ordinary CPU and answers exactly as llama.cpp does — checked bit for bit — before any
-          speed counts. It serves the APIs your tools already use (Ollama's and OpenAI's) and puts a receipt on every answer.</p></details>
-        <details><summary>What does “verified” mean here?</summary><p>Before it listens, bankML hashes the whole model
-          file and compares it with a pin (a FORK.json naming its sha256 and where it came from); a guard refuses files
-          that would answer in nonsense. Every answer then carries a receipt: the sha256 of the model, the request and
-          the answer. This page recomputes the answer's hash and shows ✓ when it matches.</p></details>
-        <details><summary>How do I know it is exact?</summary><p>Each release runs a gate: oracles that record llama.cpp
-          b11192's own answers — tensors, dot products, whole conversations, sampled tokens, JSON grammars, logprobs —
-          and require bankML to match every one. The record of every run is published beside the release.
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/oracles.md">The oracles</a>.</p></details>
-        <details><summary>Which answers on this page are bankML's?</summary><p>Those from <b>browseML</b> (bankML in this
-          browser) and <b>your own bankML</b>, each with a receipt this page checks. <b>bankML · free CPU</b>, the tab that
-          answers at once, is Bonsai on Hugging Face's free CPU — llama.cpp, not bankML's engine, no receipt — on the
-          public Space Gregory-L/mindXhfgradio, asked as PYTHAI/savante asks it; every answer says so, and what you type
-          there is processed on that public Space. When that Space runs bankML itself and returns a receipt, this page
-          checks it. From <b>Hugging Face</b> a provider-hosted model speaks with the chosen persona, without bankML's
-          arithmetic or a receipt, under your own account; free accounts have no included inference credit since
-          2026-10-07, so that needs PRO or purchased credits.</p>
-          <p>Under every answer the page writes its delivery line — the prompt and completion tokens the engine counted,
-          the time to the first token, the speed, where it ran and the receipt's verdict. When no completion tokens were
-          counted it says “No delivery from the model” instead, and that turn is not added to the conversation.</p></details>
-        <details id="faq-browseml"><summary>What is browseML — bankML in this browser?</summary><p>bankML's own engine,
-          the same Rust code that runs <code>bankml serve</code>, compiled to WebAssembly and run by this page on your CPU.
-          Press <b>Download and verify</b> on its card and it downloads Bonsai-1.7B (1-bit, 248&nbsp;MB) once from its Hugging Face repository at a pinned
-          revision, keeps it in this browser's cache, and verifies it exactly as the native engine does — the GGUF guard,
-          then the sha256 of the whole file against its FORK.json — before it answers. Every answer carries the same receipt
-          <code>bankml serve</code> gives. Nothing is installed and nothing you ask leaves your computer.</p>
-          <p>It is exact before it is fast: the release check runs browseML against llama-server b11192's recorded answers
-          and requires the same text, token for token. Today it uses one thread (with WebAssembly SIMD) — about one to
-          two tokens a second on a two-core, 15-watt processor, slower than the native engine; the 8B models and full speed are in
-          <b>Your own bankML</b>.</p></details>
-        <details><summary>Who speaks — bankML or Savante?</summary><p><b>speaks as</b> chooses the persona: bankML, from
-          <code>sAGI/personas/bankml.persona</code> with the context of its own codebase, or Savante, from her own
-          repository's <code>savante.persona</code> (read at a pinned commit and refused unless its sha256 matches) with
-          the context of her designer, Professor Codephreak, and her family of repositories. Changing it starts a new
-          conversation. Who <i>answers</i> — the free CPU, browseML, your own bankML, or Hugging Face — is chosen separately, with the tabs over the conversation.</p></details>
-        <details><summary>How do I run my own bankML for this page?</summary><p>On Linux with AVX2:
-          <code>git clone https://github.com/cryptoAGI/bankml &amp;&amp; cd bankml &amp;&amp; ./install.sh --space</code>.
-          It builds bankML, imports and verifies Bonsai-8B (1.16&nbsp;GB), and lets this page reach it. Then press
-          <b>connect</b>. <code>./install.sh start --no-space</code> takes the permission back.</p></details>
-        <details><summary>Does my question leave my computer?</summary><p>Not in <b>Your own bankML</b> mode: the page talks
-          to 127.0.0.1, and bankML sends nothing anywhere. In provider mode, the question goes to the provider you chose,
-          on your Hugging Face account.</p></details>
-        <details><summary>Why is the first answer slow?</summary><p>A 1-bit 8B model reads its prompt at a few tokens per
-          second on a small CPU, and the first answer of a session reads the whole persona. Later turns reuse what was
-          read (the prompt cache), so they start much sooner.</p></details>
-        <details><summary>What machine do I need?</summary><p>Linux on x86-64 with AVX2 for the fast kernels (others fall
-          back to exact scalar code), about 2&nbsp;GB of free memory for the 1-bit 8B model, and 1.5&nbsp;GB of disk.
-          CI also builds and tests natively on ARM.</p></details>
-        <details><summary>Which models?</summary><p>Bonsai-8B (1-bit, Q1_0), Ternary-Bonsai-8B (Q2_0), Bonsai-1.7B,
-          SmolLM2-135M and mindX's own lineage model, each answered by bankML's own forward pass; other GGUF files through
-          llama.cpp behind the same gate. Imported models must carry an open licence.</p></details>
-        <details><summary>What does it cost?</summary><p>Your own bankML is free: your CPU, your electricity. bankML is
-          MIT or Apache-2.0. Provider mode uses your Hugging Face inference quota.</p></details>
-        <details><summary>Where is everything else?</summary><p>In the tabs here, and in
-          <a href="https://github.com/cryptoAGI/bankml">the repository</a>: the
-          <a href="https://cryptoagi.github.io/bankml/">documentation</a>, the
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/CHANGELOG.md">changelog</a> and the
-          <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results">gate records</a>.</p></details>
-      
-        <h3 class="faq-group">More about bankML</h3>
-        <details><summary>What's new — updated 20 December 2026</summary><div class="faq-body"><p>bankML 0.5.2 is the latest release: its 1-bit kernel runs on your graphics card in this browser and gives the processor's bits. Admin, "Test the card", runs it on yours and shows what it measured.
-          <a href="#faq-release">The releases, in full</a>.</p></div></details>
-        <details id="faq-release"><summary>Latest release: v0.5.2 — the card test shows and measures what it ran</summary><div class="faq-body"><p>Released 20 December 2026, after one run of the full release gate: all 71 stages passed. Page files and documents only: bankML's engine is 0.5.1's.</p>
-        <ul>
-          <li><strong>The result where you asked for it.</strong> Under "Test the card": the verdict, which press it was and when, and a table of what each case took.</li>
-          <li><strong>Measured.</strong> Each case runs five more times with every result checked again; the panel gives the rate and holds it against one token of Bonsai-1.7B (573,440 rows). No token is computed by the test, and the panel says so.</li>
-          <li><strong>Found with no setting taking part.</strong> The card is asked for with no options; "which card" and the share switch appear only once a usable card is found.</li>
-          <li><strong>Power.</strong> A browser gives a page no energy counter, so none is shown for your run. On our test machine the test drew 2.6 to 4.0 W against 1.6 to 2.3 W idle, with every row matching.</li>
-        </ul>
-        <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.5.2">the release</a> ·
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.5.2.txt">the gate record</a> ·
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/webgpu.md">WebGPU as bankML uses it</a></p>
-        <h4>v0.5.1 — the graphics card in the browser</h4>
-        <p>Released 20 December 2026; all 71 gate stages passed.</p>
-        <ul>
-          <li><strong>The 1-bit kernel on a browser's graphics card.</strong> Written as a WebGPU shader and as a WebGL 2 shader, it gave the CPU kernel's bits on
-            12,264 of 12,264 rows on our test machine's Radeon Vega 3. Only that card and a software renderer have been tried.</li>
-          <li><strong>Your card, tested here.</strong> Admin, "Test the card", runs the same kernel on your card (608 rows) and compares every result with the processor's.
-            A browser that hides the card's name is said to hide it: its own name is never shown as the card.</li>
-          <li><strong>A card that passes can compute a share.</strong> Where the browser offers WebGPU and threads, the engine tests the card itself and gives it a share
-            of each 1-bit matrix's rows. Answers were identical with the card off and on (12 of 12). <strong>No gain is claimed:</strong> on the Vega 3, speed and
-            joules per token stayed within the spread of the card off.</li>
-          <li><strong>What this device computed.</strong> Each answer counts the tokens read and written here and the card's part of them, held against the receipt.
-            Energy is not shown: a browser has no energy counter.</li>
-        </ul>
-        <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.5.1">the release</a> ·
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.5.1.txt">the gate record</a> ·
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/partial/0.5.0-browse-card-share.txt">the card's share, measured</a></p>
-        <h4>v0.5.0 — the hardware milestone opens</h4>
-        <p>Released 19 December 2026; all 71 gate stages passed. The first release of the hardware milestone, not the end of it.</p>
-        <ul>
-          <li><strong>The first graphics card that is not the test machine's.</strong> On a rented NVIDIA RTX 4090, driven through CUDA, bankML's 1-bit arithmetic gave the
-            CPU kernel's bits on every row of every 1-bit matrix of Bonsai-8B (1,400,832 rows) and Bonsai-1.7B (573,440 rows). No answer was generated on the card, and
-            bankML's own GPU component has no NVIDIA row yet: an upper bound on a future backend, not a speed bankML has.</li>
-          <li><strong>Measurements checked from outside.</strong> A script acting as the client counts the tokens, the time, the energy and the memory itself and compares
-            them with what the engine reports: 22 checks, all hold (27.10&nbsp;J reported against 27.13&nbsp;J read from the processor's counter).</li>
-          <li><strong>A meter that reads nothing says why.</strong> The cores' part and the whole computer's draw now give their reason (one core's counter only, plugged
-            in, no sensor) on the status page, the console and the power study. A mouse's or headset's battery is no longer added to the computer's draw.</li>
-          <li><strong>Kernels in this release's gate</strong> (AMD Ryzen 3 3200U, one thread): 1-bit level with llama.cpp's own (1.02×), ternary 9.6–9.8× faster per matrix, the same bits.</li>
-        </ul>
-        <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.5.0">the release</a> ·
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.5.0.txt">the gate record</a> ·
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md#an-nvidia-card-by-cuda-2026-12-19-after-0493">the NVIDIA card, measured</a></p>
-        <h4>v0.4.8 to v0.4.93</h4>
-        <p>Released 16 to 18 December 2026. None is faster at answering than 0.4.7: they show what bankML did and what it cost, and fix what it may take of the memory.</p>
-        <ul>
-          <li><strong>0.4.93: the tokenizer 3–4× faster,</strong> the same ids.</li>
-        <li><strong>0.4.91: what each answer cost.</strong> bankml serve's page and the console show a Power card: watts now, the last
-          answer's joules for reading and for writing, the energy per token against your usual, and the last 32 answers. Buttons go down
-          when pressed.</li>
-        <li><strong>0.4.9: a container's memory limit counts.</strong> bankML took the whole machine's free memory for its own, even inside a
-          container with a limit. With the 8B in 1,000 MB, 0.4.8 was stopped before it answered; 0.4.9 answers, slowly. Under a tight
-          limit it can choose the slower kernel where the fast one would just have fitted.</li>
-        <li><strong>0.4.8: who computed the answer.</strong> Each answer's record says how much of the writing the graphics card did and which
-          kernel ran. Connected to your own bankML, this page shows both. Made to help, our test machine's integrated graphics (Radeon Vega 3) slowed the 1.7B
-          down, from about 22 to 13 tokens per second.</li>
-        <li><strong>In this browser</strong> the engine is the latest release with a WebAssembly kernel: the fast native one needs processor instructions (AVX2) that a
-          web page cannot use.</li>
-      </ul>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.9">the release</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.4.9.txt">the gate record</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/partial/0.4.9-memory-cap.txt">the memory test</a></p>
-      <h4>v0.4.7</h4>
-      <p>Released 15 December 2026 with 0.4.5 and 0.4.6, which were never tagged.</p>
-      <ul>
-        <li><strong>1-bit answers 2.2–2.5× faster, the same bits.</strong> Four weights times four values have only 16 possible sums, so they
-          are looked up instead of added. Bonsai-8B on one thread of our test machine (AMD Ryzen 3 3200U: 2 cores, 4 threads, 15 W; 6 GB RAM): 1.31 → 3.09 tokens per second.</li>
-        <li><strong>On mindX's server</strong>, against 0.4.4 and with the same answer: reading 3.4 → 8.3 tokens per second, writing 2.5 → 6.9.</li>
-        <li><strong>Less electricity:</strong> an answer token of the 8B costs 2.0 joules on that machine where it cost 4.6. bankML now
-          reports reading and writing apart, and each receipt carries its answer's energy.</li>
-        <li><strong>What it costs:</strong> a second copy of the 1-bit weights in memory, about 1.1 GB for the 8B.
-          <code>BANKML_PACK=off</code> turns it off.</li>
-      </ul>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.7">the release</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.4.7.txt">the gate record</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md#the-1-bit-kernel-by-table-lookup-047-2026-12-15">the speed tests</a></p>
-      <h4>v0.4.4 and v0.4.3</h4>
-      <p>0.4.4 (15 October 2026) keeps every version of <code>.memory</code>. 0.4.3 (9 October 2026) brought bankML into the browser.
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/CHANGELOG.md">What changed, in full</a>.</p>
-      <h4>v0.4.2</h4>
-      <p>Released 8 October 2026 with 0.4.1, which was never tagged. Each item was checked against llama-server b11192
-        in the release gate.</p>
-      <ul>
-        <li><strong>Logprobs on Ollama's API.</strong> <code>/api/chat</code> and <code>/api/generate</code> take
-          <code>logprobs</code> and <code>top_logprobs</code> and return llama-server's numbers in Ollama's shape (19 of 19).</li>
-        <li><strong>Receipts that cover them.</strong> An answer with logprobs carries <code>logprobs_sha256</code>, the
-          hash of exactly what was received.</li>
-        <li><strong><code>max_tokens: 0</code> as llama-server answers it</strong> — one token and its probabilities (7 of 7).</li>
-        <li><strong>A request whose client has gone stops</strong>, and keeps what it computed; the ternary kernel runs on
-          the GPU bit for bit; CI builds and tests on ARM.</li>
-        <li><strong>The console and Savante:</strong> one theme with a dark-mode switch, Savante's exact calculator, and
-          <code>install.sh restart</code>.</li>
-      </ul>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.2">the release</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.4.2.txt">the gate record</a></p>
-      <h4>The milestone: v0.4.0 — native serving complete</h4>
-      <p>Released 7 October 2026, after one run of the full release gate in which every stage passed. Everything Savante
-        and mindX ask of llama-server is now answered by bankML's own engine, identical to llama-server b11192.</p>
-      <ul>
-        <li><strong>1-bit at llama-server's speed.</strong> In the pinned 8B test, bankML was at least as fast in all
-          three rounds (median 2.02 against 0.77 tokens per second under the same load), and every answer was identical.
-          The default engine is now bankML's own for 1-bit as well as ternary models.</li>
-        <li><strong>A smaller conversation memory.</strong> A <code>q8_0</code> cache with llama.cpp's own Hadamard
-          rotation: 53&nbsp;% of the memory, the same answers (6 of 6).</li>
-        <li><strong>The serving contract.</strong> The context limit, saved and restored slots, a prompt cache for
-          conversations that take turns, and token probabilities, each identical to llama-server's.</li>
-        <li><strong>It shows its work.</strong> A status page on the engine's own address (CPU, memory, disk, GPU, its
-          log). The console opens on the ultimate input field and has Engine, Diagnostics and Thesis tabs. A
-          <em>scientific diagnostic</em> writes every token's probability from both engines to 18 decimals: 32 of 32
-          bit-equal, difference <code>0.000000000000000000</code>.</li>
-        <li><strong>Kernels on the test machine (Ryzen 3 3200U), three threads:</strong> 1-bit level with llama.cpp's own (1.02×), ternary
-          8.9× faster, the same bits.</li>
-      </ul>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/releases/tag/v0.4.0">the release</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/CHANGELOG.md">what changed, in full</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/results/0.4.0.txt">the gate record</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md#1-bit-decode-against-llama-server-040">the speed test, with the machine's load</a></p></div></details>
-        <details id="faq-thesis"><summary>The thesis — Professor Codephreak and Gregory L. Magnusson</summary><div class="faq-body"><p>bankML is built to test its authors' design intent, stated in their own words over the course of the project.
-        Every release is measured against it. <strong>Exact and precise first, then efficient and optimized:</strong>
-        the same bits as the reference, every value held to its last bit and every measurement stated with its
-        resolution; then the CPU you already have, used well, and speed that counts only once the oracle passes.</p>
-      <ol>
-        <li><strong>Port what works, and only what works.</strong> "We prototyped in python and we switch to rust from
-          working architecture." A proven system's behaviour is the specification, so exactness against its compiled
-          code comes first.</li>
-        <li><strong>Optimization, succinct, and verified response.</strong> Speed is measured, never quoted. The runtime is one
-          crate with no dependencies. A model that cannot be verified does not answer.</li>
-        <li><strong>The standing machine is the CPU you already have.</strong> One server powers one autonomous AI
-          system for about a dollar a day. Accelerators are rented for events, not owned.</li>
-        <li><strong>Consume the inference, and prefer the better answer.</strong> "A better answer is more important than
-          speed where speed under one minute is fine for now". That is why the better ternary model is the one made fast.</li>
-        <li><strong>Know the limit, and code around it.</strong> The guard refuses, with its reason, a file that would
-          answer in nonsense. Where the reference is slow, the answer is a new kernel, not acceptance.</li>
-        <li><strong>Improve by increments, with the oracle in the loop.</strong> A speed counts only when every oracle has
-          passed on the same code; the rejected variants are kept as evidence.</li>
-        <li><strong>Use the machine at hand.</strong> Every number was taken on one small machine: an AMD Ryzen 3 3200U (2 cores, 4 threads, 2.6 GHz, 15 W) with 6 GB of RAM. Where the machine
-          disturbs a measurement, the record says so.</li>
-        <li><strong>Prove the data; keep the data.</strong> What travels is a commitment (a sha256, a CID, a Merkle root),
-          never the data itself.</li>
-      </ol>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/TECHNICAL.md#thesis--professor-codephreak-and-gregory-l-magnusson">the Thesis, in full, with its sixteen contributions</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md">the argument, with the contemporary field</a> ·
-        <a href="https://rage.pythai.net/savante-reads-the-bankml-thesis/">Savante reads the bankML thesis</a> ·
-        <a href="https://rage.pythai.net/bankML-thesis">hear it read</a></p></div></details>
-        <details id="faq-advantages"><summary>The advantages</summary><div class="faq-body"><h3>1. It is fast where it matters most</h3>
-      <p>llama.cpp has no fast x86 code for ternary weights; it falls back to plain C. bankML wrote the missing
-        kernel. Each matrix is <strong>9.4–10× faster</strong>, and whole answers on the ternary model come out at
-        <strong>about 8× llama-server's speed</strong> (2.3–2.4 tokens/s against 0.30 on the same machine). The
-        ternary model gives the better answers of the two, so this is the speed that counts.</p>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/PERFORMANCE.md">PERFORMANCE.md</a> ·
-        the kernel: <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/q2_0.md">modules/q2_0.md</a>,
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/bankML/q2_0.rs"><code>bankML/q2_0.rs</code></a></p>
-
-      <h3>2. It is exact, and proves it</h3>
-      <p>Speed only counts if the numbers are the same. Every kernel, the tokenizer, the chat templates, the
-        samplers and whole conversations are checked against llama.cpp b11192's own compiled code. These checks are
-        called <strong>oracles</strong>, and a release ships only when every oracle passes in its <strong>release
-        gate</strong>.</p>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/oracles.md">oracles.md</a> · the gate:
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/testing/release_gate.sh"><code>testing/release_gate.sh</code></a>
-        and its records in <a href="https://github.com/cryptoAGI/bankml/tree/main/testing/results"><code>testing/results/</code></a></p>
-
-      <h3>3. It refuses to answer from a model it cannot verify</h3>
-      <p>Before a model answers, three gates run. A <strong>guard</strong> reads the file's header and refuses
-        known-bad files. A <strong>pin</strong> checks the file's sha256 against the record of where it came from.
-        The <strong>oracle</strong>, run ahead of time, has proven the arithmetic. Each answer then carries a
-        <strong>receipt</strong> with the model's sha256 and the hashes of the request and the answer.</p>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/TECHNICAL.md#iii1-verified-response-three-gates-before-an-answer">TECHNICAL.md §III.1</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md#9-receipts-and-how-to-check-an-answer">receipts (usage.md §9)</a> ·
-        the guard: <a href="https://github.com/cryptoAGI/bankml/blob/main/bankML/gguf.rs"><code>bankML/gguf.rs</code></a> ·
-        the pin: <a href="https://github.com/cryptoAGI/bankml/blob/main/bankML/sha256.rs"><code>bankML/sha256.rs</code></a></p>
-
-      <h3>4. It is small and has nothing to install around it</h3>
-      <p>bankML is one Rust crate with <strong>zero external dependencies</strong>. The GGUF reader, sha256, f16
-        maths, the thread pool, the HTTP server and every kernel are written in the crate. You get one binary and
-        nothing else to trust.</p>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/README.md">one page per source file</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/Cargo.toml"><code>Cargo.toml</code></a></p>
-
-      <h3>5. It speaks the languages your tools already use</h3>
-      <ul>
-        <li>the <strong>OpenAI</strong> chat API (<code>/v1/chat/completions</code>), streamed or not —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/serve.md">serve.md</a></li>
-        <li>the <strong>Ollama</strong> API (<code>/api/chat</code>, <code>/api/generate</code>, a registry of pinned
-          models), so programs written for Ollama work unchanged —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/OLLAMA.md">OLLAMA.md</a></li>
-        <li>a <strong>C library</strong> (<code>libbankml</code>) for C, C++, Python, Go or Swift programs —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/CAPI.md">CAPI.md</a></li>
-        <li><strong>JSON mode and JSON schemas</strong>: answers forced into a shape you choose —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/grammar.md">grammar.md</a>,
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/schema.md">schema.md</a></li>
-      </ul>
-
-      <h3>6. It measures itself</h3>
-      <p>bankML reports its own time to first token, tokens per second and, where the machine allows, the energy
-        each token costs. It also limits how much of a graphics card it may use.</p>
-      <p class="more"><a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/metrics.md">metrics.md</a> ·
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/console.md">console.md</a> · the GPU:
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/gpu.md">gpu.md</a></p></div></details>
-        <details><summary>bankML in one paragraph</summary><div class="faq-body"><p>bankML runs language models on the computer you already have: a low-power machine of two cores and 6 GB of RAM, a small server, no graphics card
-        needed. It specialises in <strong>1-bit and ternary models</strong>, which store each weight in one or two
-        bits instead of sixteen. An 8-billion-parameter model then fits in 1.2 GB (1-bit) or 2.3 GB (ternary). bankML
-        gives <strong>exactly the same answers as llama.cpp</strong>, the reference engine, and checks that it does,
-        bit for bit, before it is allowed to be faster. Every answer carries a <strong>receipt</strong> that says
-        which model file produced it.</p>
-      <div class="stats">
-        <div class="stat"><b>9.4–10×</b><span>faster per ternary matrix than llama.cpp</span></div>
-        <div class="stat"><b>≈ 8×</b><span>whole ternary answers vs llama-server</span></div>
-        <div class="stat"><b>0</b><span>external dependencies</span></div>
-        <div class="stat"><b>bit-exact</b><span>against llama.cpp b11192</span></div>
-      </div>
-      <p class="more">the full story: <a href="https://github.com/cryptoAGI/bankml#readme">README</a> · the technical
-        report: <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/TECHNICAL.md">TECHNICAL.md</a></p></div></details>
-        <details><summary>bankML, in its own words</summary><div class="faq-body"><p>The console that talks to bankML speaks as bankML itself, from its persona file,
-        <a href="https://huggingface.co/spaces/PYTHAI/bankml/blob/main/sAGI/personas/bankml.persona"><code>sAGI/personas/bankml.persona</code></a>.
-        It knows its own use only from measurement: each question carries a SELF block of what bankML measured at that moment, and a value it did not measure it says it did not measure.</p>
-      <p style="font-size:22px;color:#fff;margin:.6em 0">“The same bits first, then the speed.”</p>
-      <p><strong>Its oath.</strong> I answer only from verified weights. What I cannot reproduce exactly I refuse, with the reason. Every answer carries its receipt, and what I say about my own use I have measured.</p>
-      <p class="more">the persona's sources: README's design goals and the thesis ·
-        <a href="https://huggingface.co/spaces/PYTHAI/bankml/blob/main/sAGI/console.py">the console (<code>sAGI/console.py</code>)</a></p></div></details>
-        <details><summary>This Space is the source</summary><div class="faq-body"><p>Every file of bankML is here: the Rust engine (<code>bankML/</code>), the C API (<code>capi/</code>), the oracles and
-        the release gate (<code>testing/</code>), the tools, the docs and Savante's UI (<code>sAGI/</code>) —
-        <a href="https://huggingface.co/spaces/PYTHAI/bankml/tree/main">browse the files</a>. The source of record is
-        <a href="https://github.com/cryptoAGI/bankml">github.com/cryptoAGI/bankml</a>.</p>
-      <p><strong>Talk to bankML yourself.</strong> On a Linux machine with AVX2:</p>
-      <p><code>git clone https://github.com/cryptoAGI/bankml &amp;&amp; cd bankml &amp;&amp; ./install.sh</code><br>
-        then <code>python3 sAGI/console.py</code> and open <code>http://127.0.0.1:7875</code>.</p>
-      <p class="more">the live engine here: this Space already carries its <code>Dockerfile</code> and
-        <code>hf/start.sh</code> (bankML serving the ternary Bonsai-8B, the console in front, public and read-only);
-        it runs once the Space is switched to Docker hardware</p></div></details>
-        <details><summary>What people use it for</summary><div class="faq-body"><table class="table">
-        <tr><td>A private assistant on your own machine</td><td>Savante, a chat page on <code>127.0.0.1:7873</code>, answered by bankML —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md#4-talk-to-savante">usage.md §4</a>,
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/playback.md">playback.md</a></td></tr>
-        <tr><td>The engine behind mindX</td><td>mindX's default model server on its VPS since 4 October 2026, in place of Ollama —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/OLLAMA.md">OLLAMA.md</a></td></tr>
-        <tr><td>A drop-in Ollama or OpenAI server</td><td><code>bankml serve --native --registry</code> —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md#6a-ollamas-api">usage.md §6a</a>,
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/install.md">install.md</a></td></tr>
-        <tr><td>Your own model, verified</td><td><code>bankml convert</code> (safetensors → GGUF, byte-identical to llama.cpp's) and
-          <code>bankml create</code> (a persona layer from a Modelfile) —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/convert.md">convert.md</a>,
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/create.md">create.md</a></td></tr>
-        <tr><td>Structured answers for programs</td><td>JSON mode, JSON schemas and grammars —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md#json-mode-and-grammars-033">usage.md</a></td></tr>
-        <tr><td>Inference inside another program</td><td><code>libbankml</code> and <code>bankml.h</code> —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/CAPI.md">CAPI.md</a></td></tr>
-        <tr><td>Agents with a provable history</td><td>receipts, Merkle commitments of the conversation, THOT bundles and iNFTs —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md#8a-proof-of-data-without-the-data">usage.md §8a</a>,
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md#8e-inft-mint-an-agent-load-one-from-a-token">§8e</a></td></tr>
-        <tr><td>Meaning search over notes</td><td>bge-m3 embeddings fused with keyword search —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/embedding.md">embedding.md</a></td></tr>
-      </table>
-      <p class="more">new here? start with <code>./install.sh</code>:
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md#1-install">usage.md §1</a></p></div></details>
-        <details><summary>How Rust helps bankML go fast and stay exact</summary><div class="faq-body"><p>Rust lets bankML write code as close to the hardware as C, while the compiler checks much of what C leaves
-        to the programmer.</p>
-      <ul>
-        <li><strong>Direct access to the CPU's vector instructions.</strong> The kernels use AVX2 through
-          <code>std::arch</code>, compiled with <code>#[target_feature(enable = "avx2,fma,f16c")]</code>. bankML checks
-          at run time which instructions the CPU has, so one binary runs everywhere and uses the fast path where it
-          can. — <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/q1_0.md">q1_0.md</a>,
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/q2_0.md">q2_0.md</a></li>
-        <li><strong>No hidden costs.</strong> No garbage collector and no runtime pauses. Iterators and fixed-size
-          chunks (<code>as_chunks</code>) compile down to plain loops, which lets the compiler drop bounds checks
-          inside the hot kernels.</li>
-        <li><strong>Safe threads, the same bits on any thread count.</strong> The thread pool hands out rows from an
-          atomic counter. Ownership rules guarantee each output chunk has exactly one writer, so threads can never
-          race, and the answer does not depend on how many threads ran. —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/par.md">par.md</a>,
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/bankML/par.rs"><code>bankML/par.rs</code></a></li>
-        <li><strong><code>unsafe</code> kept in small, named places.</strong> The memory map, the vector intrinsics and
-          the GPU loader carry documented safety contracts behind safe functions; the compiler checks the rest. —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/modules/gguf.md">gguf.md</a></li>
-        <li><strong>Zero-copy model loading.</strong> The model file is memory-mapped, and the kernels read the
-          weights straight from the mapping. — <a href="https://github.com/cryptoAGI/bankml/blob/main/bankML/gguf.rs"><code>bankML/gguf.rs</code></a></li>
-        <li><strong>Hostile files handled safely.</strong> All header arithmetic is checked (<code>checked_add</code>,
-          <code>checked_mul</code>), so a malformed file is refused with a reason instead of crashing.</li>
-        <li><strong>Whole-program optimisation.</strong> Release builds use link-time optimisation, one
-          code-generation unit and abort-on-panic: one small, fast binary. —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/Cargo.toml"><code>Cargo.toml</code></a></li>
-        <li><strong>A pinned toolchain.</strong> Rust 1.99 is pinned, so a build today gives the same machine code as
-          a build next month, which an exactness project needs. —
-          <a href="https://github.com/cryptoAGI/bankml/blob/main/rust-toolchain.toml"><code>rust-toolchain.toml</code></a></li>
-      </ul></div></details>
-        <details><summary>Where it is going</summary><div class="faq-body"><p>The road is laid out release by release in
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/TODO.md">TODO.md</a>, and each step counts only once
-        its oracle passes.</p>
-      <ul>
-        <li><strong>0.3.7</strong> (released): llama-server's whole sampler chain, bankML measuring itself, a GPU
-          limiter, and the bankML console.</li>
-        <li><strong>0.3.8</strong> (released): llama-server's behaviour at the context limit, saved and restored
-          conversations (slots), a prompt cache so conversations taking turns each keep their context, and token
-          probabilities, streamed or not.</li>
-        <li><strong>0.4.0, the milestone</strong> (released 7 October 2026): native serving complete. bankML answers
-          everything Savante and mindX ask of llama-server, and its own engine is chosen by default for both 1-bit and
-          ternary models.</li>
-        <li><strong>0.4.7</strong> (released 15 December 2026): 1-bit answers 2.2–2.5× faster than 0.4.6, the same bits, and energy measured
-          for reading and writing apart.</li>
-        <li><strong>0.4.8 to 0.4.93</strong> (released 16 to 18 December 2026): each answer says what the graphics card and the kernel did and what it cost in energy, a container's memory limit counts, and the tokenizer is 3–4× faster.</li>
-          <li><strong>0.5.0</strong> (released 19 December 2026): the hardware milestone opens. A rented NVIDIA card gives the same bits, and the measurements are checked from outside.</li>
-          <li><strong>0.5.1 and 0.5.2</strong> (released 20 December 2026): the 1-bit kernel on a browser's graphics card, bit-exact; a card that passes can compute a share, with no gain claimed; the card test shows and measures what it ran.</li>
-          <li><strong>0.5.x, hardware:</strong> a CUDA backend, ARM phones and tablets (NEON), newer x86 instructions (AVX-512), and several graphics cards.</li>
-          <li><strong>1.0.0:</strong> llama.cpp is needed only as the oracle in the gate, never at run time. bankML runs
-          at llama.cpp's speed or better on every supported format, its interfaces are stable, and receipts are
-          signed.</li>
-      </ul></div></details>
-        <details><summary>Our hope for bankML</summary><div class="faq-body"><p>We hope bankML shows that a capable, private AI does not need a data centre or a graphics card: that an
-        eight-billion-parameter model can run on the small computer in front of you and give answers you can check. We want
-        every speed claim to come with proof that the numbers are the same, so that "faster" always means faster
-        <em>and</em> correct. We hope the ternary kernel goes back upstream to llama.cpp, so everyone benefits from it.
-        We want bankML to become the dependable, verifiable engine under Savante, mindX and the agents built on them.
-        And we want it to stay small enough that one person can read all of it.</p>
-      <p class="more">the authors' own words:
-        <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/TECHNICAL.md#thesis--professor-codephreak-and-gregory-l-magnusson">the Thesis</a> ·
-        the argument in full, with the contemporary field: <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md">the thesis</a> ·
-        among other engines and papers: <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/research.md">research.md</a> ·
-        how it was built: <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/BUILD_HISTORY.md">BUILD_HISTORY.md</a></p></div></details>
-      </section>
-    </div>
-    <!-- ── component: admin — this computer (space-dashboard.js) and this page's log (space-menu.js) ── -->
-    <div class="panel" role="tabpanel" id="panel-admin" aria-labelledby="tab-admin" hidden>
-      <section id="dash" class="dash" aria-label="This computer: controls and diagnostics"></section>
-      <section class="logs" id="logs">
-        <h2>This page's log</h2>
-        <p class="quiet-note">What this page did, newest last: connections to your bankML, questions, the time to the
-          first token, receipt checks, errors. It stays in this browser tab; nothing is sent anywhere.</p>
-        <div class="logtools"><button type="button" id="logcopy">copy</button><button type="button" id="logclear">clear</button></div>
-        <ol id="pagelog" class="pagelog"><li class="empty">nothing yet — connect, or ask a question</li></ol>
-      </section>
-    </div>
-
-    <!-- ── component: the footer ── -->
+    <!-- ── component: the footer, the same on every page ── -->
     <footer>
-    <div class="social">
-      <a href="https://github.com/cryptoAGI/bankml" rel="noopener" aria-label="bankML on GitHub">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        cryptoAGI/bankml
-      </a>
-      <a href="https://github.com/cryptoAGI/bankML-UIF" rel="noopener" aria-label="bankML UIF on GitHub">
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        cryptoAGI/bankML-UIF
-      </a>
-      <a href="https://x.com/aiosml" rel="noopener" aria-label="aiosml on X">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-        @aiosml
-      </a>
-    </div>
-    <p><a href="https://huggingface.co/spaces/PYTHAI/savante">Savante</a> — the oversight office bankML serves ·
-      <a href="https://huggingface.co/spaces/PYTHAI/bankml">bankML on Hugging Face</a> (this stable Space) ·
-      <span data-space-item hidden><a data-space="PYTHAI/bankML-UIF">bankML UIF</a>, the experimental edition ·</span>
-      <span data-space-item hidden><a data-space="PYTHAI/browseML">browseML</a>, bankML in the browser ·</span>
-      <a href="https://github.com/minaiml">minaiml</a> (<a href="https://huggingface.co/spaces/PYTHAI/minaiml">Space</a>), language models in miniature ·
-      <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md">thesis</a></p>
-    <p class="licence">Licences: the page's core (this page, bankml-chat.js, browseML, the input field) is MIT OR Apache-2.0
-      (the input field's bundle MIT); the credential module <code>bankml-creds.js</code> — Hugging Face sign-in, the token's
-      storage, the only code that sends it — is <b>GPL-3.0-only</b> (<a href="bankml-creds-LICENSE.txt">licence</a>), in its own
-      file the core never imports: bankML's rule for code that makes, holds or checks a secret, so no build can ship a
-      modified, closed copy of what handles your credentials. The page works without it, with no sign-in.</p>
-    <p>bankML · MIT OR Apache-2.0 · Professor Codephreak · Gregory L. Magnusson · the substrate: DeltaVerse (MIT) ·
-      <a href="https://deltaverse.pythai.net/bankml">deltaverse.pythai.net/bankml</a></p>
-  </footer>
+      <p class="social">
+        <a href="https://github.com/cryptoAGI/bankml" rel="noopener" aria-label="bankML on GitHub"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> cryptoAGI/bankml</a>
+        <a href="https://github.com/cryptoAGI/bankML-UIF" rel="noopener" aria-label="bankML UIF on GitHub"><svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg> cryptoAGI/bankML-UIF</a>
+        <a href="https://x.com/aiosml" rel="noopener" aria-label="aiosml on X"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> @aiosml</a>
+      </p>
+      <p>also here: <a href="huggingbank.html">huggingbank</a> · <a href="https://huggingface.co/spaces/PYTHAI/savante">Savante</a>
+        <span data-space-item hidden>· <a data-space="PYTHAI/browseML">browseML</a></span>
+        <span data-space-item hidden>· <a data-space="PYTHAI/bankML-UIF">bankML UIF</a>, experimental</span>
+        · <a href="https://github.com/minaiml">minaiml</a>
+        · <a href="https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md">thesis</a>
+        · <a href="https://deltaverse.pythai.net/bankml">DeltaVerse</a></p>
+      <p class="licence">bankML · MIT OR Apache-2.0 · Professor Codephreak · Gregory L. Magnusson ·
+        <a href="faq.html#faq-licence">licences</a></p>
+    </footer>
   </main>
 
   <!-- the background (space-ground.js), on DeltaVerse's engine -->
@@ -645,19 +142,5 @@
   <script src="https://deltaverse.pythai.net/engine/ngn/emergent-menu.js?v=09912494"></script>
   <script src="space-ground.js"></script>
   <script src="space-menu.js"></script>
-  <!-- what is happening now (bankml-chat.js): downloading, verifying, reading the prompt, writing -->
-  <div id="activity" class="activity" role="status" aria-live="polite" hidden>
-    <span class="act-dot" aria-hidden="true"></span><span id="activity-text"></span>
-    <span class="act-bar" hidden><i id="activity-bar"></i></span>
-  </div>
-  <!-- the ultimate input field (ultimate-bankml-ui, space-mount; its cypherpunk4096 edition is github.com/cryptoAGI/bankML-UIF: src/space/main.tsx): its bundle loads here,
-       and bankml-chat.js mounts it in #uif-root when a model is chosen from the menu, not before -->
-  <div id="uif-root"></div>
-  <script src="uif-space.js"></script>
-  <!-- the credential module: Hugging Face sign-in and the token, GPL-3.0-only, in its own file the core never imports
-       (bankml-creds.js; licence: bankml-creds-LICENSE.txt). The page works without it, with no sign-in. -->
-  <script type="module" src="bankml-creds.js" data-bankml-creds></script>
-  <script type="module" src="bankml-chat.js"></script>
-  <script type="module" src="space-dashboard.js"></script>
 </body>
 </html>

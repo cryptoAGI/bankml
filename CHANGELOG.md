@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### The Space as four pages
+
+**bankML's Hugging Face Space separates what it was mixing.** Page files, one test and documents only: no Rust changed.
+
+- **Four pages.** A landing that only introduces; **Ask**, which is bankML alone (browseML and your own `bankml serve`);
+  the **FAQ**; and **huggingbank**, for the models Hugging Face runs and the sign-in they need. Old links go on to the new pages.
+- **The FAQ answers first.** Ask's field searches the FAQ in the page, with no model. An entry that clearly answers is
+  shown word for word, marked "from the FAQ · no model · no receipt", with "Ask the model" under it. It works before any
+  model is started. A score alone never counts as an answer; `testing/test_space_rage.mjs` holds the cases and compares the
+  ranking with `sAGI/ragesearch.py`.
+- **What a model is sent:** the persona, what was measured, and the FAQ passages that match. The "full" prompt, which
+  added a background description, and its switch under Admin are gone ("lean" was already the default).
+- **The sign-in is only on huggingbank.** `testing/creds_split.py` now fails if another page loads the credential module
+  or may connect to a provider.
+- **Fixed:** the GitHub and X icons in the footer, drawn 880 pixels wide since the page's styles moved to their own file; the
+  field covering the controls under it; response windows covering the card that starts a model.
+- **FAQ text corrected:** browseML uses the cores the browser allows (it said one thread); no graphics card is needed;
+  the licences and how the FAQ answers have entries of their own.
+
 ### The oracles page brought up to date
 
 [docs/oracles.md](docs/oracles.md) said its latest record was 0.3.6's and marked 0.3.7 and 0.3.8 unreleased. It now
@@ -20,7 +39,6 @@ hardware milestone is listed in §6.
 - The experimental interface has a public repository, [cryptoAGI/bankML-UIF](https://github.com/cryptoAGI/bankML-UIF)
   (its `main` is the cypherpunk4096 edition live at [PYTHAI/bankML-UIF](https://huggingface.co/spaces/PYTHAI/bankML-UIF)),
   linked from the README, the Space's README and footer, [hf/README.md](hf/README.md) and llms.txt.
-
 ## 0.5.2 — 2026-12-20 — the card test shows and measures what it ran
 
 **Admin's "Test the card" says what it did.** Its result is under the button, with a table of what each case took,

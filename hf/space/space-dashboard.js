@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // The page behind the input field: this computer's controls and diagnostics. What the visitor's own machine gives
-// bankML (threads, memory for the context, the length of an answer, a lean or full prompt), what it measured
+// bankML (threads, memory for the context, the length of an answer), what it measured
 // (each answer's prompt and generation speed, time to first token, the engine's memory, the browser's storage),
 // and what to change, worked out from those measurements. The same report is T mode's `diag` (window.bankmlDiag).
 // Reads window.bankmlStats and window.bankmlSettings (bankml-chat.js); everything stays in this browser.
@@ -30,8 +30,8 @@ async function refreshStorage() {
   try { kept = await fetcher.keptFiles(); } catch { kept = []; }
   persistedNow = await fetcher.persisted();
 }
-// the prompt of whoever speaks now (bankML or Savante), lean and full, as bankml-chat.js built it: an estimate
-const promptSize = () => { const p = window.bankmlStats && window.bankmlStats.prompt; return p ? { who: p.speaker, lean: tokensOf(p.lean), full: tokensOf(p.full) } : { who: "the persona", lean: 0, full: 0 }; };
+// the persona of whoever speaks now (bankML or Savante), in tokens: an estimate
+const promptSize = () => { const p = window.bankmlStats && window.bankmlStats.prompt; return p ? { who: p.speaker, tokens: tokensOf(p.chars) } : { who: "the persona", tokens: 0 }; };
 // the threads the engine can take here: every core up to browseML's cap when isolated, else one
 const maxThreads = () => browseml.threads();
 
@@ -90,19 +90,16 @@ function advice(S, st) {
     else if (st.browse && st.browse.threads < maxThreads()) out.push(["ok", `${st.browse.threads} of ${maxThreads()} threads in use${cores > maxThreads() ? ` (bankML in this browser takes at most ${browseml.MAX_THREADS} of the ${cores} cores)` : ""}. More threads answer faster; fewer leave the computer free for other work.`]);
     if (!st.browse) out.push(["warn", `browseML is not loaded: Load downloads ${MB(browseml.MODEL.bytes)} once, then it starts in seconds from this browser's cache.`]);
     if (last && last.prompt_tps) {
-      const next = (S.lean ? persona.lean : persona.full) + 40;
+      const next = persona.tokens + 40;
       out.push(["ok", `Reading speed ${fmt(last.prompt_tps, 1)} tokens/s: a new conversation's first answer reads about ${next} tokens of ${persona.who}'s persona first — about ${fmt(next / last.prompt_tps, 0)} s. Later answers in the same window read only what is new (${last.cache_n ?? 0} tokens were reused last time).`]);
     }
-    if (!S.lean && persona.full) out.push(["warn", `The full prompt adds ${persona.who}'s context summary: about ${persona.full - persona.lean} more tokens to read before every new conversation. “Lean” keeps only the persona and still adds the passages that match each question.`]);
     const more = isolated && st.browse && st.browse.threads < maxThreads();
     if (last && last.gen_tps && last.gen_tps < 1) out.push(["warn", `Writing at ${fmt(last.gen_tps, 2)} tokens/s: close other busy tabs, ${more ? "raise the threads, " : ""}or shorten answers (now ${S.maxTokens} tokens at most).`]);
     const kv = S.ctx * KV_BYTES_PER_TOKEN, dev = navigator.deviceMemory ? navigator.deviceMemory * 1e9 : null;
     if (dev && browseml.MODEL.bytes + kv > dev * 0.5) out.push(["warn", `Context ${S.ctx} reserves ${MB(kv)} for its cache, beside the ${MB(browseml.MODEL.bytes)} model, on a device that reports about ${navigator.deviceMemory} GB: a smaller context leaves more for the rest.`]);
     if (storage && storage.quota && storage.usage / storage.quota > 0.8) out.push(["warn", `This site's storage is ${fmt(100 * storage.usage / storage.quota, 0)} % full: the browser may evict the cached model.`]);
   }
-  if (mode === "local" && !(st.local && st.local.verified && st.local.verified.guard === "play")) out.push(["warn", "Your own bankML is not connected: start it with ./install.sh start --space, then connect (who answers: your own bankML)."]);
-  if (mode === "hf") out.push(["warn", "A provider answers: not bankML, no receipt, and free Hugging Face accounts have no included inference credit since 2026-10-07. browseML is free and verified."]);
-  if (mode === "space") out.push(["warn", "The free CPU answers: Bonsai on Hugging Face's free CPU, llama.cpp, not bankML's engine, no receipt; what you type goes to a public Space. browseML (bankML in this browser) gives verified answers with a receipt."]);
+  if (mode === "local" && !(st.local && st.local.verified && st.local.verified.guard === "play")) out.push(["warn", "Your own bankML is not connected: start it with ./install.sh start --space, then connect."]);
   if (!out.length) out.push(["ok", "Nothing to change: the measurements look healthy."]);
   return out;
 }
@@ -156,9 +153,7 @@ function render() {
          : [["engine", "browseML not loaded"], ["model", `${browseml.MODEL.title}, ${MB(browseml.MODEL.bytes)}`], ["in this browser's cache", storage && storage.model ? "yes" : "no"]])
     : mode === "local"
     ? (st.local ? [["engine", `your bankml serve at ${st.local.endpoint}`], ["model", st.local.verified?.name || "—", st.local.verified?.guard === "play" ? "ok" : "warn"], ["round trip", fmt(st.local.rtt_ms, 0, " ms")]] : [["engine", "your own bankML: not connected"]])
-    : mode === "space"
-    ? [["engine", "Bonsai on Hugging Face's free CPU — llama.cpp, not bankML's engine"], ["where", "the public Space Gregory-L/mindXhfgradio"], ["receipt", "none", "warn"]]
-    : [["engine", "a Hugging Face provider — not bankML"], ["receipt", "none", "warn"]];
+    : [];
   const engineBtns = el("div", { className: "drow" });
   if (mode === "browse") {
     engineBtns.append(
@@ -177,16 +172,11 @@ function render() {
   const maxOut = el("output", { textContent: `${S.maxTokens}` });
   const maxT = el("input", { type: "range", min: 32, max: 512, step: 32, value: S.maxTokens,
     oninput: (e) => { maxOut.textContent = e.target.value; }, onchange: (e) => set({ maxTokens: +e.target.value }) });
-  const persona = promptSize();
-  const prompt = el("div", { className: "drow", role: "radiogroup" },
-    el("label", {}, el("input", { type: "radio", name: "dprompt", checked: S.lean, onchange: () => set({ lean: true }) }), ` lean — ${persona.who}'s persona (~${persona.lean} tokens)`),
-    el("label", {}, el("input", { type: "radio", name: "dprompt", checked: !S.lean, onchange: () => set({ lean: false }) }), ` full — and its context summary (~${persona.full})`));
   const controls = card("Controls",
     el("label", { className: "dctl" }, el("span", { textContent: "threads" }), threads, threadOut,
       el("small", { textContent: isolated ? `of ${cores} cores${cores > maxThreads() ? ` (at most ${browseml.MAX_THREADS} here)` : ""} · applies on reload` : "one: this page is not cross-origin isolated" })),
     el("label", { className: "dctl" }, el("span", { textContent: "context" }), ctx, el("small", { textContent: "how much of a conversation it holds · applies on reload" })),
     el("label", { className: "dctl" }, el("span", { textContent: "answer length" }), maxT, maxOut, el("small", { textContent: "tokens at most, from the next answer" })),
-    el("div", { className: "dctl" }, el("span", { textContent: "prompt" }), prompt),
     stale ? el("p", { className: "dnote warn", textContent: `The engine runs ${b.threads} thread${b.threads > 1 ? "s" : ""} and context ${b.ctx}: reload it to apply.` }) : null);
 
   // usage, measured
@@ -196,14 +186,14 @@ function render() {
   const pct = (x) => (x == null ? "0 %" : `${(100 * x).toFixed(1)} %`);
   const mine = answers.reduce((t, a) => (a.device ? { n: t.n + 1, read: t.read + a.device.read_n, written: t.written + a.device.written_n } : t), { n: 0, read: 0, written: 0 });
   const usage = card("Usage, measured",
-    kv(last ? [["last answer", `${last.speaker} via ${{ space: "the free CPU (not bankML)", browse: "browseML", local: "your bankML", hf: "a provider" }[last.mode]} · ${last.ok ? "✓ receipt" : last.mode === "hf" || last.mode === "space" ? "no receipt" : "✗ receipt"}`, last.ok ? "ok" : "warn"],
+    kv(last ? [["last answer", `${last.speaker} via ${{ browse: "browseML", local: "your bankML" }[last.mode]} · ${last.ok ? "✓ receipt" : "✗ receipt"}`, last.ok ? "ok" : "warn"],
                ["first token", fmt(last.ttft_ms / 1000, 1, " s")], ["reading", `${fmt(last.prompt_tps, 1, " tok/s")} · ${last.prompt_n ?? "—"} tokens (${last.cache_n ?? 0} reused)`],
                ["writing", `${fmt(last.gen_tps, 2, " tok/s")} · ${last.predicted_n ?? "—"} tokens`], ["whole answer", fmt(last.total_ms / 1000, 1, " s")],
                ...(dv ? [["this device computed", `${dv.read_n} tokens read${dv.reused_n ? ` (${dv.reused_n} more reused, not computed again)` : ""} + ${dv.written_n} written · the engine's count, ${dv.agrees ? "the same as the receipt's" : "✗ not the receipt's"}`, dv.agrees ? "ok" : "warn"],
                          ["of that, the card", dv.card_read == null && dv.card_write == null ? "none: the CPU computed all of it"
                            : `${pct(dv.card_read)} of the reading and ${pct(dv.card_write)} of the writing (1-bit weight products) · ${fmt(dv.card_ms, 0, " ms")} with work in hand; the CPU the rest`],
                          ["energy", "not measured: a browser has no energy counter (your own bankML measures joules per token)"]] : [])]
-             : [["last answer", "none yet — choose a model, then ask"]]),
+             : [["last answer", "none yet: start bankML, then ask"]]),
     el("div", { className: "dspark" }, sparkline(gen), el("small", { textContent: gen.length ? `writing speed, last ${gen.length} answers` : "writing speed appears after an answer" })),
     kv([["this visit", `${totals.n} answer${totals.n === 1 ? "" : "s"} · ${totals.tok} tokens written · ${fmt(totals.ms / 1000, 0, " s")} computing`],
         ...(mine.n ? [["by this device", `${mine.n} answer${mine.n === 1 ? "" : "s"} · ${mine.read} tokens read + ${mine.written} written, counted by the engine · energy not measured`]] : [])]));
@@ -215,7 +205,7 @@ function render() {
         ["this device", navigator.deviceMemory ? `about ${navigator.deviceMemory} GB (rounded by the browser)` : "not reported"],
         ["context cache", `${MB(S.ctx * KV_BYTES_PER_TOKEN)} at ${S.ctx} tokens (estimate)`],
         ["browseML needs", `about ${MB(browseml.MODEL.bytes + S.ctx * KV_BYTES_PER_TOKEN + 96e6)}: the model, the context cache and the engine's scratch (estimate)`]]),
-    lowCap() && S.ctx > lowCap() ? el("p", { className: "dnote warn", textContent: `This device reports about ${navigator.deviceMemory} GB: keep the context at ${lowCap()} or less (now ${S.ctx}), or the browser may close the tab under memory pressure. Or use the free CPU tab.` }) : null);
+    lowCap() && S.ctx > lowCap() ? el("p", { className: "dnote warn", textContent: `This device reports about ${navigator.deviceMemory} GB: keep the context at ${lowCap()} or less (now ${S.ctx}), or the browser may close the tab under memory pressure.` }) : null);
   // disk and cache: what browseML keeps here, persistent storage, remove after this session, clear (confirmed here)
   const cacheBytes = kept.filter((f) => f.where === "Cache Storage").reduce((n, f) => n + f.bytes, 0);
   const files = kept.length
