@@ -12,6 +12,15 @@ and the engine's share; and two new sections: §5j, the RTX 4090 by CUDA (every 
 bit-exact), and §5k, bankML's measurements checked from outside and the card test's energy. Planned work for the
 hardware milestone is listed in §6.
 
+### Links: the thesis read aloud, and bankML UIF's own repository
+
+- [Savante reads the bankML thesis](https://rage.pythai.net/savante-reads-the-bankml-thesis/) is linked from the
+  README, [docs/thesis.md](docs/thesis.md), the docs reader, [llms.txt](docs/llms.txt), the Space's FAQ and both Spaces'
+  READMEs.
+- The experimental interface has a public repository, [cryptoAGI/bankML-UIF](https://github.com/cryptoAGI/bankML-UIF)
+  (its `main` is the cypherpunk4096 edition live at [PYTHAI/bankML-UIF](https://huggingface.co/spaces/PYTHAI/bankML-UIF)),
+  linked from the README, the Space's README and footer, [hf/README.md](hf/README.md) and llms.txt.
+
 ## 0.5.2 — 2026-12-20 — the card test shows and measures what it ran
 
 **Admin's "Test the card" says what it did.** Its result is under the button, with a table of what each case took,

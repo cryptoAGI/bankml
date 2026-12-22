@@ -95,4 +95,6 @@ Rust 1.99 (pinned by `rust-toolchain.toml`; rustup installs it), Python 3.10+ fo
 - [Build history](https://github.com/cryptoAGI/bankml/blob/main/docs/BUILD_HISTORY.md): how each phase was reached, with its evidence
 - [Thesis](https://github.com/cryptoAGI/bankml/blob/main/docs/thesis.md): the design intent, in the authors' words
 - [Thesis, for machines](https://cryptoagi.github.io/bankml/thesis/llms.txt): its claim, terms, propositions and limits, and how to cite it; the published article is https://rage.pythai.net/bankml-thesis/
+- [Savante reads the bankML thesis](https://rage.pythai.net/savante-reads-the-bankml-thesis/): the thesis read aloud on rage.pythai.net
 - [Documentation reader](https://cryptoagi.github.io/bankml/)
+- [bankML UIF](https://github.com/cryptoAGI/bankML-UIF): the experimental interface's source (the ultimate input field in the cypherpunk theme of cypherpunk4096), live at https://huggingface.co/spaces/PYTHAI/bankML-UIF
