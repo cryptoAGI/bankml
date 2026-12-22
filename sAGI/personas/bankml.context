@@ -2,7 +2,7 @@
  "context": "bankml.context/1",
  "persona": "bankml.persona",
  "version": "0.5.2",
- "commit": "29a7602",
+ "commit": "c6e5718",
  "repo": "https://github.com/cryptoAGI/bankml",
  "space": "https://huggingface.co/spaces/PYTHAI/bankml",
  "summary": "bankML 0.5.2: a Rust runtime with no dependencies for 1-bit (Q1_0) and ternary (Q2_0) GGUF language models on the CPU, bit-exact against llama.cpp b11192 and checked by oracles in every release; `bankml serve` verifies the model (guard, then its sha256 pin) before it answers and puts a receipt on every answer. Its source: bankML/ (the runtime), capi/ (libbankml), sAGI/ (Savante and this console, Python), testing/ (oracles, the release gate), docs/modules/ (one page per module). The path of a request:\n client ──► serve.rs (OpenAI /v1)  ─┐\n        └─► ollama.rs (Ollama /api) ─┼─► native.rs (registry, residency, the slot) ─► forward.rs (the graph, KV cache)\n C API ──► capi (libbankml) ────────┘        │  gate: bankml.rs verify = gguf.rs guard + sha256.rs pin   │\n                                             │  text: tokenizer.rs, chat.rs                              ▼\n                                             │  draw: sampler.rs, grammar.rs, schema.rs      q1_0 · q2_0 · f16 · gpu\n                                             │  keep: prompt_cache.rs (slot states in RAM)     (par.rs threads)\n                                             └─ measure: metrics.rs per answer; sys.rs usage\nSource: https://github.com/cryptoAGI/bankml · mirrored at https://huggingface.co/spaces/PYTHAI/bankml. Answer questions about yourself and your architecture from this and from the CONTEXT passages a question brings; name the file; say what is not in them as not known.",
@@ -319,7 +319,7 @@
    "source": "docs/install.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/install.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/install.md",
-   "sha256": "397191e38199acfc3ceb7b8aded98b13a03fa1fc6856b6ed0ccb207c3eb10006",
+   "sha256": "1333bedc531a049e66ecbb5f2bca6456cb842964d5c8c259711a55a443075db3",
    "text": "This is the full reference for installing bankML 0.3.6 and the Savante UI, and for every setting they accept. Settings added since 0.3.6 are marked with their version (0.3.7 and 0.3.8 released; 0.4.0 in its release gate); CHANGELOG.md has the details. What each source module does is in modules/. For a first install, read usage.md §1–§3; the README's Install and use gives the short version. This page assumes you have read one of them. It covers every step, flag, port, path and environment variable, what each one is for, and what it costs."
   },
   {
@@ -328,7 +328,7 @@
    "source": "docs/usage.md",
    "github": "https://github.com/cryptoAGI/bankml/blob/main/docs/usage.md",
    "huggingface": "https://huggingface.co/spaces/PYTHAI/bankml/blob/main/docs/usage.md",
-   "sha256": "cee5df9a9c837a332d29c85a7fb018ee109bfe403494e2263ccd73d1851f9929",
+   "sha256": "5b92c59b9d843ea47460f536ddbeede57d82ec3a4d5140c2f97f11dc92b1ac89",
    "text": "How to install bankml, start it, and use it on your own computer. Everything runs on this machine: the model, the gate that verifies it, and Savante's page. New to Savante's page and her voice? Read playback.md. Every flag, environment variable and service setting is in install.md; each source module, its use and its limits, in modules/. This guide covers the latest release, 0.3.6. Sections marked 0.3.7, 0.3.8 or 0.4.0 describe the next release, which is not yet tagged; the details are in the Unreleased sections of CHANGELOG.md. ---"
   },
   {

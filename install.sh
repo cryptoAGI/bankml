@@ -39,6 +39,9 @@ PIPER_VOICE="https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/c
 RUST_MIN="1.99"   # rust-toolchain.toml pins 1.99.0 (the C API defines a C-variadic function); rustup fetches it
 PY_MIN="3.10"
 GRADIO_SPEC="gradio>=3.37,<4"   # the UI is written for Gradio 3 (its layout and scripts are Gradio 3 workarounds)
+# Gradio 3 leaves its web libraries open-ended, and today's no longer serve it: starlette 1 dropped the template call it
+# makes (every page answers 500), and uvicorn needs a newer websockets than Ubuntu 24.04's 10.4. These serve it.
+GRADIO_WITH=("fastapi>=0.110,<0.116" "starlette<0.47" "websockets>=11,<12")
 
 # ── where we are: a checkout, or a pipe that has to fetch one ────────────────────────────────────────────────
 HERE=""
@@ -302,22 +305,41 @@ step_engine() {
   bm_ok "llama-server: $LLAMA_SERVER"
 }
 
+# importing gradio proves little: launch() serves a page on a free port of this computer, fetches it and fails unless it
+# answers, so a Python whose web libraries do not fit Gradio 3 is found here and not when the UI starts
+gradio_serves() {
+  note "does $1 serve a Gradio page?"
+  GRADIO_ANALYTICS_ENABLED=False "$1" - >> "$LOG_FILE" 2>&1 <<'PY'
+import socket
+import gradio, numpy
+with socket.socket() as s:
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+with gradio.Blocks() as page:
+    gradio.Markdown("bankML")
+page.launch(server_name="127.0.0.1", server_port=port, prevent_thread_lock=True, quiet=True, show_api=False)
+page.close()
+PY
+}
+gradio_versions() { "$PY" -c 'import gradio, numpy; print("gradio", gradio.__version__, "· numpy", numpy.__version__)'; }
+
 step_python() {
-  if "$PY" -c 'import gradio, numpy' 2>/dev/null; then
-    bm_ok "$("$PY" -c 'import gradio, numpy; print("gradio", gradio.__version__, "· numpy", numpy.__version__)') ($PY)"
+  if gradio_serves "$PY"; then
+    verified "$(gradio_versions) serves a page ($PY)"
     save_env INSTALL_PYTHON "$PY"
     return
   fi
   local venv="$DATA/venv"
-  bm_sub "gradio or numpy is missing for $PY: installing $GRADIO_SPEC and numpy into $venv"
+  bm_sub "$PY has no gradio and numpy that serve a page: installing $GRADIO_SPEC and numpy into $venv"
   python3 -m venv --system-site-packages "$venv" ||
     bm_die "python3 -m venv failed (on Debian/Ubuntu: sudo apt install python3-venv), or set BANKML_PYTHON"
   run_logged "upgrading pip" "$venv/bin/python" -m pip install --progress-bar off --upgrade pip
-  run_logged "installing $GRADIO_SPEC and numpy" "$venv/bin/python" -m pip install --progress-bar off "$GRADIO_SPEC" numpy
+  run_logged "installing $GRADIO_SPEC and numpy" "$venv/bin/python" -m pip install --progress-bar off "$GRADIO_SPEC" "${GRADIO_WITH[@]}" numpy
   PY="$venv/bin/python"
+  bm_sub "serving one page to check it (the first load builds matplotlib's font cache: up to a minute)"
+  gradio_serves "$PY" || bm_die "gradio is installed in $venv but does not serve a page: see $LOG_FILE"
   save_env INSTALL_PYTHON "$PY"
-  bm_sub "loading gradio once to check it (the first load builds matplotlib's font cache: up to a minute)"
-  bm_ok "$("$PY" -c 'import gradio, numpy; print("gradio", gradio.__version__, "· numpy", numpy.__version__)') ($PY)"
+  verified "$(gradio_versions) serves a page ($PY)"
 }
 
 step_canon() {

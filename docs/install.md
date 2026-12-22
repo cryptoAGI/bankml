@@ -35,7 +35,7 @@ kernels, `sAGI/*.py` and `testing/`. If a setting is not on this page, bankML do
 | crates | none. Both packages in the workspace (`bankml` and `bankml-capi`) build offline, with no download |
 | tools the installer checks | `git`, `curl`, `tar`, `ss` (iproute2), and `sha256sum` (or `shasum`) |
 | Python | 3.10 or newer, for the Savante UI and the model importer |
-| Gradio | `gradio>=3.37,<4`, plus `numpy`. The UI is written for Gradio 3, and its layout and scripts work around Gradio 3. Gradio 4 is not supported |
+| Gradio | `gradio>=3.37,<4`, plus `numpy`. The UI is written for Gradio 3, and its layout and scripts work around Gradio 3. Gradio 4 is not supported. Its web libraries are held at versions that still serve it: `fastapi>=0.110,<0.116`, `starlette<0.47`, `websockets>=11,<12` |
 
 ### CPU features: chosen at run time
 
@@ -71,10 +71,18 @@ What else takes memory:
 - **llama-server** adds about 250 MB of compute buffers and runtime beside the weights and KV (`OVERHEAD` in
   `sAGI/models.py`, an order-of-magnitude measurement).
 - **The whole stack** (8B 1-bit model, engine, UI) runs in about 2 GB of free RAM. Plan for 3 GB of free disk.
+- **The neural voice**, once installed, adds about 0.55 GB while Savante renders a phrase. A render can start soon after
+  the page opens. Under a memory cap of your own (systemd's `MemoryMax`), leave the UI room for it: 700 MB was too
+  little on a 5.7 GB laptop, and 1.3 GB held, with a peak of 1.07 GB.
 
 The importer refuses an import when either limit is crossed, and gives the numbers:
 - **Disk:** the file's size plus a 1.5 GB margin must be free.
 - **Memory:** weights larger than 70 % of the machine's RAM are refused, because they would page to swap.
+
+A new checkout has an empty `.models`. If another folder on this computer already holds the model, and its pin is among the
+`FORK.json` files, link it before the `model` step; nothing is downloaded and no disk is used:
+`mkdir -p .models && ln -s /path/to/Bonsai-8B-Q1_0.gguf .models/`. `python3 sAGI/models.py list` must then say `pinned`,
+and `bankml serve` still hashes the whole file. Keep the original: the link is not a copy.
 
 ### Optional components
 
@@ -90,8 +98,10 @@ The importer refuses an import when either limit is crossed, and gives the numbe
 ### Python: the venv rule
 
 The `python` step first tries the interpreter it was given (`BANKML_PYTHON`, else the one a previous run recorded,
-else `python3`). If that interpreter imports both `gradio` and `numpy`, it is used as it is. Otherwise the step
-creates `~/.local/share/bankml/venv` with `--system-site-packages` and installs `gradio>=3.37,<4` and `numpy` into it.
+else `python3`). If that interpreter has `numpy` and its `gradio` serves a page (one is served on a free loopback port
+and fetched), it is used as it is. Otherwise the step creates `~/.local/share/bankml/venv` with
+`--system-site-packages`, or repairs the one that is there, and installs `gradio>=3.37,<4`, the web libraries that fit
+it and `numpy`. The new environment must serve a page too, or the step fails.
 The system Python is never modified. The chosen interpreter is recorded as `INSTALL_PYTHON` in `install.env`, and
 later runs use it. If `python3 -m venv` fails (on Debian and Ubuntu, `python3-venv` is missing), install that package,
 or point `BANKML_PYTHON` at an interpreter that already has Gradio 3 and numpy.
@@ -668,7 +678,8 @@ pins.
   0.23 s of matmuls). Measuring the whole-token figure needs at least 3 GB free.
 - **One Piper render at a time.** `speak.py` takes a machine-wide lock (`$BANKML_PIPER/.render.lock`), because
   memory, not speed, is the limit. On a small machine run `python3 sAGI/speak.py` alone, or set
-  `BANKML_VOICE_ASYNC=0` so the UI does not render in the background.
+  `BANKML_VOICE_ASYNC=0` so the UI does not render in the background. `./install.sh stop` stops the services by their
+  ports, so a render in progress goes on until its phrase is done.
 - **bge-m3 needs about 1.2 GB to load** and holds 1.14 GB while loaded. Hence the 1.3 GB free-memory guard
   (`BANKML_EMBED_NEED_GB`) and the 60 s keep-alive. On a laptop with about 1 GB free while the chat model runs,
   search falls back to BM25 rather than push the machine into swap.
@@ -879,6 +890,7 @@ A speed counts only if every oracle passed on the same code. The full list of te
 | `no llama.cpp b11192 build for <OS>/<arch> here` | the release archive is Linux x86_64 only | build llama.cpp b11192 and set `BANKML_LLAMA_SERVER` |
 | `bankml serve did not come up: see …/carrier.log` | the carrier failed to verify or start | read `~/.local/share/bankml/savante/carrier.log`; the last lines name the refusal |
 | a UI step says `did not start: see …/logs/<name>.log` | Python, Gradio or the canon | read that log |
+| that log says `cannot import name 'ServerProtocol' from 'websockets.server'`, or Savante's page answers 500 with `unhashable type: 'dict'` | web libraries too old or too new for Gradio 3, from an installer that did not hold their versions | with a current `install.sh`: `./install.sh python start` repairs the environment and starts the UI |
 
 ### Starting `bankml serve`
 

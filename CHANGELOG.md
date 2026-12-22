@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### The installer: Savante starts on a fresh Python environment
+
+- **Fixed:** `install.sh` held Gradio at 3 but not its web libraries, whose current versions no longer serve it, so
+  the last step failed or every page answered 500. `fastapi`, `starlette` and `websockets` are now held at versions that fit.
+- **The `python` step serves a page** before it says VERIFIED (it only imported Gradio), and repairs an environment that
+  an earlier run left broken.
+- **Docs** (`install.md`, `usage.md`): these two failures under Troubleshooting, the memory the voice needs, and how to
+  link a model that is already on the computer instead of downloading it again.
+
 ### The Space: Enter sends from every keyboard; no answer offers the install
 
 - **Enter sends** with phone keyboards and Linux input methods too: they report another key, so the field took Enter as a
