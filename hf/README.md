@@ -26,6 +26,11 @@ archive`), these files on top, and the README's front matter (`sdk: static`, `hf
 `inference-api` scope, and `custom_headers` — `cross-origin-opener-policy: same-origin`,
 `cross-origin-embedder-policy: credentialless` — so browseML runs on threads).
 
+The experimental edition, [PYTHAI/bankML-UIF](https://huggingface.co/spaces/PYTHAI/bankML-UIF) (the same input field in
+the cypherpunk theme of cypherpunk4096), keeps its source in its own repository,
+[cryptoAGI/bankML-UIF](https://github.com/cryptoAGI/bankML-UIF); both READMEs and this page's footer link it. The
+thesis, read aloud: [Savante reads the bankML thesis](https://rage.pythai.net/savante-reads-the-bankml-thesis/).
+
 Licences: the page's core is `MIT OR Apache-2.0` (the input field's bundle MIT); `bankml-creds.js` is `GPL-3.0-only`, in
 its own file the core never imports — bankML's rule for code that makes, holds or checks a secret
 ([LICENSING.md](../LICENSING.md)). The page's footer says the same.
