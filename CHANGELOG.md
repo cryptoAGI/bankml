@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### browseML's answers are measured: the meter, shared with DeltaVerse's deployer
+
+A browser does not tell a page its CPU, memory or power, but the computer that serves the page can. Served on your
+computer by `node tools/serve-space.mjs`, the Space's page now measures each browseML answer as bankml serve measures
+its own:
+- the engine's threads' CPU time (Chromium names a page's Web Worker threads `DedicatedWorker`; browseML's run in
+  them);
+- the page process's peak memory;
+- the processor chip's joules and joules per token written, from RAPL.
+
+The answer's line and the dashboard's Energy card show these figures. On Hugging Face, with no `/__diag`, they still say
+the browser cannot measure it, and how to.
+
+- **`hf/space/meter.js`**: the meter, with a bar whose stripe advances by the work's CPU time.
+- **`tools/diag.mjs`**: the machine's counters, from `/proc` and `/sys`. It answers only a loopback peer with a
+  loopback Host, sends process names only, and keeps no state.
+- Both files are byte-identical with DeltaVerse's `contract.deployer/meter.js` and `scripts/diag.mjs`, where they first
+  measured solc compiling in the page. An advance in one home is made in the other: `tools/meter-sync.sh` checks it.
+- New over `sys.rs`: CPU is attributed per thread, not per process, and summed over the threads of a multi-threaded
+  engine. See [docs/modules/meter.md](docs/modules/meter.md).
+
 ### The installer: Savante starts on a fresh Python environment
 
 - **Fixed:** `install.sh` held Gradio at 3 but not its web libraries, whose current versions no longer serve it, so

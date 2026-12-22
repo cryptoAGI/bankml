@@ -267,11 +267,22 @@ function render() {
       el("small", { textContent: "matters where a device has two; the browser decides" })),
       el("p", { className: "dnote", textContent: "A share of the rows goes to the card only after the engine's own test of it, and only where timing shows it faster; the answers are the same bits either way." })] : []));
 
+  // browseML's energy, when the page was served by tools/serve-space.mjs: meter.js read this machine's /__diag
+  // around the answer (the chip's RAPL counter and the engine's own threads); otherwise a browser cannot measure it
+  function browseEnergy(st) {
+    const a = st.answers.filter((x) => x.mode === "browse").slice(-1)[0], J = globalThis.DVMeter && globalThis.DVMeter.joules;
+    if (!a || num(a.energy_j) === null || !J) return card("Energy", el("p", { className: "dnote", textContent: "A browser cannot measure electricity alone. Serve this page on your computer with node tools/serve-space.mjs and it reads the processor's counter for each answer; or choose “your own bankML” above." }));
+    return card("Energy, measured on this computer", kv([
+      ["last answer", J(a.energy_j)], ["per token written", measured(a.joules_per_eval_token, 2, " J")],
+      ["engine threads", num(a.cpu_s) === null ? "not measured" : `${a.cpu_s.toFixed(1)} CPU-s over ${(a.total_ms / 1000).toFixed(1)} s`],
+      ["page process peak", num(a.peak_rss) === null ? "not measured" : MB(a.peak_rss)]]),
+      el("p", { className: "dnote", textContent: "The processor's own counter (RAPL), read by this machine's /__diag: the whole chip, what it draws at rest included, not browseML alone." }));
+  }
   const o = mode === "local" ? ownRows() : null;
   const energyCard = mode === "local"
     ? card("Energy, measured by your bankML", ...(o ? [kv(o.energy), el("p", { className: "dnote", textContent: o.measuresEnergy ? "The processor's own counter, what it draws at rest included." : "Your bankML cannot read the processor's energy counter. On Linux: ./install.sh power, then restart it." })]
         : [el("p", { className: "dnote", textContent: "Connect to your own bankML to see what each token costs in electricity." })]))
-    : mode === "browse" ? card("Energy", el("p", { className: "dnote", textContent: "A browser cannot measure electricity. Your own bankML can: choose “your own bankML” above." })) : null;
+    : mode === "browse" ? browseEnergy(st) : null;
   const ownCard = o ? card("Your bankML, now", kv(o.engine)) : null;
   const adv = card("What to change", el("ul", { className: "dadvice" }, ...advice(S, st).map(([lvl, t]) => el("li", { className: lvl, textContent: t }))));
   const who = card("Who answers", kv(engineRows), engineBtns);
