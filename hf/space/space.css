@@ -376,3 +376,5 @@ body.windows-aside .uif-output{visibility:hidden}
 .ondevice h2{margin:0 0 8px;font-size:17px;color:#fff}
 .ondevice .od-actions a{display:inline-flex;align-items:center;min-height:var(--tap);box-sizing:border-box;border-radius:8px;padding:8px 14px;
   font:600 14px system-ui,sans-serif;color:#fff;text-decoration:none;border:1px solid rgba(var(--cy),.5)}
+.bk-faq button.quiet{border-color:rgba(148,163,184,.45);background:none}
+.hero p{text-wrap:balance}
