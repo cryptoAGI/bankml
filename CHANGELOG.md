@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### The Space: Enter sends from every keyboard; no answer offers the install
+
+- **Enter sends** with phone keyboards and Linux input methods too: they report another key, so the field took Enter as a
+  new line. Shift+Enter is still a new line.
+- **A question the FAQ does not answer** now asks to install bankML in this browser, with the download's size on the
+  button; the question waits and is asked once the model is verified. "Use my own bankML" stands beside it.
+- While no model runs, the FAQ keeps answering later questions of a conversation by their words, not only by exact title.
+
 ### The Space as four pages
 
 **bankML's Hugging Face Space separates what it was mixing.** Page files, one test and documents only: no Rust changed.

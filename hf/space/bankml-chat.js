@@ -3,7 +3,7 @@
 // ask.html: bankML. The FAQ answers first, word for word and with no model, when one of its entries clearly is the
 //   answer (space-rage.js); "Ask the model" sends the same question on. Everything else goes to one of:
 //  · browseML — bankML in this browser: the engine compiled to WebAssembly (browseml.js), the model (Bonsai-1.7B
-//    Q1_0, 248 MB) downloaded only after the visitor presses "Download and verify" on the in-page consent card
+//    Q1_0, 248 MB) downloaded only after the visitor presses "Install bankML in this browser" or the card's "Download and verify"
 //    (browseml-fetch.js: progress, pause, cancel), verified by bankML before it answers, a receipt on every answer.
 //  · your own bankML — `bankml serve` on the visitor's machine (started with --allow-origin for this page), a receipt
 //    on every answer whose sha256 this page checks. When it does not answer, one card offers the ways forward.
@@ -168,8 +168,8 @@ let modelNext = null;         // a question sent with "Ask the model": the FAQ l
 async function faqAnswer(hist, message) {
   if (PAGE !== "ask") return null;
   if (modelNext === message.trim()) { modelNext = null; return null; }
-  // inside a conversation with the model, or with Savante speaking, only an entry's own question is taken from them
-  try { return rage.answer(await rage.loadFaq(), message, { exactOnly: hist.length > 0 || speaker !== "bankml" }); }
+  // inside a conversation with a model that runs, or with Savante speaking, only an entry's own question is taken from them
+  try { return rage.answer(await rage.loadFaq(), message, { exactOnly: (hist.length > 0 && ready()) || speaker !== "bankml" }); }
   catch (e) { log("warn", `the FAQ could not be read: ${e.message || e}`); return null; }
 }
 function askModel(q) { modelNext = q.trim(); if (current) reask(q); else { pendingQuestion = q; startBankml(); } }
@@ -647,12 +647,15 @@ window.bankmlSpaceEngine = {
       done({ ok: false, receipt: false, line: FAQ_LINE });
       return;
     }
-    if (!m) {   // nothing to ask yet: the nearest entries, and the ways to start bankML (the question waits)
+    // nothing to ask yet: the nearest entries, and the offer to install bankML in this browser (the question waits)
+    if (!m || (PAGE === "ask" && m === "browse" && !browseml.isReady() && !browseml.isLoading() && !(await browseml.isCached().catch(() => false)))) {
       let near = [];
       try { near = rage.search(await rage.loadFaq(), message, 3); } catch { /* said in the log by faqAnswer */ }
       pendingQuestion = message;
-      yield (near.length ? "The FAQ has no direct answer. The nearest entries:\n" + near.map((e) => `• ${e.title}`).join("\n") : "The FAQ has nothing on this.")
-        + "\n\nbankML can answer once it is started: in this browser, or on your own machine. The question is kept and asked then.";
+      yield (near.length ? "The FAQ has no direct answer. The nearest entries:\n" + near.map((e) => `• ${e.title}`).join("\n") : "The FAQ has no answer to this.")
+        + (PAGE !== "ask" ? "" : canBrowse()
+          ? `\n\nInstall bankML in this browser? One ${MB(browseml.MODEL.bytes)} download from huggingface.co, its sha256 checked, kept in this browser for next time. Then it answers this question here, on your CPU; what you ask stays on this device.`
+          : "\n\nThis browser cannot run bankML (it has no WebAssembly SIMD). Your own bankML, on your computer, can answer: the question is kept and asked then.");
       done({ ok: false, receipt: false, line: START_LINE });
       return;
     }
@@ -718,7 +721,7 @@ const MB = (b) => `${(b / 1e6).toFixed(b < 1e7 ? 1 : 0)} MB`;
 // the carrier note over the conversation: where it runs · what it costs · what is private
 const CARRIER = {
   space: () => `${settings.spaceModel === "bonsai" ? "Bonsai-8B (1-bit)" : "Ternary-Bonsai-8B"} under llama.cpp on Hugging Face's free CPU. No receipt. Public: what you type is processed on the public Space ${SPACE_NAME}.`,
-  browse: () => `bankML in this browser, on your CPU: bankML compiled to WebAssembly, with ${browseml.MODEL.title} downloaded once (${(browseml.MODEL.bytes / 1e6).toFixed(0)} MB, only when you press Download and verify) and checked against its sha256 pin; a receipt on every answer, checked here. Free. Private: nothing you ask leaves this computer.`,
+  browse: () => `bankML in this browser, on your CPU: bankML compiled to WebAssembly, with ${browseml.MODEL.title} downloaded once (${(browseml.MODEL.bytes / 1e6).toFixed(0)} MB, only when you press Install or Download and verify) and checked against its sha256 pin; a receipt on every answer, checked here. Free. Private: nothing you ask leaves this computer.`,
   local: () => {
     const host = endpoint().replace(/^https?:\/\//, ""), loop = /^(127\.|localhost(:|$)|\[::1\])/.test(host);
     return `Runs on ${loop ? "your machine" : "the machine you named"}: your bankml serve on ${host}, started with --allow-origin ${location.origin}; a receipt on every answer, checked here. Free: your CPU, your electricity. Private: this page talks only to ${loop ? "that loopback address" : host}.${navigator.brave && loop ? " Brave blocks a site from reaching your own computer until you allow it: if connecting fails, allow localhost access for this site in Brave's site settings." : ""}`;
@@ -773,6 +776,21 @@ function aside(on) {
   document.body.classList.toggle("windows-aside", on);
   if ($("aside")) $("aside").hidden = !on;
 }
+const canBrowse = () => { const c = caps(); return !!(c.wasm && c.simd); };
+/** "Install bankML in this browser", under a question the FAQ does not answer. The offer names the download and its size,
+ *  so pressing it is the visitor's choice; the browseML card shows the progress, with Pause and Cancel, and the question
+ *  is asked once bankML has verified the model. */
+async function installHere(q) {
+  if (browseml.isReady()) { setMode("browse", false); return askModel(q); }
+  pendingQuestion = q || pendingQuestion;
+  showConsent(true);
+  if (browseml.isLoading() || verifying || ["downloading", "saving"].includes(fetcher.state().phase)) return;
+  await refreshConsent();
+  if (consentInfo.cached) return verifyAndAsk();
+  const e = consentInfo.estimate;
+  if (e && e.quota - e.usage < browseml.MODEL.bytes) return log("warn", "browseML: this browser has too little storage for the model");   // the card says so
+  return startDownload();
+}
 /** The two ways to start bankML, in sight. */
 function startBankml() { aside(true); if (window.bankmlMenu) window.bankmlMenu.open("ask"); const b = $("models"); if (b) { b.classList.add("wanted"); b.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => b.classList.remove("wanted"), 2400); } }
 // the menu's entry for what is chosen (the free CPU has one entry a model)
@@ -814,7 +832,7 @@ function reask(q) {
   }, 60);
 }
 
-// ── browseML: the consent card and its controls (nothing downloads until "Download and verify") ──────────────────
+// ── browseML: the consent card and its controls (nothing downloads until "Install" or "Download and verify") ──────────────────
 const caps = () => (U().readCaps ? U().readCaps() : { wasm: typeof WebAssembly === "object", simd: true, relaxedSimd: false, isolated: !!globalThis.crossOriginIsolated, cores: navigator.hardwareConcurrency || null, memoryGB: navigator.deviceMemory || null, storage: !!navigator.storage?.estimate, persist: !!navigator.storage?.persist });
 let consentInfo = { estimate: null, persisted: null, cached: false, platform: "unknown" };
 let consentShown = false;   // the card in full (a question waits, or the browseML tab is open with no model)
@@ -1028,18 +1046,42 @@ function markWindows() {
   }
 }
 // under an answer from the FAQ: the entry in full, and the same question to the model
+/** Buttons under an answer; the newest answer's are kept in sight (its window scrolls to them). */
+function under(line, row) {
+  line.after(row);
+  if (row.nextElementSibling?.classList.contains("uif-msg-row") || row.nextElementSibling?.classList.contains("uif-msg")) return;
+  let box = row.parentElement; while (box && !box.matches(".uif-output") && box.scrollHeight <= box.clientHeight) box = box.parentElement;
+  if (box) box.scrollTop = box.scrollHeight;
+}
 function faqButtons() {
   for (const line of document.querySelectorAll(".uif-output .uif-msg-system")) {
-    if (line.textContent.startsWith(START_LINE) && !line.nextElementSibling?.classList.contains("bk-faq"))
-      line.after(el("div", { className: "bk-faq" }, el("button", { type: "button", textContent: "Start bankML", onclick: startBankml })));
-    if (!line.textContent.startsWith(FAQ_LINE) || line.nextElementSibling?.classList.contains("bk-faq")) continue;
+    const start = line.textContent.startsWith(START_LINE);
+    if (!(start || line.textContent.startsWith(FAQ_LINE)) || line.nextElementSibling?.classList.contains("bk-faq")) continue;
     let user = line; while (user && !user.matches(".uif-msg-user") && !user.querySelector(".uif-msg-user")) user = user.previousElementSibling;
-    const u = user && (user.matches(".uif-msg-user") ? user : user.querySelector(".uif-msg-user")), q = u && u.textContent.trim(), entry = q && (faqFor.get(q) || (faqNow && rage.answer(faqNow, q)?.entry));   // a conversation kept from an earlier visit has no record here
+    const u = user && (user.matches(".uif-msg-user") ? user : user.querySelector(".uif-msg-user")), q = u && u.textContent.trim();
+    if (start) {
+      under(line, el("div", { className: "bk-faq" },
+        canBrowse() ? el("button", { type: "button", textContent: `Install bankML in this browser (${MB(browseml.MODEL.bytes)})`, onclick: () => installHere(q) }) : null,
+        el("button", { type: "button", className: "quiet", textContent: "Use my own bankML", onclick: () => { if (q) pendingQuestion = q; aside(true); setMode("local"); } })));
+      continue;
+    }
+    const entry = q && (faqFor.get(q) || (faqNow && rage.answer(faqNow, q)?.entry));   // a conversation kept from an earlier visit has no record here
     if (!entry) continue;
-    line.after(el("div", { className: "bk-faq" }, el("button", { type: "button", textContent: "Ask the model", onclick: () => askModel(q) }),
+    under(line, el("div", { className: "bk-faq" }, el("button", { type: "button", textContent: "Ask the model", onclick: () => askModel(q) }),
       el("a", { href: "faq.html#" + entry.id, target: "_blank", rel: "noopener", textContent: "open in the FAQ" })));
   }
 }
+// Enter sends from every keyboard. The field sends on the key "Enter", but phone keyboards and Linux input methods
+// report another key (229), so the browser goes on to insert a line break: that line break is taken as Enter, unless
+// Shift is held (a new line) or a word is still being composed.
+let shiftHeld = false;
+for (const t of ["keydown", "keyup"]) document.addEventListener(t, (e) => { shiftHeld = e.shiftKey; }, true);
+document.addEventListener("beforeinput", (e) => {
+  if (!e.target.matches?.("textarea.ultimate-textarea") || shiftHeld || e.isComposing) return;
+  if (e.inputType !== "insertLineBreak" && e.inputType !== "insertParagraph") return;
+  e.preventDefault();
+  e.target.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true }));
+}, true);
 let markQueued = false;
 new MutationObserver(() => { if (!markQueued) { markQueued = true; requestAnimationFrame(() => { markQueued = false; markWindows(); faqButtons(); }); } })
   .observe(document.body, { subtree: true, childList: true, characterData: true });
