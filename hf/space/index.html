@@ -112,8 +112,8 @@
         <div id="models">
           <h3>bankML's own answers — verified, with a receipt</h3>
           <div class="models-list">
+            <button type="button" data-mode="local" aria-pressed="false" class="recommended"><b>Your own bankML <span class="tag">recommended</span></b><small>bankML on this device: the 8B models, your CPU, nothing sent anywhere · private · free · how: below</small></button>
             <button type="button" data-mode="browse" aria-pressed="false"><b>Bonsai-1.7B, 1-bit</b><small>browseML: bankML in this browser, on your CPU · downloaded once, when you agree · private · free</small></button>
-            <button type="button" data-mode="local" aria-pressed="false"><b>Your own bankML</b><small>the model your <code>bankml serve</code> runs, on your machine · private · free</small></button>
           </div>
           <h3>Not bankML — no receipt</h3>
           <div class="models-list">
@@ -121,6 +121,21 @@
             <button type="button" data-mode="space" data-space-model="bonsai" aria-pressed="false"><b>Bonsai-8B, 1-bit</b><small>llama.cpp on Hugging Face's free CPU · answers at once · public · free</small></button>
             <button type="button" data-mode="hf" aria-pressed="false"><b>Qwen3-8B, or one you name</b><small>a Hugging Face Inference Provider, under your account · your quota</small></button>
           </div>
+          <section id="ondevice" class="ondevice" aria-labelledby="ondevice-h">
+            <h3 id="ondevice-h">Best: bankML on this device</h3>
+            <p class="od-lede">Install bankML on your own computer and this page talks to it. <b>Private</b>: your questions never
+              leave your computer. <b>Free</b>: your CPU, no account, no quota. <b>Verified</b>: the model's sha256 checked before
+              it loads, and a receipt this page checks on every answer. <b>Bigger</b>: Bonsai-8B and Ternary-Bonsai-8B at your
+              CPU's own speed, with no queue on a shared free CPU.</p>
+            <div id="ondevice-plan" class="od-plan" aria-live="polite"><p class="od-note">Reading what this browser says about this device…</p></div>
+            <p class="od-update">Installed already? Update it and start it for this page:</p>
+            <div class="od-code"><pre id="ondevice-update">cd bankml &amp;&amp; git pull &amp;&amp; ./install.sh build start --space</pre><button type="button" class="od-copy" data-copy="ondevice-update">copy</button></div>
+            <div class="od-actions">
+              <button type="button" class="od-go" data-mode="local">It is running: connect</button>
+              <button type="button" class="od-alt" data-mode="browse">Not now: bankML in this browser</button>
+            </div>
+            <p class="od-note">Each answer still names who gave it. <code>./install.sh start --no-space</code> takes this page's permission back.</p>
+          </section>
         </div>
       <div id="highlights" class="highlights" aria-label="bankML at a glance">
         <ul>

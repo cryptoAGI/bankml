@@ -724,7 +724,7 @@ function setMode(m) {
 // the menu's entry for what is chosen (the free CPU has one entry a model)
 function markChosen() {
   const m = mode();
-  for (const b of document.querySelectorAll("#models [data-mode]"))
+  for (const b of document.querySelectorAll("#models .models-list [data-mode]"))
     b.setAttribute("aria-pressed", String(b.dataset.mode === m && (m !== "space" || b.dataset.spaceModel === spaceKey())));
   if (m) $("asking").textContent = CHOSEN[m]();
 }
@@ -907,6 +907,37 @@ async function showNotFound(question = null) {
       el("button", { type: "button", textContent: q ? "Use the free CPU now (asks again)" : "Use the free CPU now", onclick: () => { setMode("space"); if (q) reask(q); } }),
       el("button", { type: "button", className: "linkish", textContent: "try again", onclick: () => connect() })));
   c.hidden = false;
+}
+
+// ── the landing's "bankML on this device": the install plan for what this browser says the device is ──────────────
+// (read here, never sent: the same recogniser and plan as the not-found card)
+const PLATFORM_NAME = { "linux-x64": "Linux on x86-64", "linux-arm": "Linux on ARM", windows: "Windows", mac: "macOS",
+  chromeos: "ChromeOS", phone: "a phone", tablet: "a tablet" };
+function copyButton(text) {
+  return el("button", { type: "button", className: "od-copy", textContent: "copy", onclick: async (e) => {
+    try { await navigator.clipboard.writeText(text); e.target.textContent = "copied"; } catch { e.target.textContent = "select and copy"; }
+    setTimeout(() => { e.target.textContent = "copy"; }, 2000);
+  } });
+}
+function renderOnDevice(platform = "unknown") {
+  const box = $("ondevice-plan"); if (!box) return;
+  const u = U();
+  const plan = u.installPlan ? u.installPlan(platform || "unknown", location.origin)
+    : { verdict: "slow", lede: "On Linux x86-64 (or Windows with WSL2):", commands: ["git clone https://github.com/cryptoAGI/bankml && cd bankml && ./install.sh --space"], notes: [] };
+  const name = PLATFORM_NAME[platform];
+  const verdict = { fast: "bankML runs here with its fast kernels.", slow: "bankML runs here, more slowly for now.",
+    no: "bankML does not run on this device yet." }[plan.verdict] || "";
+  box.replaceChildren(
+    el("p", { className: "od-device" }, el("b", { textContent: name ? `This device: ${name}.` : "This device: not reported by the browser." }), " ", verdict),
+    el("p", { textContent: plan.lede }),
+    plan.commands.length ? el("div", { className: "od-code" }, el("pre", { textContent: plan.commands.join("\n") }), copyButton(plan.commands.join("\n"))) : null,
+    ...plan.notes.map((n) => el("p", { className: "od-note", textContent: n })),
+    plan.verdict === "no" ? el("p", { className: "od-note", textContent: "On a Linux or Windows computer, open this page there and install it; here, bankML in this browser answers with the same verification." }) : null);
+  const card = $("ondevice");
+  if (card) card.dataset.verdict = plan.verdict || "";
+}
+for (const b of document.querySelectorAll("#ondevice [data-copy]")) {
+  const src = $(b.dataset.copy); if (src) b.replaceWith(copyButton(src.textContent));
 }
 
 // ── Hugging Face: the credential module's own panel (bankml-creds.js, GPL-3.0-only), or a plain note without it ────
@@ -1141,6 +1172,7 @@ window.bankmlSpaceEngine.actions = pageCommands;
   renderMode();
   clientEnv();
   try { if (U().recognise) consentInfo.platform = U().recognise(await U().readHints()); } catch { /* hints refused */ }
+  renderOnDevice(consentInfo.platform);
   await loadPersona("bankml");
   refreshConsent();
   window.addEventListener("bankml:stats", () => { if (mode() === "browse") renderConsentControls(); });

@@ -310,3 +310,27 @@ section section{box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 8px 22px -14px
 .faq details{border-top-color:rgba(148,163,184,.2)}
 .stat,.table{border-color:rgba(148,163,184,.26)}
 @media (prefers-reduced-motion:reduce){.models-list button{transition:none}.models-list button:hover{transform:none}}
+
+/* the landing's "bankML on this device": the recommended way, shown before the others are needed */
+.models-list button.recommended{border-color:rgba(var(--cy),.75);background:linear-gradient(180deg,rgba(var(--cy),.16),rgba(var(--cy),.04))}
+.models-list button .tag{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;border:1px solid rgba(var(--cy),.7);
+  color:#dff9ff;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;vertical-align:2px}
+.ondevice{margin:18px 0 6px;padding:16px 18px;border-radius:14px;border:1px solid rgba(var(--cy),.55);
+  background:linear-gradient(160deg,rgba(var(--cy),.12),rgba(var(--vi),.08));box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 18px 40px -22px rgba(var(--cy),.55)}
+.ondevice h3{margin:0 0 8px;color:#fff;letter-spacing:.06em}
+.ondevice p{margin:6px 0;color:var(--muted);font-size:14.5px;line-height:1.55}
+.ondevice b{color:#fff}
+.ondevice .od-device{color:#fff}
+.ondevice .od-note{font-size:12.5px;color:var(--quiet)}
+.ondevice .od-code{display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.ondevice pre{flex:1 1 auto;min-width:0;margin:0;padding:10px 12px;overflow-x:auto;border-radius:8px;border:1px solid rgba(148,163,184,.3);
+  background:rgba(0,0,0,.35);color:#e6f7ff;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.ondevice button{min-height:var(--tap);border-radius:8px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;
+  background:rgba(var(--cy),.16);color:#fff;border:1px solid rgba(var(--cy),.5)}
+.ondevice button:hover{background:rgba(var(--cy),.26)}
+.ondevice button:focus-visible{outline:2px solid var(--btc-orange);outline-offset:2px}
+.ondevice .od-copy{flex:0 0 auto;font-weight:500}
+.ondevice .od-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.ondevice .od-go{background:rgba(247,147,26,.2);border-color:var(--btc-orange)}
+.ondevice .od-alt{background:none}
+.ondevice[data-verdict=no] .od-go{display:none}

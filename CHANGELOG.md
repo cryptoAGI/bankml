@@ -21,6 +21,21 @@ hardware milestone is listed in §6.
   (its `main` is the cypherpunk4096 edition live at [PYTHAI/bankML-UIF](https://huggingface.co/spaces/PYTHAI/bankML-UIF)),
   linked from the README, the Space's README and footer, [hf/README.md](hf/README.md) and llms.txt.
 
+### The Space encourages bankML on the visitor's own device
+
+On [PYTHAI/bankml](https://huggingface.co/spaces/PYTHAI/bankml)'s landing, **Your own bankML** comes first, marked
+recommended, and a card, *Best: bankML on this device*, says why (private, free, verified, the 8B models at the CPU's
+own speed) and gives the install commands for the device the browser reports (Linux x86-64, Windows through WSL2,
+ChromeOS, macOS and ARM more slowly; on a phone it says plainly that bankML does not run there yet and offers browseML).
+It shows the update command for an existing install (`git pull && ./install.sh build start --space`), with copy
+buttons, and connects or opens browseML from the card. What the browser reports is read on the page and never sent.
+
+### `--space` also allows bankML UIF
+
+`./install.sh --space` now lets [PYTHAI/bankML-UIF](https://huggingface.co/spaces/PYTHAI/bankML-UIF) reach the
+visitor's own `bankml serve` too (`https://pythai-bankml-uif.static.hf.space`, beside the two pages it allowed). An
+install that chose `--space` before takes the new list on `./install.sh start --space`.
+
 ## 0.5.2 — 2026-12-20 — the card test shows and measures what it ran
 
 **Admin's "Test the card" says what it did.** Its result is under the button, with a table of what each case took,
