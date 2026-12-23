@@ -1,5 +1,4 @@
-# The bankML thesis: exact and precise first, then efficient and optimized — inference you can check on the computer you already have
-
+# The bankML thesis: exact and precise first, then efficient and optimized — inference you can check on the computer your own hardware
 *cryptoAGI · bankML · 6 October 2026. The design intent quoted in §0 is that of bankML's authors, Professor
 Codephreak and Gregory L. Magnusson, in their own words and dated. The argument around it is assembled from the
 project's record: its code, its [CHANGELOG](../CHANGELOG.md), its measurements ([PERFORMANCE.md](PERFORMANCE.md)) and
